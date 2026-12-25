@@ -19,6 +19,7 @@ import {
   commandOf,
   contextOf,
   isGoodbye,
+  pageByHand,
   momentOf,
   objectionTo,
   SCREENS,
@@ -53,6 +54,8 @@ const BRAIN_PHASES: Record<OrbPhase, VoicePhase> = {
 };
 /** The helper redraws its floating orb this often at most. */
 const TELL_EVERY_MS = 80;
+/** The helper takes the orb over, or gives it back, when another app comes to the front. */
+const PLACE_EVERY_MS = 250;
 const CLOSE_AFTER_MS = 1_600;
 const IDEAS = ["Mở lịch hôm nay", "Việc nào đang cần anh?", "Mở News"];
 const CHIP_CLASS =
@@ -98,6 +101,8 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const [pending, setPending] = useState<ScreenAction | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  /** The helper draws the orb over another app, so this window shows none. */
+  const [isFloating, setIsFloating] = useState(false);
   const stage = useRef<HTMLElement>(null);
 
   const run = (action: ScreenAction) => {
@@ -234,6 +239,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const caption = talk.needsUser
     ? "Em cần anh duyệt một bước trong T3 ạ."
     : talk.sentence || talk.heard;
+  const tell = useEffectEvent(
+    () =>
+      void tellVoiceState({ phase, level, caption }).then(setIsFloating, () =>
+        setIsFloating(false),
+      ),
+  );
   const told = useRef({ at: 0, phase: "off" as OrbPhase, caption: "" });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the orb of the helper app in step
   useEffect(() => {
@@ -243,8 +254,13 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
     // Loudness only matters while this window is behind another app.
     if (!isNew && (document.hasFocus() || at - last.at < TELL_EVERY_MS)) return;
     told.current = { at, phase, caption };
-    void tellVoiceState({ phase, level, caption }).catch(() => {});
+    tell();
   });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- which app is in front changes outside React
+  useEffect(() => {
+    const timer = window.setInterval(() => tell(), PLACE_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- takes the helper's orb down
   useEffect(
     () => () => void tellVoiceState({ phase: "off", level: 0, caption: "" }).catch(() => {}),
@@ -257,8 +273,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
     if (done.current.id !== id) done.current = { id, count: 0 };
     // The hands belong to the conversation, which reads their result.
     for (const action of actions.slice(done.current.count))
-      if (action.do === "hands") talk.byHand(action.request);
-      else run(action);
+      if (action.do === "hands") {
+        // A page needs no mouse: it opens at once in the default browser.
+        const page = pageByHand(action.request);
+        if (page) run(page);
+        else talk.byHand(action.request);
+      } else run(action);
     done.current.count = count;
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- does what the assistant writes, while it still works
@@ -294,7 +314,10 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
         event.stopPropagation();
         closeAssistant();
       }}
-      className="group/voice dark pointer-events-none fixed top-0 left-1/2 z-[70] flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center text-white transition-[opacity,translate] duration-200 [-webkit-app-region:no-drag] motion-reduce:transition-none starting:-translate-y-8 starting:opacity-0"
+      className={cn(
+        "group/voice dark pointer-events-none fixed top-0 left-1/2 z-[70] flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center text-white transition-[opacity,translate] duration-200 [-webkit-app-region:no-drag] motion-reduce:transition-none starting:-translate-y-8 starting:opacity-0",
+        isFloating && "invisible",
+      )}
     >
       <button
         type="button"

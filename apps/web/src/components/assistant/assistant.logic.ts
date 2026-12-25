@@ -195,6 +195,32 @@ function searchOf(words: string): ScreenAction | null {
   return null;
 }
 
+/** The default browser by name. Speech to text writes "ego lite" as "ego live", "ego light"… */
+const BROWSER = String.raw`(?:trình duyệt )?ego(?: \p{L}+)?|trình duyệt`;
+const ON_BROWSER = new RegExp(`^(.+) (?:trên|bằng|ở|trong) (?:${BROWSER})$`, "u");
+const BROWSER_FIRST = new RegExp(
+  `^(?:mở|vào) (?:${BROWSER}) (?:rồi |và |để )?(?:mở|vào|lên) (.+)$`,
+  "u",
+);
+/** "Mở YouTube trên ego lite" without the browser, or null when he named none. */
+function withoutBrowser(words: string): string | null {
+  const said = withoutTail(bare(words));
+  const site = BROWSER_FIRST.exec(said)?.[1];
+  return site ? `mở ${site}` : (ON_BROWSER.exec(said)?.[1] ?? null);
+}
+
+/** The page the assistant asks the mouse to open, when opening it is all there is to do. */
+export function pageByHand(request: string): ScreenAction | null {
+  const found = commandOf(request.normalize("NFC").replace(/[,.;]? xong khi .*$/su, ""));
+  return found?.do === "page" ? found : null;
+}
+
+/** "Lâu thế nhỉ" while work is on: he waits for it, and asks for nothing new. */
+export const isImpatient = (words: string) =>
+  /^((em|em oi|sao|oi|troi|ma|gi ma) )*(lau (the|vay|qua|ghe)|nhanh len|nhanh di|xong chua|duoc chua)( (nhi|nho|em|the|vay|a|ha|roi|di|nha|nhe))*$/.test(
+    plain(words),
+  );
+
 /**
  * A plain request to open something, understood without the assistant so that it opens at once.
  * Only whole sentences count. "Mở news rồi tóm tắt" is null and goes to the assistant.
@@ -207,6 +233,11 @@ export function commandOf(words: string): ScreenAction | null {
   if (search) return { do: "search", query: search[1]! };
   const page = searchOf(words);
   if (page) return page;
+  const inBrowser = withoutBrowser(words);
+  if (inBrowser !== null) {
+    const found = commandOf(inBrowser);
+    return found?.do === "page" ? found : null;
+  }
   const inWorkspace = / (?:trong|o) workspace$/;
   const said = plain(withoutTail(bare(words)));
   if (inWorkspace.test(said)) {

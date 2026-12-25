@@ -42,6 +42,7 @@ import {
   appToQuit,
   handsNote,
   isForHands,
+  isImpatient,
   isWholeCommand,
   withoutCommands,
 } from "../assistant.logic";
@@ -236,6 +237,11 @@ export function useVoiceSession(
   const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
     const text = words.trim();
     if (text === "") return;
+    // Asking why it takes so long must not stop the work and start it over.
+    if ((isWorking || hands.workingOn !== null || hands.isInSkill) && isImpatient(text)) {
+      if (isSpoken) voice.answer(newMessageId(), ["Dạ, em vẫn đang làm ạ."], false);
+      return;
+    }
     setNote(null);
     const heardAt = performance.now();
     const waited = () => Math.round(performance.now() - heardAt);

@@ -31,6 +31,9 @@ describe("when a turn ends", () => {
     // Smart Turn is unsure: closing words end it, others wait for Pipecat.
     expect(isTurnOver(800, false, "được rồi nhé")).toBe(true);
     expect(isTurnOver(1_200, false, "mở lịch hôm nay")).toBe(false);
+    // With the words known and complete, it does not wait the full two seconds.
+    expect(isTurnOver(1_400, false, "mở lịch hôm nay")).toBe(true);
+    expect(isTurnOver(1_400, false, "nhắc anh gọi khách và")).toBe(false);
     expect(isTurnOver(2_000, false, null)).toBe(true);
     // A whole command waits for nobody.
     expect(isTurnOver(380, false, "mở youtube", true)).toBe(false);

@@ -242,9 +242,13 @@ export async function workOnMac(request: string) {
 }
 export const stopMac = () => ask("/hands/stop", 5_000, {});
 
-/** What voice mode is doing, for the orb the helper floats over other apps. */
-export const tellVoiceState = (state: {
+const OrbPlace = decode(Schema.Struct({ isShown: Schema.optional(Schema.Boolean) }));
+/**
+ * What voice mode is doing, for the orb the helper floats over other apps. Answers whether the
+ * helper draws the orb now: then this window must not draw a second one.
+ */
+export const tellVoiceState = async (state: {
   readonly phase: string;
   readonly level: number;
   readonly caption: string;
-}) => ask("/voice/state", 2_000, state);
+}) => OrbPlace(await ask("/voice/state", 2_000, state)).isShown === true;

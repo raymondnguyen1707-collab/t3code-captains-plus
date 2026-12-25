@@ -11,7 +11,9 @@ import {
   handsNote,
   isForHands,
   isGoodbye,
+  isImpatient,
   isWholeCommand,
+  pageByHand,
   momentOf,
   objectionTo,
   verdictOf,
@@ -72,6 +74,38 @@ describe("a web page", () => {
     expect(goesTo("mở google")).toBe("https://www.google.com/");
     expect(goesTo("Mở Gmail cho anh")).toBe("https://mail.google.com/");
     expect(goesTo("vào google docs")).toBe("https://docs.google.com/document/");
+  });
+
+  it("opens in the default browser when he names it, however it was written down", () => {
+    for (const words of [
+      "mở YouTube trên ego live",
+      "Mở YouTube trên trình duyệt ego lite đi em",
+      "mở youtube bằng trình duyệt",
+      "mở ego lite vào youtube",
+      "mở ego rồi vào youtube",
+    ]) {
+      expect(goesTo(words), words).toBe("https://www.youtube.com/");
+      expect(isWholeCommand(words), words).toBe(true);
+    }
+    expect(goesTo("tìm nhạc trẻ trên youtube bằng ego lite")).toContain("results?search_query=");
+    expect(goesTo("mở bài đầu tiên trên ego lite")).toBeNull();
+    expect(
+      pageByHand("mở YouTube trên trình duyệt ego lite, xong khi trang chủ YouTube hiện ra"),
+    ).toMatchObject({ do: "page", site: "YouTube" });
+    expect(pageByHand("mở YouTube trên ego lite rồi bấm clip đầu tiên")).toBeNull();
+  });
+
+  it("tells impatience from a new request", () => {
+    for (const words of [
+      "lâu thế nhỏ",
+      "Sao lâu thế nhỉ?",
+      "lâu quá em",
+      "nhanh lên em",
+      "xong chưa",
+    ])
+      expect(isImpatient(words), words).toBe(true);
+    for (const words of ["mở lịch", "video này dài lâu quá thì cắt", "thôi"])
+      expect(isImpatient(words), words).toBe(false);
   });
 
   it("searches when that is all he wants", () => {

@@ -42,7 +42,8 @@ import WebKit
     return isT3Front ? hands != nil && !isOpen : isOpen || hands != nil
   }
 
-  func show(_ state: State) {
+  /// Says whether the orb is drawn here, so that the T3 window behind it hides its own.
+  func show(_ state: State) -> Bool {
     voice = state
     isOpen = state.phase != "off"
     forget?.cancel()
@@ -55,6 +56,7 @@ import WebKit
       }
     }
     update()
+    return isVisible
   }
 
   /// Says where the helper's stop button goes: from the top of the main screen, or nowhere while

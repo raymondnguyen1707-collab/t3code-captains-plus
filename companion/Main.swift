@@ -45,8 +45,7 @@ private struct NewNote: Decodable { let folder: String, title: String }
     case ("GET", "/activity"): return await Monitor.shared.report(day)
     case ("POST", "/voice/state"):
       let state = try decoder.decode(Overlay.State.self, from: request.body)
-      await Overlay.shared.show(state)
-      return .json(["ok": true])
+      return .json(["ok": true, "isShown": await Overlay.shared.show(state)])
     case ("POST", "/hands"):
       let state = try decoder.decode(Overlay.Hands.self, from: request.body)
       return .json(await Overlay.shared.hands(state))

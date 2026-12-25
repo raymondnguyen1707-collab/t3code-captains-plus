@@ -86,6 +86,7 @@ export function isTurnOver(
   if (OPEN.test(text)) return false;
   return (
     isFinished ||
+    silence >= PAUSE_MS.open ||
     (isCommand && silence >= PAUSE_MS.command) ||
     (CLOSED.test(text) && silence >= PAUSE_MS.usual)
   );
