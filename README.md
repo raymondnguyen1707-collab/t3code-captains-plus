@@ -26,6 +26,7 @@ Cài Captains Plus cho mình: https://github.com/raymondnguyen1707-collab/t3code
 
 Đọc install.sh trước và nói ngắn gọn nó làm gì. Sau đó chạy nó.
 Xong thì đưa mình đường dẫn nó in ra và các bước còn lại.
+Sau đó hỏi mình có muốn xem lịch Lark và vault Obsidian không. Nếu có, đọc companion.sh rồi chạy nó.
 ```
 
 Hoặc tự chạy:
@@ -46,9 +47,21 @@ Script tải bản đã build từ [Releases](../../releases), kiểm mã SHA-25
 
 **Nên biết trước khi tin.** Giao diện tùy chỉnh chạy với quyền của app desktop: nó đọc được hội thoại và chạy được lệnh. Chỉ cài nếu bạn tin người phát hành.
 
-## Phần cần app phụ (không kèm theo)
+## Lark và Obsidian (tùy chọn)
 
-Brain, "Ngày của anh", dịch tin và trợ lý giọng nói cần một app phụ macOS chạy riêng trên máy tác giả. Máy không có app đó thì các phần này **tự ẩn**, News hiện tiếng Anh. Bạn không phải cài thêm gì.
+Lịch Lark, việc Lark và trang Brain (đọc, tìm, sửa note trong vault Obsidian) cần thêm một app phụ nhỏ chạy trên máy bạn. Không cài thì các phần này **tự ẩn**, phần còn lại vẫn dùng bình thường.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/companion.sh | bash
+```
+
+- Cần macOS 13 trở lên.
+- Obsidian có nhiều vault thì script liệt kê ra. Chạy lại: `curl … | VAULT="/đường/dẫn/vault" bash`.
+- Lark dùng [lark-cli](https://www.npmjs.com/package/@larksuite/cli) đăng nhập bằng tài khoản của bạn. Chưa có thì script in ba lệnh cần chạy.
+- App phụ chỉ nghe ở `127.0.0.1:18990`, chỉ đọc Lark, chỉ đọc và ghi `.md` trong vault bạn chọn. Nó không theo dõi app hay trình duyệt.
+- Gỡ: `curl … | bash -s remove`.
+
+Trợ lý giọng nói, dịch tin sang tiếng Việt và phần nhắc sao nhãng không có trong app phụ này.
 
 ## Phiên bản và cập nhật
 
@@ -56,11 +69,11 @@ Brain, "Ngày của anh", dịch tin và trợ lý giọng nói cần một app 
 
 ## Gỡ
 
-Chọn **View → Restore Bundled Frontend**, rồi xóa `~/t3code-captains-plus`.
+Chọn **View → Restore Bundled Frontend**. Đã cài app phụ thì gỡ nó trước (lệnh ở trên), rồi xóa `~/t3code-captains-plus`.
 
 ## Trong repo này
 
-Repo này chỉ chứa script cài và bản build.
+Repo này chỉ chứa script cài. Bản build nằm ở Releases.
 
 ## License
 
