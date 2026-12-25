@@ -3,9 +3,8 @@ import { create } from "zustand";
 
 import { windowKey } from "~/appWindow";
 import { randomUUID } from "~/lib/utils";
+import { isMessagePanel } from "./messages.logic";
 import { type Drop, type Layout, type Template } from "./layout.logic";
-import type { MessageAppId } from "./messages.logic";
-import { forget } from "./messagesStore";
 import {
   addPanel,
   APPS,
@@ -118,11 +117,7 @@ export function open(view: View, place?: Place): string {
 }
 export const openApp = (app: AppId) => open({ kind: "app", app, url: APPS[app].url });
 
-export const openMessages = (app: MessageAppId) => open({ kind: "messages", app });
-
 export function close(id: string) {
-  const view = useWorkspace.getState().views[id];
-  if (view?.kind === "messages") forget(view.app);
   change((workspace) => closePanel(workspace, id));
 }
 
@@ -135,7 +130,7 @@ export const panelIdOf = (tabId: string) =>
 export const useTabs = create<Readonly<Record<string, DesktopPreviewTabState>>>(() => ({}));
 export function setTab(panelId: string, tab: DesktopPreviewTabState) {
   // Every window hears of every page.
-  if (!(panelId in useWorkspace.getState().views)) return;
+  if (!(panelId in useWorkspace.getState().views) && !isMessagePanel(panelId)) return;
   useTabs.setState({ [panelId]: tab });
   if (tab.navStatus.kind !== "Success") return;
   const view = useWorkspace.getState().views[panelId];

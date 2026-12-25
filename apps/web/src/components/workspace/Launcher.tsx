@@ -58,12 +58,16 @@ export function Launcher(props: {
   const wanted = plain(query.trim());
   const matches = (name: string) => plain(name).includes(wanted);
   const url = webUrlOf(query);
-  // A hidden app shows only when it is asked for.
+  // A hidden app shows only when it is asked for. Message apps have a window of their own.
   const groups = useAppGroups()
     .groups.map((group) => ({
       ...group,
-      apps: group.apps.filter(
-        (app) => (!app.isHidden || wanted !== "") && (matches(app.name) || matches(group.name)),
+      apps: group.apps.flatMap((app) =>
+        app.kind === "app" &&
+        (!app.isHidden || wanted !== "") &&
+        (matches(app.name) || matches(group.name))
+          ? [app]
+          : [],
       ),
     }))
     .filter(({ apps }) => apps.length > 0);
@@ -128,11 +132,7 @@ export function Launcher(props: {
                   type="button"
                   className={ITEM_CLASS}
                   onClick={() =>
-                    props.onChoose(
-                      app.kind === "app"
-                        ? { kind: "app", app: app.app, url: APPS[app.app].url }
-                        : { kind: "messages", app: app.app },
-                    )
+                    props.onChoose({ kind: "app", app: app.app, url: APPS[app.app].url })
                   }
                 >
                   <GroupedAppIcon app={app} className="size-5" />

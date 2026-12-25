@@ -22,20 +22,24 @@ import { useThreadContextDragGhost } from "../chat/threadContextDrag";
 import { useMacWork } from "../companion/companion";
 import {
   INSTALL_HOOK,
+  isMessagePanel,
+  MESSAGE_APP_IDS,
+  MESSAGE_APPS,
+  type MessageAppId,
+  messagePanelId,
   MESSAGES_PROFILE,
   NEXT_NOTICES,
   type Notice,
   pressNotice,
   readNotices,
 } from "./messages.logic";
-import { alertUser, markSeen, noteNotice, noteTitle } from "./messagesStore";
-import "./messagesSync";
-import { startUrlOf } from "./workspace.logic";
+import { alertUser, markSeen, noteNotice, noteTitle, showMessages } from "./messagesStore";
+import { useAppsHere } from "./messagesSync";
+import type { View } from "./workspace.logic";
 import {
   focus,
   open,
   panelIdOf,
-  restore,
   setTab,
   tabIdOf,
   useAwake,
@@ -52,19 +56,15 @@ type Webview = HTMLElementTagNameMap["webview"] & {
  * that moves in the document: here they keep running while the user is in a thread. They use the
  * browser profile that threads use, so one sign-in counts for both.
  */
-export function WorkspaceWebHost(props: { readonly onShowWorkspace: () => void }) {
+export function WorkspaceWebHost() {
   const environmentId = useAtomValue(primaryEnvironmentIdAtom);
   const isHydrated = useClientSettingsHydrated();
   const { profileId } = useBrowserDefaults();
   const awake = useAwake();
   const pages = useWorkspace(
-    useShallow((state) =>
-      Object.keys(state.views).filter((id) => startUrlOf(state.views[id]!) !== null),
-    ),
+    useShallow((state) => Object.keys(state.views).filter((id) => urlOf(state.views[id]) !== null)),
   );
-  const messages = useWorkspace(
-    useShallow((state) => pages.filter((id) => state.views[id]?.kind === "messages")),
-  );
+  const running = useAppsHere();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the desktop reports page titles, addresses and opened links through its bridge
   useEffect(() => {
@@ -76,8 +76,10 @@ export function WorkspaceWebHost(props: { readonly onShowWorkspace: () => void }
       }),
       previewBridge.onOpenLink(({ tabId, url }) => {
         const panelId = panelIdOf(tabId);
-        if (panelId !== null && panelId in useWorkspace.getState().views)
-          open({ kind: "web", url });
+        if (panelId === null) return;
+        // The workspace may be off screen while he reads a conversation.
+        if (isMessagePanel(panelId)) window.desktopBridge?.openExternal(url);
+        else if (panelId in useWorkspace.getState().views) open({ kind: "web", url });
       }),
     ];
     return () => {
@@ -90,34 +92,44 @@ export function WorkspaceWebHost(props: { readonly onShowWorkspace: () => void }
     <div className="contents" data-workspace-web-host>
       {/* A fixed order: a page that moves in the document reloads. */}
       {pages
-        // Message apps run from the start, on screen or not.
-        .filter((id) => awake.includes(id) || messages.includes(id))
+        .filter((id) => awake.includes(id))
         .toSorted()
         .map((id) => (
           <WebPage
-            // A panel can change from a web page to a message app, which has its own profile.
-            key={messages.includes(id) ? `${id}:messages` : id}
+            key={id}
+            app={null}
             panelId={id}
             environmentId={environmentId}
-            profileId={messages.includes(id) ? MESSAGES_PROFILE : profileId}
-            onShowWorkspace={props.onShowWorkspace}
+            profileId={profileId}
           />
         ))}
+      {/* Message apps run from the start, on screen or not. */}
+      {MESSAGE_APP_IDS.filter((app) => running.includes(app)).map((app) => (
+        <WebPage
+          key={app}
+          app={app}
+          panelId={messagePanelId(app)}
+          environmentId={environmentId}
+          profileId={MESSAGES_PROFILE}
+        />
+      ))}
     </div>
   );
 }
 
 function WebPage(props: {
+  readonly app: MessageAppId | null;
   readonly panelId: string;
   readonly environmentId: EnvironmentId;
   readonly profileId: string;
-  readonly onShowWorkspace: () => void;
 }) {
-  const { panelId } = props;
+  const { app, panelId } = props;
+  const startUrl = () =>
+    (app ? MESSAGE_APPS[app].url : urlOf(useWorkspace.getState().views[panelId])) ?? "about:blank";
   const tabId = tabIdOf(panelId);
   // Both are fixed when the page attaches, so later changes wait for the next start.
   const [profileId] = useState(props.profileId);
-  const [firstUrl] = useState(() => urlOf(panelId));
+  const [firstUrl] = useState(startUrl);
   const [generation, setGeneration] = useState({ count: 0, url: firstUrl });
   const config = usePreviewWebviewConfig(props.environmentId, profileId);
   const webviewRef = useRef<Webview | null>(null);
@@ -144,16 +156,8 @@ function WebPage(props: {
     };
   }, [tabId]);
 
-  const app = useWorkspace(({ views }) => {
-    const view = views[panelId];
-    return view?.kind === "messages" ? view.app : null;
-  });
   const isWatched = () =>
     isVisible && document.visibilityState === "visible" && document.hasFocus();
-  const showMessages = useEffectEvent(() => {
-    restore(panelId);
-    props.onShowWorkspace();
-  });
   const onNotice = useEffectEvent((notice: Notice) => {
     if (app === null) return;
     const isSeen = isWatched();
@@ -162,7 +166,7 @@ function WebPage(props: {
     alertUser(app, {
       ...notice,
       onPress: () => {
-        showMessages();
+        showMessages(app);
         // The page opens the conversation itself.
         void webviewRef.current?.executeJavaScript(pressNotice(notice.id)).catch(() => undefined);
       },
@@ -172,7 +176,7 @@ function WebPage(props: {
     if (app === null) return;
     noteTitle(app, title, () => {
       if (isWatched()) return;
-      alertUser(app, { title: "", body: "Có tin nhắn mới", onPress: showMessages });
+      alertUser(app, { title: "", body: "Có tin nhắn mới", onPress: () => showMessages(app) });
     });
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a message app the user looks at has nothing new, also when they come back to the window
@@ -187,7 +191,7 @@ function WebPage(props: {
   }, [app, isVisible]);
 
   const reload = useEffectEvent(() =>
-    setGeneration(({ count }) => ({ count: count + 1, url: urlOf(panelId) })),
+    setGeneration(({ count }) => ({ count: count + 1, url: startUrl() })),
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the page with the desktop, which gives it history, popups and a context menu, and brings it back after a crash
   useEffect(() => {
@@ -218,7 +222,7 @@ function WebPage(props: {
     };
     // Presses in the page never reach this document. Open menus close on this one.
     const pressed = () => {
-      focus(panelId);
+      if (app === null) focus(panelId);
       webview.dispatchEvent(
         new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }),
       );
@@ -295,7 +299,8 @@ function WebPage(props: {
         width: rect?.width ?? 1024,
         height: rect?.height ?? 768,
         borderRadius: `0 0 ${radius}px ${radius}px`,
-        zIndex: isShown ? 30 : -1,
+        // A message app is in a window over the panels.
+        zIndex: isShown ? (app === null ? 30 : 32) : -1,
         visibility: isShown ? "visible" : "hidden",
         pointerEvents: isShown && !isBusy && !isDragging ? "auto" : "none",
       }}
@@ -317,10 +322,9 @@ function WebPage(props: {
   );
 }
 
-function urlOf(panelId: string): string {
-  const view = useWorkspace.getState().views[panelId];
-  return (view && startUrlOf(view)) ?? "about:blank";
-}
+/** The address a web panel starts at, or null when the panel is not a web page. */
+const urlOf = (view: View | undefined): string | null =>
+  view?.kind === "app" || view?.kind === "web" ? view.url : null;
 
 /** Moves the keyboard into the page of a panel. */
 export const focusWebPage = (panelId: string) =>

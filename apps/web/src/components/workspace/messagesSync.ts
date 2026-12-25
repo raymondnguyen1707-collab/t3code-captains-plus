@@ -1,69 +1,94 @@
-import { onHello, onWindowMessage, tellWindows } from "~/appWindow";
+import { create } from "zustand";
+
+import { onHello, onWindowMessage, tellWindows, useIsLeadWindow } from "~/appWindow";
 import type { MessageAppId } from "./messages.logic";
-import { NO_MESSAGES, useAppsElsewhere, useMessages } from "./messagesStore";
-import type { Workspace } from "./workspace.logic";
-import { close, useWorkspace } from "./workspaceStore";
+import {
+  hideMessages,
+  NO_MESSAGES,
+  useConnected,
+  useMessages,
+  useMessageWindow,
+} from "./messagesStore";
 
 /**
- * A message app signs in once and refuses a second page of itself, so it runs in one window. The
- * others show what is unread, and opening the app in another window moves it there.
+ * A message app refuses a second page of itself, so its page runs in one app window: the one it was
+ * last opened in, else the lead. The others show what is unread.
  */
 interface AppsMessage {
   readonly type: "message-apps";
-  readonly apps: ReadonlyArray<MessageAppId>;
-  /** Unread counts of these apps. */
-  readonly states: ReturnType<typeof useMessages.getState>;
-  /** Apps just opened here. Any other window that has them lets go. */
+  /** Apps that were opened in this window, and so run in it. */
   readonly taken: ReadonlyArray<MessageAppId>;
 }
+interface StatesMessage {
+  readonly type: "message-states";
+  readonly states: ReturnType<typeof useMessages.getState>;
+}
+type Windows = Readonly<Partial<Record<MessageAppId, string>>>;
 
-const appsOf = ({ views }: Workspace) =>
-  Object.values(views).flatMap((view) => (view.kind === "messages" ? [view.app] : []));
-const tell = (taken: AppsMessage["taken"] = []) => {
-  const apps = appsOf(useWorkspace.getState());
-  const messages = useMessages.getState();
-  tellWindows<AppsMessage>({
-    type: "message-apps",
-    apps,
-    states: Object.fromEntries(apps.map((app) => [app, messages[app] ?? NO_MESSAGES])),
-    taken,
-  });
-};
+const useTaken = create<ReadonlyArray<MessageAppId>>(() => []);
+/** Which other window took an app, by app. */
+export const useAppsElsewhere = create<Windows>(() => ({}));
+const withoutWindow = (windows: Windows, id: string): Windows =>
+  Object.fromEntries(Object.entries(windows).filter(([, window]) => window !== id));
 
-onWindowMessage<AppsMessage>("message-apps", ({ apps, states, taken }, from) => {
-  for (const [id, view] of Object.entries(useWorkspace.getState().views))
-    if (view.kind === "messages" && taken.includes(view.app)) close(id);
-  const before = useAppsElsewhere.getState();
-  const here = appsOf(useWorkspace.getState());
-  const kept = Object.entries(before).filter(([, window]) => window !== from);
+const runsHere = (
+  app: MessageAppId,
+  isLead: boolean,
+  taken: ReadonlyArray<MessageAppId>,
+  elsewhere: Windows,
+) => taken.includes(app) || (isLead && elsewhere[app] === undefined);
+/** The connected apps whose page is in this window. */
+export function useAppsHere(): ReadonlyArray<MessageAppId> {
+  const isLead = useIsLeadWindow();
+  const taken = useTaken();
+  const elsewhere = useAppsElsewhere();
+  return useConnected().filter((app) => runsHere(app, isLead, taken, elsewhere));
+}
+
+const tellTaken = () =>
+  tellWindows<AppsMessage>({ type: "message-apps", taken: useTaken.getState() });
+
+useMessageWindow.subscribe(({ app }) => {
+  if (app === null || useTaken.getState().includes(app)) return;
+  useTaken.setState((taken) => [...taken, app], true);
+  useAppsElsewhere.setState(({ [app]: _, ...rest }) => rest, true);
+  tellTaken();
+});
+onWindowMessage<AppsMessage>("message-apps", ({ taken }, from) => {
   useAppsElsewhere.setState(
-    { ...Object.fromEntries(kept), ...Object.fromEntries(apps.map((app) => [app, from])) },
+    (windows) => ({
+      ...withoutWindow(windows, from),
+      ...Object.fromEntries(taken.map((app) => [app, from])),
+    }),
     true,
   );
-  const gone = (Object.keys(before) as MessageAppId[]).filter(
-    (app) => before[app] === from && !apps.includes(app) && !here.includes(app),
-  );
-  useMessages.setState({
-    ...Object.fromEntries(gone.map((app) => [app, NO_MESSAGES])),
-    ...Object.fromEntries(
-      Object.entries(states).filter(([app]) => !here.includes(app as MessageAppId)),
+  if (!useTaken.getState().some((app) => taken.includes(app))) return;
+  useTaken.setState((own) => own.filter((app) => !taken.includes(app)), true);
+  const { app } = useMessageWindow.getState();
+  if (app !== null && taken.includes(app)) hideMessages();
+});
+
+let isHearing = false;
+onWindowMessage<StatesMessage>("message-states", ({ states }) => {
+  isHearing = true;
+  useMessages.setState(states);
+  isHearing = false;
+});
+useMessages.subscribe((states) => {
+  if (!isHearing) tellWindows<StatesMessage>({ type: "message-states", states });
+});
+
+onHello((from) => {
+  // A window that starts again has taken nothing yet.
+  useAppsElsewhere.setState((windows) => withoutWindow(windows, from), true);
+  tellTaken();
+  tellWindows<StatesMessage>({
+    type: "message-states",
+    states: Object.fromEntries(
+      useConnected.getState().map((app) => [app, useMessages.getState()[app] ?? NO_MESSAGES]),
     ),
   });
 });
-
-useWorkspace.subscribe((now, before) => {
-  if (now.views === before.views) return;
-  const had = appsOf(before);
-  const has = appsOf(now);
-  const taken = has.filter((app) => !had.includes(app));
-  if (taken.length > 0 || had.length !== has.length) tell(taken);
-});
-useMessages.subscribe((now, before) => {
-  // What came from another window is not told again.
-  if (appsOf(useWorkspace.getState()).some((app) => now[app] !== before[app])) tell();
-});
-onHello(() => tell());
 window.addEventListener("pagehide", () =>
-  tellWindows<AppsMessage>({ type: "message-apps", apps: [], states: {}, taken: [] }),
+  tellWindows<AppsMessage>({ type: "message-apps", taken: [] }),
 );
-tell();

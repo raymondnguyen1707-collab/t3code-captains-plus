@@ -199,13 +199,6 @@ describe("workspace", () => {
     expect(new Set(APP_IDS.map((app) => APPS[app].shortcut)).size).toBe(APP_IDS.length);
   });
 
-  it("keeps a message app, and only a known one", () => {
-    const viewOf = (app: string) =>
-      readWorkspace({ views: { a: { kind: "messages", app } }, layout: "a" }).views["a"];
-    expect(viewOf("telegram")).toEqual({ kind: "messages", app: "telegram" });
-    expect(viewOf("toString")).toBeUndefined();
-  });
-
   it("survives damaged storage", () => {
     for (const value of [null, 3, "x", {}, { views: 1, layout: [] }, { layout: { axis: "x" } }])
       expect(readWorkspace(value)).toEqual(NO_WORKSPACE);

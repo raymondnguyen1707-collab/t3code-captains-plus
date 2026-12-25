@@ -1,6 +1,9 @@
+import { windowKey } from "~/appWindow";
+
 interface MessageApp {
   readonly name: string;
   readonly url: string;
+  /** The group the app starts in. */
   readonly category: string;
   /** Where the page's title says how many messages are unread. */
   readonly unread: RegExp;
@@ -32,17 +35,17 @@ const KNOWN_APPS = {
     category: "Messaging",
     unread: /^\((\d+)\+?\)|\b(\d+) new items?\b/i,
   },
-  // Only at the start: the title of an issue can hold a number of its own.
-  linear: {
-    name: "Linear",
-    url: "https://linear.app/",
-    category: "Development",
-    unread: LEADING_COUNT,
-  },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;
 export const MESSAGE_APP_IDS = Object.keys(KNOWN_APPS) as ReadonlyArray<MessageAppId>;
+
+const PANEL_PREFIX = "messages-";
+/** Names the page of an app the way the panels of the workspace are named. */
+export const messagePanelId = (app: MessageAppId) => windowKey(`${PANEL_PREFIX}${app}`);
+/** Whether this is a message app of this window. The desktop tells every window of every page. */
+export const isMessagePanel = (panelId: string) =>
+  MESSAGE_APP_IDS.some((app) => messagePanelId(app) === panelId);
 
 /**
  * The browser profile of these pages. Agents browse with the user's own profile, so a sign-in kept

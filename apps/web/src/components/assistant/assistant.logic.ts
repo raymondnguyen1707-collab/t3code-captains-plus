@@ -121,7 +121,6 @@ const NAMES: ReadonlyArray<readonly [RegExp, ScreenAction]> = [
   [/^(telegram|tele)$/, open("workspace", "telegram")],
   [/^(zalo|za lo)$/, open("workspace", "zalo")],
   [/^slack$/, open("workspace", "slack")],
-  [/^linear$/, open("workspace", "linear")],
   [/^(usage|chi phi|token)$/, open("usage")],
   [/^(settings|setting|cai dat)$/, open("settings")],
   [/^cai dat (voice|giong noi|micro)$/, open("settings", "voice")],

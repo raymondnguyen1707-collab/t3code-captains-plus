@@ -9,10 +9,18 @@ import { useSidebar } from "../ui/sidebar";
 import { toggleGroup } from "./appGroups.logic";
 import { AppGroupsDnd, groupDragId, useSortablePart } from "./AppGroupsDnd";
 import { type GroupedApp, type ShownGroup, useAppGroups } from "./appGroupsStore";
-import { NO_MESSAGES, useAppsElsewhere, useMessages } from "./messagesStore";
+import {
+  hideMessages,
+  NO_MESSAGES,
+  showMessages,
+  useConnected,
+  useMessages,
+  useMessageWindow,
+} from "./messagesStore";
+import { useAppsElsewhere } from "./messagesSync";
 import { AppIcon, MessageIcon } from "./ViewIcon";
 import { focusedOf } from "./workspace.logic";
-import { openApp, openMessages, useWorkspace } from "./workspaceStore";
+import { openApp, useWorkspace } from "./workspaceStore";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
@@ -38,8 +46,9 @@ export function AppShortcuts() {
   const used = useWorkspace((state) => {
     const id = focusedOf(state);
     const view = id === null ? undefined : state.views[id];
-    return view?.kind === "app" || view?.kind === "messages" ? `${view.kind}:${view.app}` : null;
+    return view?.kind === "app" ? `app:${view.app}` : null;
   });
+  const talking = useMessageWindow((state) => state.app);
   if (shown.length === 0) return null;
   return (
     <AppGroupsDnd
@@ -64,7 +73,7 @@ export function AppShortcuts() {
             <Group
               key={group.id}
               group={group}
-              used={isOnWorkspace ? used : null}
+              open={[isOnWorkspace ? used : null, talking && `messages:${talking}`]}
               onToggle={() => change((state) => toggleGroup(state, group.id))}
             />
           ))}
@@ -76,7 +85,8 @@ export function AppShortcuts() {
 
 function Group(props: {
   readonly group: ShownGroup;
-  readonly used: string | null;
+  /** Keys of the apps on screen. */
+  readonly open: ReadonlyArray<string | null>;
   readonly onToggle: () => void;
 }) {
   const { group } = props;
@@ -123,7 +133,7 @@ function Group(props: {
         <div className="flex min-w-0 flex-1 flex-wrap justify-end gap-0.5">
           <SortableContext items={group.apps.map(({ key }) => key)} strategy={rectSortingStrategy}>
             {group.apps.map((app) => (
-              <Shortcut key={app.key} app={app} isOpen={props.used === app.key} />
+              <Shortcut key={app.key} app={app} isOpen={props.open.includes(app.key)} />
             ))}
           </SortableContext>
         </div>
@@ -140,18 +150,17 @@ function Shortcut({ app, isOpen }: { readonly app: GroupedApp; readonly isOpen: 
   const { unread, isNew } = useMessages((state) =>
     messageApp === null ? NO_MESSAGES : (state[messageApp] ?? NO_MESSAGES),
   );
-  const isHere = useWorkspace(({ views }) =>
-    Object.values(views).some((view) => view.kind === "messages" && view.app === messageApp),
+  const isConnected = useConnected(
+    (connected) => messageApp === null || connected.includes(messageApp),
   );
   const isElsewhere = useAppsElsewhere(
     (state) => messageApp !== null && state[messageApp] !== undefined,
   );
-  const isConnected = messageApp === null || isHere || isElsewhere;
   const news = unread > 0 ? `${unread} tin chưa đọc` : isNew ? "có tin mới" : null;
   const label = news ? `${app.name}, ${news}` : app.name;
   const tip = !isConnected
     ? `Nối ${app.name}`
-    : isElsewhere && !isHere
+    : isElsewhere
       ? `${label} · đang ở cửa sổ khác, bấm để chuyển về đây`
       : label;
   return (
@@ -170,9 +179,10 @@ function Shortcut({ app, isOpen }: { readonly app: GroupedApp; readonly isOpen: 
           aria-label={label}
           aria-current={isOpen ? "page" : undefined}
           onClick={() => {
+            if (app.kind === "messages" && isOpen) return hideMessages();
             if (isMobile) setOpenMobile(false);
-            if (app.kind === "app") openApp(app.app);
-            else openMessages(app.app);
+            if (app.kind === "messages") return showMessages(app.app);
+            openApp(app.app);
             void navigate({ to: "/workspace" });
           }}
           className={cn(
