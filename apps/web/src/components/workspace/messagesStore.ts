@@ -3,11 +3,19 @@ import { create } from "zustand";
 import { toastManager } from "../ui/toast";
 
 import { messageToast } from "./messageToast";
-import { MESSAGE_APP_IDS, MESSAGE_APPS, type MessageAppId, unreadIn } from "./messages.logic";
+import {
+  MESSAGE_APP_IDS,
+  MESSAGE_APPS,
+  type MessageAppId,
+  readSizes,
+  unreadIn,
+  type WindowSize,
+} from "./messages.logic";
 
 /** The message apps that T3 listens to, and the one whose window is open. */
 const CONNECTED_KEY = "t3code:messages:connected:v1";
 const MUTED_KEY = "t3code:messages:muted:v1";
+const SIZES_KEY = "t3code:messages:sizes:v1";
 /** Some titles flash between the count and the name, so a count goes down only when it stays down. */
 const SETTLE_MS = 4_000;
 /** How long a page has to say what is new, before T3 only says that something is. */
@@ -77,6 +85,20 @@ export function disconnect(app: MessageAppId) {
   if (useMessageWindow.getState().app === app) hideMessages();
   setConnected(useConnected.getState().filter((other) => other !== app));
   forget(app);
+}
+
+/** The sizes the user dragged. An app that is not here has its own default. */
+export const useSizes = create<ReturnType<typeof readSizes>>(() => {
+  try {
+    return readSizes(JSON.parse(localStorage.getItem(SIZES_KEY) ?? "null"));
+  } catch {
+    return {};
+  }
+});
+export function setSize(app: MessageAppId, size: WindowSize | null) {
+  const { [app]: _before, ...others } = useSizes.getState();
+  useSizes.setState(size === null ? others : { ...others, [app]: size }, true);
+  localStorage.setItem(SIZES_KEY, JSON.stringify(useSizes.getState()));
 }
 
 interface Alert {

@@ -678,7 +678,8 @@ function Toasts({ position }: { position: ToastPosition }) {
           "data-[position*=top]:top-[calc(var(--toast-inset)+var(--toast-header-offset))]",
           "data-[position*=bottom]:bottom-(--toast-inset)",
           "data-[position*=left]:left-(--toast-inset)",
-          "data-[position*=right]:right-(--toast-inset)",
+          // The window of the message apps hangs in the same corner.
+          "data-[position*=right]:right-[max(var(--toast-inset),min(calc(var(--messages-window-width,0px)+var(--toast-inset)),calc(100vw-24rem)))]",
           "data-[position*=center]:-translate-x-1/2 data-[position*=center]:left-1/2",
         )}
         data-position={position}

@@ -36,7 +36,7 @@ export function AppsSettingsPanel() {
       <SettingsSection
         id="app-groups"
         title="Nhóm app"
-        description="Kéo để đổi thứ tự hoặc chuyển app sang nhóm khác. App đã tắt chỉ ẩn khỏi sidebar, tìm trong Workspace vẫn thấy."
+        description="Kéo để đổi thứ tự hoặc chuyển app sang nhóm khác. App nhắn tin nằm ở thanh trên cùng, app khác ở sidebar. App đã tắt chỉ ẩn khỏi hai chỗ này."
         titleAction={
           isDefault ? null : (
             <SettingResetButton ariaLabel="Đặt lại nhóm app" tooltip="Đặt lại" onClick={reset} />
@@ -168,7 +168,7 @@ function AppRow({ app, change }: { app: ShownGroup["apps"][number]; change: Chan
       </span>
       <Switch
         size="sm"
-        aria-label={`Hiện ${app.name} ở sidebar`}
+        aria-label={`Hiện ${app.name}`}
         checked={!app.isHidden}
         onCheckedChange={() => change((state) => toggleHidden(state, app.key))}
       />
