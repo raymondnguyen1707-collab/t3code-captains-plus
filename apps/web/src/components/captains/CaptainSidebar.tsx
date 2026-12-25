@@ -149,11 +149,35 @@ const KEPT_VIEWS = (
   ["inbox", "active", "workspace", "calendar", "observatory", "news", "brain"] as const
 ).map((kept) => VIEWS.find(({ value }) => value === kept)!);
 
+/** The round button at the foot of the sidebar that calls the assistant, and hangs up. */
+export function AssistantCallButton() {
+  const assistant = useMyDay((state) => state.assistant);
+  const isCalled = useAssistantCall((state) => state.call !== null);
+  if (!assistant) return null;
+  return (
+    <button
+      type="button"
+      onClick={toggleAssistant}
+      aria-label="Gọi trợ lý"
+      aria-expanded={isCalled}
+      title="Gọi trợ lý (⌃ D)"
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full border border-primary/40 transition-colors",
+        isCalled
+          ? "bg-primary text-primary-foreground"
+          : "bg-primary/15 text-primary hover:bg-primary/25",
+      )}
+    >
+      <MicIcon className="size-4" />
+    </button>
+  );
+}
+
 /** Where the workspace was opened from. */
 let lastChat = "/";
 
 /**
- * The call button and the row of tabs. Tabs are icons with a tip, and only the open one has its
+ * The row of tabs. Tabs are icons with a tip, and only the open one has its
  * name beside it, so no name is ever cut off. A wide sidebar shows them all. The row has at most
  * five buttons, and the last one holds the tabs that did not fit.
  */
@@ -170,9 +194,7 @@ export function SidebarNav(props: {
   const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, "") });
   const asked = useSidebarView((state) => state.asked);
-  const assistant = useMyDay((state) => state.assistant);
   const hasCompanion = useMyDay((state) => state.hasCompanion);
-  const isCalled = useAssistantCall((state) => state.call !== null);
   const focus = useFocusBlock();
   const counts: Partial<Record<string, number>> = { inbox: inbox.length, active: active.length };
 
@@ -217,24 +239,6 @@ export function SidebarNav(props: {
   };
   return (
     <div className="@container flex flex-col gap-1.5 pb-1.5">
-      {assistant ? (
-        <button
-          type="button"
-          onClick={toggleAssistant}
-          aria-expanded={isCalled}
-          className={cn(
-            ROW_CLASS,
-            "h-9 gap-2 border-primary/30 bg-linear-to-r from-primary/20 to-primary/5 px-2.5 hover:border-primary/60",
-            isCalled && "border-primary/70",
-          )}
-        >
-          <MicIcon className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate font-medium text-sidebar-foreground text-sm">
-            Gọi trợ lý
-          </span>
-          <Kbd>⌃ D</Kbd>
-        </button>
-      ) : null}
       <nav aria-label="Views" className="flex gap-0.5">
         {row.map((view) => {
           const { value, label } = view;

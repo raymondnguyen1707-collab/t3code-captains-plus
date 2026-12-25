@@ -43,6 +43,7 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { AssistantCallButton } from "../captains/CaptainSidebar";
 import { MyDay } from "../myday/MyDay";
 import { UsageClock } from "../usageClock/UsageClock";
 
@@ -311,8 +312,11 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <MyDay />
         <UsageClock />
       </div>
-      <div className={cn(isElectron && "drag-region")}>
-        <SidebarUtilityMenu />
+      <div className={cn("flex items-end gap-1", isElectron && "drag-region")}>
+        <div className="min-w-0 flex-1">
+          <SidebarUtilityMenu />
+        </div>
+        <AssistantCallButton />
       </div>
     </SidebarFooter>
   );

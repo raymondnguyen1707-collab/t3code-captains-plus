@@ -9,6 +9,7 @@ import { isListedThreadLineage, type ThreadId } from "@t3tools/contracts";
 import {
   activityOf,
   type CaptainLook,
+  parseCaptainGroupName,
   partitionSidebar,
   sectionNameOf,
   threadKeyOf,
@@ -276,6 +277,12 @@ export const isActive = (value: AgentStatus) =>
 
 export const groupLabelOf = (thread: Thread) => (thread.group ? sectionNameOf(thread.group) : null);
 
+/** Captains go by their sidebar section, and everyone else by the captain or section above. */
+export function teamNameOf({ kind, thread }: AgentNode): string {
+  if (kind !== "chief" && kind !== "captain") return groupLabelOf(thread) ?? "Không thuộc nhóm";
+  return (thread.group && parseCaptainGroupName(thread.group.name).section) ?? "Captain";
+}
+
 export const NODE_WIDTH = 220;
 export const NODE_HEIGHT = 74;
 const COLUMN_GAP = 60;
@@ -381,8 +388,8 @@ export function layoutTeam(graph: AgentGraph, width: number): GraphLayout {
     }
     const isLeader = node.kind !== "worker";
     // Sections of the same name are one section in the sidebar too.
-    const name = isLeader ? "Captain" : (groupLabelOf(node.thread) ?? "Không thuộc nhóm");
-    const key = isLeader ? "captains" : `zone:${name}`;
+    const name = teamNameOf(node);
+    const key = `${isLeader ? "captains" : "zone"}:${name}`;
     const zone = members.get(key) ?? { name, keys: [] };
     zone.keys.push(node.key);
     members.set(key, zone);
@@ -422,10 +429,11 @@ export function layoutTeam(graph: AgentGraph, width: number): GraphLayout {
       height,
     };
   });
-  // Captains stay on top. The widest zones follow, and small ones fill the space beside others.
-  const ordered = zonesIn.toSorted(
-    (a, b) => Number(b.key === "captains") - Number(a.key === "captains") || b.across - a.across,
-  );
+  // Captains stay on top, the one with no section first. The widest zones follow, and small ones
+  // fill the space beside others.
+  const rank = ({ key }: { key: string }) =>
+    key === "captains:Captain" ? 0 : key.startsWith("captains:") ? 1 : 2;
+  const ordered = zonesIn.toSorted((a, b) => rank(a) - rank(b) || b.across - a.across);
   const shelves: { used: number; zones: typeof zonesIn }[] = [];
   for (const zone of ordered) {
     const shelf = shelves.find((each) => each.used + zone.across <= columns);

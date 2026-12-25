@@ -1,7 +1,7 @@
 import type { ThreadPendingUserInput } from "@t3tools/client-runtime/state/thread-requests";
 
 import { activityOf } from "../captains/captains.logic";
-import { type AgentNode, groupLabelOf } from "./observatory.logic";
+import { type AgentNode, teamNameOf } from "./observatory.logic";
 
 /** What the user reads top to bottom. Every agent but the subagents is in exactly one of these. */
 export interface Tiers {
@@ -16,11 +16,6 @@ export interface Tiers {
     readonly agents: ReadonlyArray<AgentNode>;
   }>;
 }
-
-const teamOf = (node: AgentNode) =>
-  node.kind === "chief" || node.kind === "captain"
-    ? "Captain"
-    : (groupLabelOf(node.thread) ?? "Không thuộc nhóm");
 
 /** When the state a row shows began, as an ISO time. */
 export function sinceOf({ thread, status }: AgentNode): string {
@@ -46,7 +41,7 @@ export function tiersOf(agents: Iterable<AgentNode>): Tiers {
     else if (tone === "working" || tone === "waiting") working.push(node);
     // Captains read their own crew's replies, so those do not wait for the user.
     else if (tone === "done" && node.isUnseen && !node.isCrew) fresh.push(node);
-    else teams.set(teamOf(node), [...(teams.get(teamOf(node)) ?? []), node]);
+    else teams.set(teamNameOf(node), [...(teams.get(teamNameOf(node)) ?? []), node]);
   }
   const newest = (a: AgentNode, b: AgentNode) => sinceOf(b).localeCompare(sinceOf(a));
   return {
