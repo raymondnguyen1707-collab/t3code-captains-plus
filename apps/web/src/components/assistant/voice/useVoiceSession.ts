@@ -26,6 +26,7 @@ import {
   type Assistant,
   openMacApp,
   quitMacApp,
+  runSkill,
   stopMac,
   workOnMac,
 } from "../../companion/companion";
@@ -83,7 +84,12 @@ const target = {
 };
 
 /** The hands go on when the panel closes: the question they work on, and what the assistant has not been told. */
-const hands = { workingOn: null as string | null, untold: null as string | null };
+const hands = {
+  workingOn: null as string | null,
+  untold: null as string | null,
+  /** While a learned skill is asked for or runs: "stop" must reach it too. */
+  isInSkill: false,
+};
 
 const spokenBy = localVoice(
   () => target.thread,
@@ -188,6 +194,7 @@ export function useVoiceSession(
       hands.workingOn = null;
       return stopMac().catch(() => {});
     }
+    if (hands.isInSkill) void stopMac().catch(() => {});
     if (!thread || !isWorking) return Promise.resolve();
     return interruptTurn({
       environmentId: thread.environmentId,
@@ -230,6 +237,8 @@ export function useVoiceSession(
     const text = words.trim();
     if (text === "") return;
     setNote(null);
+    const heardAt = performance.now();
+    const waited = () => Math.round(performance.now() - heardAt);
     const id = newMessageId();
     const runBefore = thread?.latestRun?.runId ?? null;
     const own = replyHere(text, answer);
@@ -260,14 +269,21 @@ export function useVoiceSession(
       await workByHand(text, isSpoken);
       return;
     }
+    hands.isInSkill = true;
+    const skill = await runSkill(text, waited()).catch(() => null);
+    hands.isInSkill = false;
+    if (skill?.name) {
+      await tellDone(skill.text);
+      return;
+    }
     const app = appNamed(text);
-    const opened = app === null ? null : await openMacApp(app).catch(() => null);
+    const opened = app === null ? null : await openMacApp(app, waited()).catch(() => null);
     if (opened !== null) {
       await tellDone(`Em mở ${opened} rồi ạ.`);
       return;
     }
     const leaving = appToQuit(text);
-    const quit = leaving === null ? null : await quitMacApp(leaving).catch(() => null);
+    const quit = leaving === null ? null : await quitMacApp(leaving, waited()).catch(() => null);
     if (quit?.name) {
       await tellDone(
         quit.isClosed

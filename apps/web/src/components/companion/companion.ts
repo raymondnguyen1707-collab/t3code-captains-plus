@@ -199,8 +199,15 @@ export const showT3Window = () => ask("/voice/show", 2_000, {});
 
 const Opened = decode(Schema.Struct({ name: NullableText }));
 /** Opens the installed app with exactly this name. Null when there is none. */
-export const openMacApp = async (name: string) =>
-  Opened(await ask("/hands/open", 5_000, { request: name })).name;
+export const openMacApp = async (name: string, waitedMs?: number) =>
+  Opened(await ask("/hands/open", 5_000, { request: name, waitedMs })).name;
+
+const SkillRun = decode(
+  Schema.Struct({ name: NullableText, isDone: Schema.Boolean, text: Schema.String }),
+);
+/** Runs the learned skill that answers to exactly these words. Its name is null when there is none. */
+export const runSkill = async (words: string, waitedMs?: number) =>
+  SkillRun(await ask("/skills/run", 30_000, { words, waitedMs }));
 
 /** Opens a web page in the default browser. */
 export const openMacPage = async (url: string): Promise<void> => {
@@ -208,8 +215,8 @@ export const openMacPage = async (url: string): Promise<void> => {
 };
 const Quit = decode(Schema.Struct({ name: NullableText, isClosed: Schema.Boolean }));
 /** Asks the running app with exactly this name to quit. It may still ask him to save something. */
-export const quitMacApp = async (name: string) =>
-  Quit(await ask("/hands/quit", 5_000, { request: name }));
+export const quitMacApp = async (name: string, waitedMs?: number) =>
+  Quit(await ask("/hands/quit", 5_000, { request: name, waitedMs }));
 
 const HandsResult = decode(Schema.Struct({ isDone: Schema.Boolean, text: Schema.String }));
 export type HandsResult = ReturnType<typeof HandsResult>;
