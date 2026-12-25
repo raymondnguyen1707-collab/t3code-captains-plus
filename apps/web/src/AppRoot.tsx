@@ -14,6 +14,7 @@ import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommand
 import { useStableCallback } from "./hooks/useStableCallback";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
+import { MessagesWindow } from "./components/workspace/MessagesWindow";
 import { WorkspaceWebHost } from "./components/workspace/WorkspaceWebHost";
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { QuitHoldOverlay } from "./components/QuitHoldOverlay";
@@ -50,7 +51,8 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
         <AppNotifications router={router} />
         <RouterProvider router={router} />
         <ElectronBrowserHost />
-        <WorkspaceWebHost onShowWorkspace={() => void router.navigate({ to: "/workspace" })} />
+        <WorkspaceWebHost />
+        <MessagesWindow />
         <QuitHoldOverlay />
       </AppAtomRegistryProvider>
     </I18nProvider>

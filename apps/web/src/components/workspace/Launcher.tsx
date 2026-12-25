@@ -4,7 +4,6 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { useVisibleThreadShells } from "../../state/entities";
 import { useLastVisited } from "../captains/CaptainSidebar";
@@ -13,8 +12,7 @@ import { useChosenLooks } from "../captains/sidebarOptions";
 import { ThreadBot } from "../captains/ThreadBot";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { MESSAGE_APP_IDS, MESSAGE_APPS } from "./messages.logic";
-import { AppIcon, MessageIcon, PageIcon } from "./ViewIcon";
+import { AppIcon, PageIcon } from "./ViewIcon";
 import { APP_IDS, APPS, PAGE_IDS, PAGES, type View, webUrlOf } from "./workspace.logic";
 import { useMyDay } from "../myday/mydayStore";
 
@@ -59,9 +57,6 @@ export function Launcher(props: {
   const matches = (name: string) => plain(name).includes(wanted);
   const url = webUrlOf(query);
   const apps = APP_IDS.filter((app) => matches(APPS[app].name));
-  const messages = isElectron
-    ? MESSAGE_APP_IDS.filter((app) => matches(MESSAGE_APPS[app].name))
-    : [];
   const hasCompanion = useMyDay((state) => state.hasCompanion);
   // Brain is read by the helper app, so without it there is nothing to open.
   const pages = PAGE_IDS.filter(
@@ -71,8 +66,7 @@ export function Launcher(props: {
     .filter((thread) => matches(thread.title))
     .slice(0, MAX_THREADS);
   const canStart = defaultProjectRef !== null && (wanted === "" || matches("Thread mới"));
-  const isEmpty =
-    !url && !canStart && apps.length + messages.length + pages.length + listed.length === 0;
+  const isEmpty = !url && !canStart && apps.length + pages.length + listed.length === 0;
 
   const items = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
   const onKeyDown = (event: KeyboardEvent) => {
@@ -127,21 +121,6 @@ export function Launcher(props: {
                 >
                   <AppIcon app={app} className="size-5" />
                   <span className="min-w-0 truncate">{APPS[app].name}</span>
-                </button>
-              ))}
-            </Group>
-          ) : null}
-          {messages.length > 0 ? (
-            <Group title="Tin nhắn" tiles>
-              {messages.map((app) => (
-                <button
-                  key={app}
-                  type="button"
-                  className={ITEM_CLASS}
-                  onClick={() => props.onChoose({ kind: "messages", app })}
-                >
-                  <MessageIcon app={app} className="size-5" />
-                  <span className="min-w-0 truncate">{MESSAGE_APPS[app].name}</span>
                 </button>
               ))}
             </Group>

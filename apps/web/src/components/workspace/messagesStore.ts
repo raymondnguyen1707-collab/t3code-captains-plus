@@ -1,7 +1,12 @@
 import { create } from "zustand";
 
+import { toastManager } from "../ui/toast";
+
+import { messageToast } from "./messageToast";
 import { MESSAGE_APP_IDS, MESSAGE_APPS, type MessageAppId, unreadIn } from "./messages.logic";
 
+/** The message apps that T3 listens to, and the one whose window is open. */
+const CONNECTED_KEY = "t3code:messages:connected:v1";
 const MUTED_KEY = "t3code:messages:muted:v1";
 /** Some titles flash between the count and the name, so a count goes down only when it stays down. */
 const SETTLE_MS = 4_000;
@@ -23,15 +28,15 @@ const update = (app: MessageAppId, change: Partial<MessageState>) => {
   useMessages.setState({ [app]: { ...before, ...change } });
 };
 
-function loadMuted(): ReadonlyArray<MessageAppId> {
+function loadApps(key: string): ReadonlyArray<MessageAppId> {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(MUTED_KEY) ?? "[]");
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(saved) ? MESSAGE_APP_IDS.filter((app) => saved.includes(app)) : [];
   } catch {
     return [];
   }
 }
-export const useMuted = create<ReadonlyArray<MessageAppId>>(loadMuted);
+export const useMuted = create<ReadonlyArray<MessageAppId>>(() => loadApps(MUTED_KEY));
 export function toggleMuted(app: MessageAppId) {
   const muted = useMuted.getState();
   const next = muted.includes(app) ? muted.filter((other) => other !== app) : [...muted, app];
@@ -39,23 +44,57 @@ export function toggleMuted(app: MessageAppId) {
   localStorage.setItem(MUTED_KEY, JSON.stringify(next));
 }
 
+export const useConnected = create<ReadonlyArray<MessageAppId>>(() => loadApps(CONNECTED_KEY));
+const setConnected = (apps: ReadonlyArray<MessageAppId>) => {
+  useConnected.setState(apps, true);
+  localStorage.setItem(CONNECTED_KEY, JSON.stringify(apps));
+};
+export const useMessageWindow = create<{ readonly app: MessageAppId | null }>(() => ({
+  app: null,
+}));
+/** Opens the window of an app, and connects it the first time. */
+export function showMessages(app: MessageAppId) {
+  const connected = useConnected.getState();
+  if (!connected.includes(app)) setConnected([...connected, app]);
+  useMessageWindow.setState({ app });
+}
+/** The page keeps running, so messages still come in. */
+export const hideMessages = () => useMessageWindow.setState({ app: null });
+export function disconnect(app: MessageAppId) {
+  if (useMessageWindow.getState().app === app) hideMessages();
+  setConnected(useConnected.getState().filter((other) => other !== app));
+  forget(app);
+}
+
 interface Alert {
   readonly title: string;
   readonly body: string;
   readonly onPress: () => void;
 }
-/** Every notification carries the name of its app, so that no page can pass for T3 or another. */
+/** The last toast of each app: a busy conversation must not fill the screen. */
+const toasts = new Map<MessageAppId, string>();
+/**
+ * In T3 while the user is there, and from macOS while they are not. Every notification carries the
+ * name of its app, so that no page can pass for T3 or another.
+ */
 export function alertUser(app: MessageAppId, { title, body, onPress }: Alert) {
   if (useMuted.getState().includes(app)) return;
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const { name } = MESSAGE_APPS[app];
-  const notification = new Notification(
-    title === "" || title === name ? name : `${name} · ${title}`,
-    {
-      body,
-      silent: true,
-    },
-  );
+  const heading = title === "" || title === name ? name : `${name} · ${title}`;
+  if (document.visibilityState === "visible" && document.hasFocus()) {
+    const last = toasts.get(app);
+    if (last !== undefined) toastManager.close(last);
+    const id = toastManager.add(
+      messageToast(app, heading, body, () => {
+        toastManager.close(id);
+        onPress();
+      }),
+    );
+    toasts.set(app, id);
+    return;
+  }
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const notification = new Notification(heading, { body, silent: true });
   notification.addEventListener("click", () => {
     notification.close();
     window.focus();
@@ -111,7 +150,7 @@ export const markSeen = (app: MessageAppId) => {
 };
 
 /** Forgets an app that was disconnected. */
-export function forget(app: MessageAppId) {
+function forget(app: MessageAppId) {
   const timer = timersOf(app);
   window.clearTimeout(timer.down);
   window.clearTimeout(timer.notice);

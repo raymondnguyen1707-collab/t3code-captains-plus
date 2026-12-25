@@ -17,7 +17,6 @@ import {
   swapPanels,
   type Template,
 } from "./layout.logic";
-import { MESSAGE_APP_IDS, MESSAGE_APPS, type MessageAppId } from "./messages.logic";
 
 interface App {
   readonly name: string;
@@ -61,8 +60,6 @@ export type View =
   | { readonly kind: "empty" }
   | { readonly kind: "app"; readonly app: AppId; readonly url: string }
   | { readonly kind: "web"; readonly url: string }
-  /** Keeps running off screen, to hear of new messages. It always starts at the app's own page. */
-  | { readonly kind: "messages"; readonly app: MessageAppId }
   | { readonly kind: "page"; readonly page: PageId }
   /** `draftId` stays after the first message, so that the chat keeps its place on screen. */
   | {
@@ -72,14 +69,6 @@ export type View =
       readonly draftId?: DraftId;
     }
   | { readonly kind: "draft"; readonly draftId: DraftId };
-
-/** The address a web panel starts at, or null when the panel is not a web page. */
-export const startUrlOf = (view: View): string | null =>
-  view.kind === "app" || view.kind === "web"
-    ? view.url
-    : view.kind === "messages"
-      ? MESSAGE_APPS[view.app].url
-      : null;
 
 export interface Workspace {
   readonly views: Readonly<Record<string, View>>;
@@ -108,7 +97,6 @@ export const focusedOf = ({ recent, layout, maximized }: Workspace): string | nu
 
 export const sameView = (a: View, b: View): boolean => {
   if (a.kind === "app") return b.kind === "app" && a.app === b.app;
-  if (a.kind === "messages") return b.kind === "messages" && a.app === b.app;
   if (a.kind === "page") return b.kind === "page" && a.page === b.page;
   if (a.kind === "thread")
     return b.kind === "thread" && a.threadId === b.threadId && a.environmentId === b.environmentId;
@@ -277,10 +265,6 @@ function readView(value: unknown): View | null {
     case "web": {
       const url = webUrlOf(text(saved["url"]) ?? "");
       return url === null ? null : { kind: "web", url };
-    }
-    case "messages": {
-      const app = MESSAGE_APP_IDS.find((id) => id === saved["app"]);
-      return app ? { kind: "messages", app } : null;
     }
     case "page": {
       const page = PAGE_IDS.find((id) => id === saved["page"]);

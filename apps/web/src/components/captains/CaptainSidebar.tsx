@@ -10,7 +10,7 @@ import type {
   ScopedThreadRef,
   ThreadGroup,
 } from "@t3tools/contracts";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import {
   CalendarClockIcon,
   CalendarDaysIcon,
@@ -149,6 +149,9 @@ const KEPT_VIEWS = (
   ["inbox", "active", "workspace", "calendar", "observatory", "news", "brain"] as const
 ).map((kept) => VIEWS.find(({ value }) => value === kept)!);
 
+/** Where the workspace was opened from. */
+let lastChat = "/";
+
 /**
  * The call button and the row of tabs. Tabs are icons with a tip, and only the open one has its
  * name beside it, so no name is ever cut off. A wide sidebar shows them all. The row has at most
@@ -162,6 +165,7 @@ export function SidebarNav(props: {
 }) {
   const { inbox, active } = useThreadViews(props.threads, props.partition);
   const { options } = useSidebarOptions();
+  const router = useRouter();
   const navigate = useNavigate();
   const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const pathname = useLocation({ select: (location) => location.pathname.replace(/\/$/, "") });
@@ -178,6 +182,18 @@ export function SidebarNav(props: {
     if (asked > 0) reveal();
   }, [asked]);
 
+  const { draftId, threadId } = useParams({ strict: false });
+  const chatId = draftId ?? threadId;
+  const chat = useLocation({
+    // The parameters can be a moment older than the address, so it has to hold them.
+    select: ({ pathname: path, href }) =>
+      path === "/" || (chatId && decodeURIComponent(path).endsWith(`/${chatId}`)) ? href : null,
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- remembers where the workspace was opened from, however it is opened
+  useEffect(() => {
+    if (chat !== null) lastChat = chat;
+  }, [chat]);
+
   // A list and a page can be open together. There is room for one name, and the page has it.
   const named = VIEWS.find(({ value }) => pathname === `/${value}`)?.value ?? props.view;
   // A hidden view that is open stays listed, so there is a way back out of it.
@@ -193,6 +209,10 @@ export function SidebarNav(props: {
   };
   const openPage = (page: Exclude<(typeof VIEWS)[number]["value"], "inbox" | "active">) => {
     if (isMobile) setOpenMobile(false);
+    // A second press leaves the workspace, for the chat he came from. The workspace would take a
+    // thread that is navigated to as a panel, so it is not asked.
+    if (page === "workspace" && pathname === "/workspace")
+      return router.history.push(lastChat, undefined, { ignoreBlocker: true });
     void navigate({ to: `/${page}` });
   };
   return (

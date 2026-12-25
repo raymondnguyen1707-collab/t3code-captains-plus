@@ -9,12 +9,10 @@ describe("unread messages in a title", () => {
     expect(unreadIn("telegram", "2 notifications")).toBe(2);
     expect(unreadIn("zalo", "(5+) Zalo - Name")).toBe(5);
     expect(unreadIn("slack", "general (Channel) - Team - 4 new items - Slack")).toBe(4);
-    expect(unreadIn("linear", "(1) Inbox")).toBe(1);
   });
 
   it("does not take another number for a count", () => {
     expect(unreadIn("whatsapp", "WhatsApp")).toBe(0);
-    expect(unreadIn("linear", "ABC-12 Fix login (2)")).toBe(0);
     expect(unreadIn("slack", "team-2024 (Channel) - Team - Slack")).toBe(0);
   });
 });

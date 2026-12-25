@@ -23,12 +23,15 @@ const KNOWN_APPS = {
     url: "https://app.slack.com/client",
     unread: /^\((\d+)\+?\)|\b(\d+) new items?\b/i,
   },
-  // Only at the start: the title of an issue can hold a number of its own.
-  linear: { name: "Linear", url: "https://linear.app/", unread: LEADING_COUNT },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;
 export const MESSAGE_APP_IDS = Object.keys(KNOWN_APPS) as ReadonlyArray<MessageAppId>;
+
+const PANEL_PREFIX = "messages-";
+/** Names the page of an app the way the panels of the workspace are named. */
+export const messagePanelId = (app: MessageAppId) => `${PANEL_PREFIX}${app}`;
+export const isMessagePanel = (panelId: string) => panelId.startsWith(PANEL_PREFIX);
 
 /**
  * The browser profile of these pages. Agents browse with the user's own profile, so a sign-in kept

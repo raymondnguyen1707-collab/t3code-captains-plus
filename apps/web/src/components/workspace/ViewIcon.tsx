@@ -13,7 +13,6 @@ import { cn } from "~/lib/utils";
 import chatgpt from "./icons/chatgpt.svg";
 import notebooklm from "./icons/notebooklm.svg";
 import x from "./icons/x.png";
-import linear from "./icons/linear.png";
 import slack from "./icons/slack.png";
 import telegram from "./icons/telegram.png";
 import whatsapp from "./icons/whatsapp.png";
@@ -38,7 +37,6 @@ const MESSAGE_ICONS: Readonly<Record<MessageAppId, string>> = {
   telegram,
   zalo,
   slack,
-  linear,
 };
 
 export function MessageIcon(props: { readonly app: MessageAppId; readonly className?: string }) {
@@ -85,8 +83,6 @@ export function ViewIcon({
   readonly className?: string;
 }) {
   if (view.kind === "app") return <AppIcon app={view.app} {...(className ? { className } : {})} />;
-  if (view.kind === "messages")
-    return <MessageIcon app={view.app} {...(className ? { className } : {})} />;
   if (view.kind === "page")
     return <PageIcon page={view.page} {...(className ? { className } : {})} />;
   const Icon =

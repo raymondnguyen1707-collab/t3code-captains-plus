@@ -21,7 +21,7 @@ import { setStage, stageRect, threadDropArea, useDropPreview } from "./drag";
 import { Launcher } from "./Launcher";
 import { dividersOf, idsOf, MAX_PANELS, type Rect, rectsOf, type Template } from "./layout.logic";
 import { AppIcon } from "./ViewIcon";
-import { APP_IDS, APPS, focusedOf, startUrlOf, type View } from "./workspace.logic";
+import { APP_IDS, APPS, focusedOf, type View } from "./workspace.logic";
 import {
   add,
   arrangeAll,
@@ -63,7 +63,7 @@ const styleOf = (rect: Rect): CSSProperties => ({
 function enter(id: string) {
   focus(id);
   const view = useWorkspace.getState().views[id];
-  if (view && startUrlOf(view) !== null) return focusWebPage(id);
+  if (view?.kind === "app" || view?.kind === "web") return focusWebPage(id);
   document
     .querySelector(`[data-workspace-panel="${CSS.escape(id)}"]`)
     ?.querySelector<HTMLElement>("[contenteditable=true], textarea, input")
@@ -76,8 +76,6 @@ export function WorkspacePage() {
   const navigate = useNavigate();
   const isLeaving = useRef(false);
   const { views, layout, minimized, maximized } = workspace;
-  // The sidebar lists the message apps, and closing one only puts it away.
-  const putAway = minimized.filter((id) => views[id]?.kind !== "messages");
   const shown = idsOf(layout);
   const rects = rectsOf(layout);
   const focused = focusedOf(workspace);
@@ -247,12 +245,12 @@ export function WorkspacePage() {
             : null}
         </div>
       </div>
-      {putAway.length > 0 ? (
+      {minimized.length > 0 ? (
         <nav
           aria-label="Panel đang thu nhỏ"
           className="flex shrink-0 gap-1 overflow-x-auto border-t px-2 py-1.5"
         >
-          {putAway.map((id) => {
+          {minimized.map((id) => {
             const view = views[id];
             return view ? <MinimizedPanel key={id} id={id} view={view} /> : null;
           })}

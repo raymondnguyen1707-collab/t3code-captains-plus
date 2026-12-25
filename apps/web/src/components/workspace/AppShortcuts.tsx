@@ -8,10 +8,17 @@ import { MoreButton } from "../captains/MoreButton";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useSidebar } from "../ui/sidebar";
 import { MESSAGE_APP_IDS, MESSAGE_APPS, type MessageAppId } from "./messages.logic";
-import { NO_MESSAGES, useMessages } from "./messagesStore";
+import {
+  hideMessages,
+  NO_MESSAGES,
+  showMessages,
+  useConnected,
+  useMessages,
+  useMessageWindow,
+} from "./messagesStore";
 import { AppIcon, MessageIcon } from "./ViewIcon";
 import { APP_IDS, type AppId, APPS, focusedOf } from "./workspace.logic";
-import { openApp, openMessages, useWorkspace } from "./workspaceStore";
+import { openApp, useWorkspace } from "./workspaceStore";
 
 const { row: ROW, more: MORE } = fitRow(APP_IDS);
 
@@ -78,15 +85,8 @@ export function AppShortcuts() {
 
 /** The message apps. Each shows how much is unread, also while its page is off screen. */
 export function MessageShortcuts() {
-  const navigate = useNavigate();
-  const isOnWorkspace = useLocation({
-    select: ({ pathname }) => /^\/workspace\/?$/.test(pathname),
-  });
-  const used = useWorkspace((state) => {
-    const id = focusedOf(state);
-    const view = id === null ? undefined : state.views[id];
-    return view?.kind === "messages" ? view.app : null;
-  });
+  const { isMobile, setOpenMobile } = useSidebar();
+  const shown = useMessageWindow((state) => state.app);
   // Their pages need the desktop app.
   if (!isElectron) return null;
   return (
@@ -95,10 +95,11 @@ export function MessageShortcuts() {
         <MessageShortcut
           key={app}
           app={app}
-          isOpen={isOnWorkspace && used === app}
+          isOpen={shown === app}
           onOpen={() => {
-            openMessages(app);
-            void navigate({ to: "/workspace" });
+            if (shown === app) return hideMessages();
+            if (isMobile) setOpenMobile(false);
+            showMessages(app);
           }}
         />
       ))}
@@ -114,9 +115,7 @@ function MessageShortcut(props: {
   const { app, isOpen } = props;
   const { name } = MESSAGE_APPS[app];
   const { unread, isNew } = useMessages((state) => state[app] ?? NO_MESSAGES);
-  const isOn = useWorkspace(({ views }) =>
-    Object.values(views).some((view) => view.kind === "messages" && view.app === app),
-  );
+  const isOn = useConnected((connected) => connected.includes(app));
   const news = unread > 0 ? `${unread} tin chưa đọc` : isNew ? "có tin mới" : null;
   const label = news ? `${name}, ${news}` : name;
   return (
@@ -127,7 +126,7 @@ function MessageShortcut(props: {
         <button
           type="button"
           aria-label={label}
-          aria-current={isOpen ? "page" : undefined}
+          aria-expanded={isOpen}
           onClick={props.onOpen}
           className={cn(
             "flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg border border-transparent px-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",

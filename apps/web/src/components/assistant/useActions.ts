@@ -10,7 +10,8 @@ import { markDone, openDay, useMyDay } from "../myday/mydayStore";
 import { NEWS_TOPIC_KEY, Topic } from "../news/news.logic";
 import { MESSAGE_APP_IDS } from "../workspace/messages.logic";
 import { APP_IDS, PAGE_IDS } from "../workspace/workspace.logic";
-import { open as openPanel, openApp, openMessages } from "../workspace/workspaceStore";
+import { showMessages } from "../workspace/messagesStore";
+import { open as openPanel, openApp } from "../workspace/workspaceStore";
 import { type ScreenAction, SETTINGS_PAGES } from "./assistant.logic";
 import { closeAssistant } from "./assistantStore";
 
@@ -34,10 +35,10 @@ export function useActions() {
         const [name = null, threadId] = detail?.split(" ") ?? [];
         const app = one(APP_IDS, name);
         const messages = one(MESSAGE_APP_IDS, name);
+        if (messages) return showMessages(messages);
         const page = one(PAGE_IDS, name);
         const { assistant } = useMyDay.getState();
         if (app) openApp(app);
-        else if (messages) openMessages(messages);
         else if (page) openPanel({ kind: "page", page });
         else if (name === "thread" && threadId && assistant)
           openPanel({
