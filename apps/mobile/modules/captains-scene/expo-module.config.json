@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["CaptainsSceneModule"],
+    "podspecPath": "ios/CaptainsScene.podspec"
+  }
+}

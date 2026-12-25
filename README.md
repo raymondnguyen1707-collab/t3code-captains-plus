@@ -73,7 +73,20 @@ Chọn **View → Restore Bundled Frontend**. Đã cài app phụ thì gỡ nó 
 
 ## Trong repo này
 
-Repo này chỉ chứa script cài. Bản build nằm ở Releases.
+- `install.sh`, `companion.sh`: hai script cài, tải bản build sẵn từ Releases.
+- `apps/web`: mã giao diện Captains Plus. `apps/mobile`: app iPhone đi kèm (đang thử, chưa phát hành).
+- Phần còn lại là mã T3 Code tại commit [`e6cb4d2b`](https://github.com/pingdotgg/t3code/commit/e6cb4d2b), chụp thành một lần, không kèm lịch sử. README gốc: [docs/T3CODE-README.md](docs/T3CODE-README.md). Các GitHub Actions của T3 Code đã được bỏ ra.
+
+Mã của app phụ macOS không nằm trong repo.
+
+### Build từ mã nguồn
+
+```sh
+corepack enable && pnpm install
+cd apps/web && pnpm build
+```
+
+Rồi chọn thư mục `apps/web/dist` trong **View → Use Custom Frontend…**.
 
 ## License
 

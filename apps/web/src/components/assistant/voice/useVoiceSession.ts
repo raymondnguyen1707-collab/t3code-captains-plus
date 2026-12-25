@@ -1,0 +1,297 @@
+/** Ties the voice to the assistant's thread: what he says goes there, what it writes is read. */
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { prepareSpeechSynthesis, prewarmEnvironmentSpeech } from "@t3tools/client-runtime/voice-input";
+import {
+  downloadSpeechSynthesisModel,
+  getSpeechSynthesisModels,
+} from "@t3tools/client-runtime/voice-input";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+
+import { newMessageId } from "~/lib/utils";
+import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
+import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
+import { useLocalStorage } from "../../../hooks/useLocalStorage";
+import { getClientSettings } from "../../../hooks/useSettings";
+import { useThreadShell, useTimelineVisibleTurnItems } from "../../../state/entities";
+import { readPreparedConnection } from "../../../state/session";
+import { threadEnvironment } from "../../../state/threads";
+import { useOrchestrationCommand } from "../../../state/use-orchestration-command";
+import type { Assistant } from "../../companion/companion";
+import {
+  answerTo,
+  askMessage,
+  saidSince,
+  workAfter,
+  writtenAfter,
+} from "../../myday/voiceTurn.logic";
+import { withoutCommands } from "../assistant.logic";
+import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MODEL } from "./audio";
+import { connectEars } from "./ears";
+import { VoiceEngine } from "./engine";
+import { sentencesOf } from "./sentences.logic";
+import { Speaker } from "./speaker";
+
+/** An answer this window can give by itself, without the assistant. */
+export interface OwnReply {
+  readonly text: string;
+  /** Read aloud when the question was spoken. */
+  readonly isAloud: boolean;
+}
+interface Asked {
+  readonly id: string;
+  readonly text: string | null;
+  readonly reply: string | null;
+  readonly isSpoken: boolean;
+  /** The run before this question, whose end says nothing about it. */
+  readonly runBefore: string | null;
+}
+
+const VOICE_KEY = "t3code:voice:voice:v3";
+
+/** Where this conversation runs. The engine outlives renders and reads it as it goes. */
+const target = {
+  thread: EnvironmentId.make("none"),
+  hearing: null as EnvironmentId | null,
+  voice: DEFAULT_VOICE,
+  onFallback: () => {},
+};
+
+let engine: VoiceEngine | null = null;
+export function voiceEngine(): VoiceEngine {
+  engine ??= new VoiceEngine(
+    {
+      openMicrophone,
+      openEars: connectEars,
+      transcribe: (pcm) => {
+        if (!target.hearing) return Promise.reject(new Error("No place to write speech down."));
+        return transcribe(target.hearing, pcm, {
+          speechLanguage: "vi",
+          speechTranslateToEnglish: false,
+          speechCustomWords: getClientSettings().speechCustomWords,
+          speechRemoveFillerWords: true,
+          speechSilenceFiltering: true,
+        });
+      },
+    },
+    new Speaker(
+      localVoice(
+        () => target.thread,
+        () => target.voice,
+        () => target.onFallback(),
+      ),
+    ),
+  );
+  return engine;
+}
+
+/** Loads both models while he is still drawing breath, and fetches the voice the first time. */
+async function warm(hearing: EnvironmentId, say: (note: string | null) => void) {
+  const prepared = readPreparedConnection(hearing);
+  if (!prepared) return;
+  prewarmEnvironmentSpeech(prepared, runEnvironmentSpeech, () => true);
+  const catalog = await runEnvironmentSpeech(getSpeechSynthesisModels(prepared, "local"));
+  const install = catalog.models.find(({ id }) => id === VOICE_MODEL)?.install;
+  if (install && install.state !== "installed") {
+    say("Em đang tải giọng nói mới, chỉ một lần. Trong lúc đó em dùng giọng của máy ạ.");
+    await runEnvironmentSpeech(downloadSpeechSynthesisModel(prepared, VOICE_MODEL));
+    return;
+  }
+  await runEnvironmentSpeech(prepareSpeechSynthesis(prepared, VOICE_MODEL));
+}
+
+/** The Mac drops the voice after 10 quiet minutes, and loading it again takes seconds. */
+const WARM_EVERY_MS = 9 * 60_000;
+/** After a conversation the next one often follows; past this the memory is given back. */
+const WARM_FOR_MS = 60 * 60_000;
+let keeping: ReturnType<typeof setInterval> | undefined;
+
+function keepWarm(hearing: EnvironmentId) {
+  clearInterval(keeping);
+  const until = Date.now() + WARM_FOR_MS;
+  keeping = setInterval(() => {
+    if (Date.now() > until) clearInterval(keeping);
+    else void warm(hearing, () => {}).catch(() => {});
+  }, WARM_EVERY_MS);
+}
+
+export function useVoiceSession(
+  assistant: Assistant,
+  /** Tried first for every question, with the answer before it. */
+  replyHere: (words: string, lastAnswer: string | null) => OwnReply | null,
+  contextNow: () => string,
+) {
+  const voice = voiceEngine();
+  const state = useSyncExternalStore(voice.subscribe, voice.snapshot);
+  const threadRef = scopeThreadRef(
+    EnvironmentId.make(assistant.environmentId),
+    ThreadId.make(assistant.threadId),
+  );
+  const thread = useThreadShell(threadRef);
+  const items = useTimelineVisibleTurnItems(threadRef);
+  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn);
+  const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
+    reportFailure: false,
+  });
+  const [chosenVoice, setVoice] = useLocalStorage<string, string>(
+    VOICE_KEY,
+    DEFAULT_VOICE,
+    Schema.String,
+  );
+  const destination = useVoiceTranscriptionDestination();
+  const hearing = destination.environmentId ?? destination.localDefaultEnvironmentId ?? null;
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const run = thread?.latestRun ?? null;
+  const isWaiting = asked !== null && asked.reply === null;
+  const isRunOver =
+    run !== null && run.runId !== asked?.runBefore && run.completedAt !== null;
+  const isWorking = isWaiting && !isRunOver;
+  const written = isWaiting ? writtenAfter(items, asked.id) : "";
+  const finalAnswer = isWaiting ? answerTo(items, asked.id) : (asked?.reply ?? null);
+  const answer = asked ? (finalAnswer ?? (withoutCommands(written).trim() || null)) : null;
+  const said = isWaiting ? saidSince(items, asked.id) : [];
+
+  const interrupt = () => {
+    if (!thread || !isWorking) return Promise.resolve();
+    return interruptTurn({
+      environmentId: thread.environmentId,
+      input: { threadId: thread.id },
+    });
+  };
+
+  const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
+    const text = words.trim();
+    if (text === "") return;
+    setNote(null);
+    const id = newMessageId();
+    const runBefore = thread?.latestRun?.runId ?? null;
+    const own = replyHere(text, answer);
+    setAsked({ id, text, reply: own?.text ?? null, isSpoken, runBefore });
+    if (own) {
+      await interrupt();
+      if (isSpoken && own.isAloud) voice.answer(id, sentencesOf(own.text, true), true);
+      else voice.settle();
+      return;
+    }
+    if (thread === null) {
+      voice.settle();
+      setNote("Em chưa nối được với thread của mình. Anh kiểm tra kết nối T3 rồi thử lại ạ.");
+      return;
+    }
+    // A new question replaces the one still being worked on.
+    await interrupt();
+    const sent = await startTurn({
+      environmentId: thread.environmentId,
+      input: {
+        threadId: thread.id,
+        message: {
+          messageId: id,
+          role: "user",
+          text: askMessage(text, isSpoken, contextNow()),
+          attachments: [],
+        },
+        modelSelection: thread.modelSelection,
+        runtimeMode: thread.runtimeMode,
+        interactionMode: thread.interactionMode,
+      },
+    });
+    if (sent._tag === "Failure") {
+      voice.settle();
+      setNote(`Em chưa gửi được câu “${text}”. Anh thử lại ạ.`);
+    }
+  });
+
+  const stop = useEffectEvent(() => void interrupt());
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the engine, which outlives renders, where to work
+  useEffect(() => {
+    target.thread = EnvironmentId.make(assistant.environmentId);
+    target.hearing = hearing;
+    target.voice = chosenVoice;
+    target.onFallback = () => setNote("Giọng mới chưa chạy được, em tạm dùng giọng của máy ạ.");
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens to the engine, which is outside React
+  useEffect(() => {
+    voice.listenWith({
+      onUtterance: (text) => {
+        chime("heard");
+        void submit(text, true);
+      },
+      onStop: () => stop(),
+      onIdle: () => voice.mute(),
+    });
+  }, [voice]);
+
+  // Reads the answer sentence by sentence as it is written.
+  const spokenId = isWaiting && asked.isSpoken ? asked.id : null;
+  const isEnded = isWaiting && isRunOver;
+  const sentences = spokenId ? sentencesOf(written, isEnded) : [];
+  const spoken = sentences.join("\n");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the written sentences to the loudspeaker
+  useEffect(() => {
+    if (spokenId) voice.answer(spokenId, spoken === "" ? [] : spoken.split("\n"), isEnded);
+    else if (isEnded) voice.settle();
+  }, [voice, spokenId, spoken, isEnded]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the models on the Mac
+  useEffect(() => {
+    if (!hearing) return;
+    clearInterval(keeping);
+    void warm(hearing, setNote).catch(() => {});
+    return () => keepWarm(hearing);
+  }, [hearing]);
+
+  const needsUser =
+    isWorking && (thread?.hasPendingApprovals === true || thread?.hasPendingUserInput === true);
+  const isSilent = isEnded && finalAnswer === null;
+
+  return {
+    ...state,
+    threadRef,
+    askedId: asked?.id ?? null,
+    asked: asked?.text ?? null,
+    answer,
+    /** What the assistant did for this question, as text that names the notes it read. */
+    work: asked ? workAfter(items, asked.id) : "",
+    /** Finished messages of the assistant for this question, with the commands in them. */
+    said,
+    needsUser,
+    note:
+      state.error ??
+      (!hearing
+        ? "Chưa chọn nơi chuyển lời nói. Mở Settings, mục Voice ạ."
+        : needsUser
+          ? "Em cần anh duyệt một bước, anh mở thread xem giúp em ạ."
+          : isSilent
+            ? said.length > 0
+              ? "Xong rồi ạ."
+              : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ."
+            : note),
+    voiceId: chosenVoice,
+    setVoice: (id: string) => {
+      setVoice(id);
+      target.voice = id;
+      voice.hush();
+      voice.answer(newMessageId(), ["Dạ, em sẽ nói bằng giọng này ạ."], true);
+    },
+    /** Typed words: the answer shows and is not read. */
+    ask: (words: string) => {
+      voice.expect();
+      void submit(words, false);
+    },
+    /** Says something nobody asked for. */
+    tell: (text: string, isAloud = false) => {
+      const id = newMessageId();
+      setAsked({ id, text: null, reply: text, isSpoken: false, runBefore: null });
+      if (isAloud) voice.answer(id, sentencesOf(text, true), true);
+    },
+    stopAll: () => {
+      voice.hush();
+      void interrupt();
+    },
+  };
+}

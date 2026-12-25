@@ -1,0 +1,70 @@
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+
+import { withoutCommands } from "../assistant/assistant.logic";
+
+/**
+ * T3 sends the answer to the window a paragraph at a time, so the first sentence has to stand
+ * alone to be read while the rest is still being written.
+ */
+const READ_ALOUD = "[đọc to: câu đầu thật ngắn, đứng riêng một đoạn]";
+
+/** His words, how they came, and what is on screen, so "note này" means something to the assistant. */
+export const askMessage = (words: string, isSpoken: boolean, context: string) =>
+  [`[${isSpoken ? "nói" : "gõ"}] ${words}`, context, ...(isSpoken ? [READ_ALOUD] : [])].join("\n");
+
+type Item = Pick<OrchestrationV2ProjectedTurnItem, "item">;
+
+/** The final answer to a sent message, or null while there is none. Progress notes are not answers. */
+export function answerTo(items: ReadonlyArray<Item>, messageId: string): string | null {
+  const asked = items.findIndex(
+    ({ item }) => item.type === "user_message" && item.messageId === messageId,
+  );
+  if (asked === -1) return null;
+  let answer: string | null = null;
+  for (const { item } of items.slice(asked + 1)) {
+    if (item.type !== "assistant_message" || item.phase === "commentary") continue;
+    answer = item.streaming ? null : withoutCommands(item.text) || answer;
+  }
+  return answer;
+}
+
+/** Every finished message since the question, progress notes too. Screens open from these at once. */
+export function saidSince(items: ReadonlyArray<Item>, messageId: string): ReadonlyArray<string> {
+  const asked = items.findIndex(
+    ({ item }) => item.type === "user_message" && item.messageId === messageId,
+  );
+  return asked === -1
+    ? []
+    : items
+        .slice(asked + 1)
+        .flatMap(({ item }) =>
+          item.type === "assistant_message" && !item.streaming ? [item.text] : [],
+        );
+}
+
+/** Everything the assistant did since a message, as raw text. */
+export function workAfter(items: ReadonlyArray<Item>, messageId: string): string {
+  const asked = items.findIndex(
+    ({ item }) => item.type === "user_message" && item.messageId === messageId,
+  );
+  return asked === -1 ? "" : JSON.stringify(items.slice(asked + 1).map(({ item }) => item));
+}
+
+/**
+ * The words written for a question so far, unfinished ones too. A finished message ends with a
+ * new line, so that its last sentence can be read while the assistant goes on working.
+ */
+export function writtenAfter(items: ReadonlyArray<Item>, messageId: string): string {
+  const asked = items.findIndex(
+    ({ item }) => item.type === "user_message" && item.messageId === messageId,
+  );
+  if (asked === -1) return "";
+  return items
+    .slice(asked + 1)
+    .flatMap(({ item }) =>
+      item.type === "assistant_message" && item.phase !== "commentary"
+        ? [item.streaming ? item.text : `${item.text}\n`]
+        : [],
+    )
+    .join("");
+}
