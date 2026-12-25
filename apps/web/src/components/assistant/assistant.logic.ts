@@ -93,7 +93,7 @@ const plain = (words: string) =>
     .trim();
 
 const LEAD =
-  /^(em oi|nay em|oi|o|a|u|da|ok|okay|oke|thoi|dung roi|duoc roi|roi|em|giup anh|cho anh|anh muon|anh can|lam on|hay|mo|xem|doc|vao|bat|coi|qua|sang|chuyen sang|chuyen qua|trang|muc|phan|man hinh|tab|giao dien) (?=.)/;
+  /^(em oi|nay em|oi|o|a|u|da|ok|okay|oke|thoi|dung roi|duoc roi|roi|em|giup anh|cho anh|anh muon|anh can|lam on|hay|mo|xem|doc|vao|bat|coi|qua|sang|chuyen sang|chuyen qua|trang|muc|phan|man hinh|tab|giao dien|ve lai|quay lai) (?=.)/;
 const TAIL = / (cho anh|giup anh|di em|di|nhe|nha|voi|len|ra|em|xem|coi|ngay|luon|nao)$/;
 const open = (screen: Screen, detail: string | null = null): ScreenAction => ({
   do: "open",
@@ -165,7 +165,7 @@ const pageOf = ({ site, url, isDistracting = false }: Site): ScreenAction => ({
   isDistracting,
 });
 /** A site said alone may be the answer to a question, so it needs one of these before it. */
-const OPENS = /(^| )(mo|vao|bat|xem|qua|sang|coi) /;
+const OPENS = /(^| )(mo|vao|bat|xem|qua|sang|coi|ve lai|quay lai) /;
 
 const SEARCHES = [
   /^(?:tìm kiếm|tìm|search) (?<query>.+) (?:trên|ở|bằng) (?<where>you ?tube|google|mạng|web)$/u,
@@ -202,6 +202,16 @@ export function commandOf(words: string): ScreenAction | null {
   if (search) return { do: "search", query: search[1]! };
   const page = searchOf(words);
   if (page) return page;
+  const inWorkspace = / (?:trong|o) workspace$/;
+  const said = plain(withoutTail(bare(words)));
+  if (inWorkspace.test(said)) {
+    const found = commandOf(said.replace(inWorkspace, ""));
+    if (found?.do !== "open") return null;
+    if (found.screen === "workspace") return found;
+    return ["news", "brain", "calendar", "observatory"].includes(found.screen)
+      ? open("workspace", found.screen)
+      : null;
+  }
   let rest = plain(words);
   const isOpening = OPENS.test(rest);
   for (;;) {
@@ -290,7 +300,8 @@ const KNOWN_APP =
  */
 export function isWholeCommand(words: string): boolean {
   const said = plain(bare(words));
-  if (!/^(mo|vao|xem|doc|bat|dong|tat|thoat|tim|chon) /.test(said)) return false;
+  if (askedNow(words) !== null) return true;
+  if (!/^(mo|vao|xem|doc|bat|dong|tat|thoat|tim|chon|ve lai|quay lai) /.test(said)) return false;
   return (
     commandOf(words) !== null ||
     NTH.test(withoutTail(bare(words))) ||
@@ -308,7 +319,7 @@ export const handsNote = (request: string, result: string) =>
 /** The user's answer to an objection, or null when they said something else. */
 export function verdictOf(words: string): "go" | "stay" | null {
   const said = plain(words)
-    .replace(/^((a|o|da|thi) )+(?=.)/, "")
+    .replace(/^((a|o|da|thi|roi) )+(?=.)/, "")
     .replace(/( em| anh| nhe| nha| luon| a)+$/, "");
   if (
     /^(thoi )?(van|cu) (mo|muon|xem|doc)|^thoi mo( di| len| ra)?$|^(mo( di| len| ra)?|u|uh|um|co|ok|okay|oke|duoc|dung( roi)?)( (mo( di| len| ra)?|ok|okay|duoc|dung( roi)?))*$/.test(
@@ -337,6 +348,7 @@ export const isGoodbye = (words: string, lastAnswer: string | null) =>
 export interface Moment {
   readonly minute: number;
   readonly block: Entry | null;
+  readonly next: Entry | null;
   readonly undone: Plan["priorities"];
   readonly distractedSeconds: number;
   readonly streakSeconds: number;
@@ -355,9 +367,11 @@ export function momentOf(
   },
 ): Moment {
   const minute = now.getHours() * 60 + now.getMinutes();
+  const entries = nowAndNext(entriesOf(now, day.routine, day.lark?.events ?? []), minute);
   return {
     minute,
-    block: nowAndNext(entriesOf(now, day.routine, day.lark?.events ?? []), minute).now,
+    block: entries.now,
+    next: entries.next,
     undone: (day.plan?.priorities ?? []).filter(({ id }) => !day.done.includes(id)),
     distractedSeconds: day.activity?.totals["distraction"] ?? 0,
     streakSeconds: day.activity?.streakSeconds ?? 0,
@@ -388,6 +402,48 @@ export function objectionTo(action: Action, moment: Moment): string | null {
 
 export const afterDistraction = (site: string, minutes: number, moment: Moment) =>
   `Anh vừa ở ${site} ${lengthText(minutes)}${moment.block ? `, trong khung ${moment.block.title}` : ""}.${waiting(moment)} ${moment.undone[0] ? "Mình làm việc đó ngay được không ạ?" : "Giờ anh làm gì trước ạ?"}`;
+
+const QUESTIONS = [
+  ["hello", /^(a ?lo|em( co)? nghe( anh)?( noi)?( ro)? khong)( a ?lo)*$/],
+  ["time", /^((bay )?gio (la )?)?may gio$/],
+  ["first", /^(bay )?gio (anh )?(nen |can |phai )?lam (viec )?gi( truoc| tiep| tiep theo)?$/],
+  ["first", /^viec (dau tien|tiep theo)( can lam)?( hom nay)?( la)?( viec)? gi$/],
+  [
+    "left",
+    /^(hom nay )?(anh )?con (may viec|(nhung )?viec (gi|nao))( chua (xong|lam))?( hom nay)?$/,
+  ],
+  ["next", /^(khung|lich|cuoc hop) (tiep theo|ke tiep|sap toi)( la)?( gi| luc may gio)?$/],
+] as const;
+/** The question his words ask when the clock or the plan of today answers it, or null. */
+function askedNow(words: string): (typeof QUESTIONS)[number][0] | null {
+  const said = plain(words)
+    .replace(/^((em oi|oi|em|o|a|u|da|ok|thi|cho anh hoi|roi) )+(?=.)/, "")
+    .replace(/( roi| vay| the| nhi| em| a| ha)+$/, "");
+  return QUESTIONS.find(([, shape]) => shape.test(said))?.[0] ?? null;
+}
+
+/** An answer read off the clock and the plan of today, without the assistant. */
+export function answerNow(words: string, moment: Moment): string | null {
+  const { block, minute, next, undone } = moment;
+  switch (askedNow(words)) {
+    case "hello":
+      return "Dạ, em nghe rõ ạ.";
+    case "time":
+      return `Dạ, ${clockText(minute)} ạ.`;
+    case "first":
+      return undone[0]
+        ? `Anh làm “${undone[0].title}” trước ạ.${block ? ` Đang khung ${block.title}, còn ${lengthText(block.to - minute)}.` : ""}`
+        : null;
+    case "left":
+      return undone.length > 0
+        ? `Anh còn ${undone.length} việc ạ. ${undone.map(({ title }) => `${title}.`).join(" ")}`
+        : null;
+    case "next":
+      return next ? `Tiếp theo là ${next.title}, lúc ${clockText(next.from)} ạ.` : null;
+    default:
+      return null;
+  }
+}
 
 /** What the assistant needs in order to help, or to argue. It never has to ask for it. */
 export function contextOf(moment: Moment, place: string, openNote: string | null): string {

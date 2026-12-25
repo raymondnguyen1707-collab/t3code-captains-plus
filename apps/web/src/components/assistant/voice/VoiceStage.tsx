@@ -14,6 +14,7 @@ import { Button } from "../../ui/button";
 import { Kbd } from "../../ui/kbd";
 import {
   actionsIn,
+  answerNow,
   afterDistraction,
   commandOf,
   contextOf,
@@ -152,7 +153,10 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
     const verdict = pending && (isAgain ? "go" : verdictOf(words));
     if (pending && verdict) return verdict === "go" ? goOn(pending) : stay();
     setPending(null);
-    if (!action) return null;
+    if (!action) {
+      const known = answerNow(words, momentNow());
+      return known === null ? null : { text: known, isAloud: true };
+    }
     const objection = overruled.has(blockKey()) ? null : objectionTo(action, momentNow());
     if (!objection) return perform(action);
     setPending(action);

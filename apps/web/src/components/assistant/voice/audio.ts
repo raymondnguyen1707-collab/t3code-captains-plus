@@ -11,7 +11,7 @@ import { chooseRecordingMicrophone } from "~/speech/browserMicrophones";
 import workletUrl from "~/speech/pcmWorklet.ts?worker&url";
 import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
 import { readPreparedConnection } from "../../../state/session";
-import { sayInVietnamese } from "./sentences.logic";
+import { ACK, sayInVietnamese } from "./sentences.logic";
 import type { Clip, Voice } from "./speaker";
 
 export const VOICE_MODEL = "supertonic-3";
@@ -50,14 +50,12 @@ export function transcribe(
   const upload = prepared.descriptor?.capabilities.voicePcm16
     ? { s16le: encodeSpeechPcm16(pcm) }
     : new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
-  return runEnvironmentSpeech(
-    transcribeEnvironmentPcm(prepared, upload, options, () => true),
-  ).then((result) => result.text);
+  return runEnvironmentSpeech(transcribeEnvironmentPcm(prepared, upload, options, () => true)).then(
+    (result) => result.text,
+  );
 }
 
-export async function openMicrophone(
-  onAudio: (pcm: Float32Array) => void,
-): Promise<() => void> {
+export async function openMicrophone(onAudio: (pcm: Float32Array) => void): Promise<() => void> {
   const deviceId = await chooseRecordingMicrophone().catch(() => "");
   const wanted: MediaTrackConstraints = {
     echoCancellation: true,
@@ -183,10 +181,18 @@ export function localVoice(
   onFallback: () => void,
 ): Voice {
   let isSystem = false;
+  /** The one word said before every answer, so that it never waits. */
+  const ready = new Map<string, AudioBuffer>();
   const samples = new Float32Array(1024);
   return {
     load: async (sentence) => {
       const text = sayInVietnamese(sentence);
+      const key = `${voice()}:${text}`;
+      const kept = ready.get(key);
+      if (kept) {
+        isSystem = false;
+        return playback(kept);
+      }
       try {
         const prepared = connectionOf(environmentId());
         const speech = await runEnvironmentSpeech(
@@ -201,6 +207,7 @@ export function localVoice(
         const response = await fetch(speech.url, { signal: AbortSignal.timeout(30_000) });
         if (!response.ok) throw new Error(`Voice answered ${response.status}`);
         const audio = await speaker().context.decodeAudioData(await response.arrayBuffer());
+        if (sentence === ACK) ready.set(key, audio);
         isSystem = false;
         return playback(audio);
       } catch {

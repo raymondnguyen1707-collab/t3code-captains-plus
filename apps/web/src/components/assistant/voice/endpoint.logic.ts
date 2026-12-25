@@ -100,6 +100,7 @@ const NOISE_WORDS = new Set([
   "hãy subscribe cho kênh",
   "ờ",
   "ừm",
+  "ạ",
   "hừm",
   "ha",
   "you",
@@ -107,7 +108,8 @@ const NOISE_WORDS = new Set([
 ]);
 export const isNoise = (heard: string) => {
   const text = plain(heard);
-  return text === "" || NOISE_WORDS.has(text);
+  // Coughs and far voices come back as a word in Chinese or Korean, which he does not speak.
+  return !/[\p{Script=Latin}\p{N}]/u.test(text) || NOISE_WORDS.has(text);
 };
 
 /** Words that only mean "be quiet". They stop the voice and are not sent to the assistant. */

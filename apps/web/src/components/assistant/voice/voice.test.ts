@@ -10,7 +10,7 @@ import {
   pauseAfter,
 } from "./endpoint.logic";
 import { VoiceEngine } from "./engine";
-import { sayInVietnamese, sentencesOf, speakable } from "./sentences.logic";
+import { ACK, afterAck, sayInVietnamese, sentencesOf, speakable } from "./sentences.logic";
 import { Speaker } from "./speaker";
 
 describe("when a turn ends", () => {
@@ -39,6 +39,9 @@ describe("when a turn ends", () => {
 
   it("knows noise, a command to be quiet and its own voice", () => {
     expect(isNoise("Ừm.")).toBe(true);
+    expect(isNoise("ạ")).toBe(true);
+    expect(isNoise("对。")).toBe(true);
+    expect(isNoise("mở lịch")).toBe(false);
     expect(isStopWord("Thôi em nhé")).toBe(true);
     expect(isStopWord("Dừng quảng cáo lại")).toBe(false);
     expect(isEcho("hôm nay anh có ba việc", "Dạ, hôm nay anh có ba việc cần duyệt.")).toBe(true);
@@ -60,6 +63,13 @@ describe("what is read aloud", () => {
     expect(speakable("Xem **[note](a.md)** tại https://x.vn\n[mở: news]").trim()).toBe(
       "Xem note tại",
     );
+  });
+
+  it("says the first word at once, and not twice", () => {
+    expect(afterAck([])).toEqual([ACK]);
+    expect(afterAck(["Dạ, em mở rồi ạ.", "Xong."])).toEqual([ACK, "Em mở rồi ạ.", "Xong."]);
+    expect(afterAck(["Dạ vâng ạ.", "Em làm."])).toEqual([ACK, "Em làm."]);
+    expect(afterAck(["Dạo này ổn ạ."])).toEqual([ACK, "Dạo này ổn ạ."]);
   });
 
   it("says times and signs the Vietnamese way", () => {

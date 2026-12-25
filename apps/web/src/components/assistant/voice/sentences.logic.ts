@@ -41,14 +41,27 @@ export function sentencesOf(answer: string, isDone: boolean): ReadonlyArray<stri
   return found;
 }
 
+/** Said the moment a question goes to the assistant, so that he knows it was heard. */
+export const ACK = "Dạ.";
+/** The answer after `ACK`, whose own "Dạ" would be the second one. */
+export function afterAck(sentences: ReadonlyArray<string>): ReadonlyArray<string> {
+  const [first, ...others] = sentences;
+  if (first === undefined) return [ACK];
+  const rest = first.normalize("NFC").replace(/^dạ(?: vâng)?(?: ạ)?\s*(?:[,.!…]+\s*|$)/iu, "");
+  return rest === ""
+    ? [ACK, ...others]
+    : [ACK, rest.charAt(0).toUpperCase() + rest.slice(1), ...others];
+}
+
 const hours = (hour: string, minute: string | undefined) =>
   `${Number(hour)} giờ${minute && minute !== "00" ? ` ${minute}` : ""}`;
 
 /** Writes times, dates and signs the way they are said in Vietnamese. */
 export const sayInVietnamese = (text: string) =>
   text
-    .replace(/(?<![\d:])([01]?\d|2[0-3])[:h]([0-5]\d)(?![\d:])/g, (_, hour: string, minute: string) =>
-      hours(hour, minute),
+    .replace(
+      /(?<![\d:])([01]?\d|2[0-3])[:h]([0-5]\d)(?![\d:])/g,
+      (_, hour: string, minute: string) => hours(hour, minute),
     )
     .replace(/(?<![\p{L}\d])([01]?\d|2[0-3])h(?![\p{L}\d])/gu, (_, hour: string) => `${hour} giờ`)
     .replace(

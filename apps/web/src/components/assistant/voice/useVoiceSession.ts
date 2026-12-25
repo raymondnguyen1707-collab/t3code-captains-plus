@@ -47,7 +47,8 @@ import {
 import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MODEL } from "./audio";
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
-import { sentencesOf } from "./sentences.logic";
+import { ACK, afterAck, sentencesOf } from "./sentences.logic";
+import { VOCABULARY } from "./vocabulary";
 import { Speaker } from "./speaker";
 
 /** An answer this window can give by itself, without the assistant. */
@@ -67,6 +68,8 @@ interface Asked {
   readonly runBefore: string | null;
   /** The mouse and keyboard work on it, not the assistant. */
   readonly isByHand?: boolean;
+  /** It went to the assistant, which takes seconds: he hears "Dạ" meanwhile. */
+  readonly isSent?: boolean;
 }
 
 const VOICE_KEY = "t3code:voice:voice:v3";
@@ -82,6 +85,11 @@ const target = {
 /** The hands go on when the panel closes: the question they work on, and what the assistant has not been told. */
 const hands = { workingOn: null as string | null, untold: null as string | null };
 
+const spokenBy = localVoice(
+  () => target.thread,
+  () => target.voice,
+  () => target.onFallback(),
+);
 let engine: VoiceEngine | null = null;
 export function voiceEngine(): VoiceEngine {
   engine ??= new VoiceEngine(
@@ -93,20 +101,14 @@ export function voiceEngine(): VoiceEngine {
         return transcribe(target.hearing, pcm, {
           speechLanguage: "vi",
           speechTranslateToEnglish: false,
-          speechCustomWords: getClientSettings().speechCustomWords,
+          speechCustomWords: [...getClientSettings().speechCustomWords, ...VOCABULARY],
           speechRemoveFillerWords: true,
           speechSilenceFiltering: true,
         });
       },
       isCommand: isWholeCommand,
     },
-    new Speaker(
-      localVoice(
-        () => target.thread,
-        () => target.voice,
-        () => target.onFallback(),
-      ),
-    ),
+    new Speaker(spokenBy),
   );
   return engine;
 }
@@ -124,6 +126,7 @@ async function warm(hearing: EnvironmentId, say: (note: string | null) => void) 
     return;
   }
   await runEnvironmentSpeech(prepareSpeechSynthesis(prepared, VOICE_MODEL));
+  await spokenBy.load(ACK);
 }
 
 /** The Mac drops the voice after 10 quiet minutes, and loading it again takes seconds. */
@@ -287,6 +290,7 @@ export function useVoiceSession(
     await interrupt();
     const context = [contextNow(), hands.untold].filter((line) => line !== null).join("\n");
     hands.untold = null;
+    setAsked((now) => (now?.id === id ? { ...now, isSent: true } : now));
     const sent = await startTurn({
       environmentId: thread.environmentId,
       input: {
@@ -333,7 +337,8 @@ export function useVoiceSession(
   // Reads the answer sentence by sentence as it is written.
   const spokenId = isWaiting && asked.isSpoken && !isByHand ? asked.id : null;
   const isEnded = isWaiting && isRunOver;
-  const sentences = spokenId ? sentencesOf(written, isEnded) : [];
+  const cut = spokenId ? sentencesOf(written, isEnded) : [];
+  const sentences = asked?.isSent ? afterAck(cut) : cut;
   const spoken = sentences.join("\n");
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the written sentences to the loudspeaker
   useEffect(() => {

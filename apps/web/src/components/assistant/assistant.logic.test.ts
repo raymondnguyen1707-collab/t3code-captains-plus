@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Block, Plan } from "../companion/companion";
 import {
   actionsIn,
+  answerNow,
   appNamed,
   appToQuit,
   commandOf,
@@ -280,5 +281,52 @@ describe("the end of a talk", () => {
     expect(isGoodbye("thôi", "Em nhắn Khoa luôn nhé ạ?")).toBe(false);
     expect(isGoodbye("thôi", "Hôm nay không còn gì nữa. Em nhắn Khoa nhé ạ?")).toBe(false);
     expect(isGoodbye("thôi", null)).toBe(false);
+  });
+});
+
+describe("what needs no assistant", () => {
+  const moment = (undone: ReadonlyArray<string>) => ({
+    ...momentOf(new Date(2026, 11, 25, 15, 24), {
+      routine: [],
+      done: [],
+      plan: null,
+      lark: null,
+      activity: null,
+    }),
+    undone: undone.map((title, i) => ({ id: `p${i + 1}`, title, why: "" })),
+  });
+
+  it("answers from the clock and the plan", () => {
+    const now = moment(["Chọn 2 tester", "Xem ref"]);
+    expect(answerNow("em ơi mấy giờ rồi", now)).toBe("Dạ, 15:24 ạ.");
+    expect(answerNow("giờ anh làm gì trước", now)).toBe("Anh làm “Chọn 2 tester” trước ạ.");
+    expect(answerNow("hôm nay anh còn việc gì", now)).toBe(
+      "Anh còn 2 việc ạ. Chọn 2 tester. Xem ref.",
+    );
+    expect(answerNow("anh còn mấy việc chưa xong", now)).toContain("2 việc");
+    expect(answerNow("alo alo", now)).toBe("Dạ, em nghe rõ ạ.");
+  });
+
+  it("leaves the rest to the assistant", () => {
+    const now = moment([]);
+    for (const words of [
+      "giờ anh làm gì trước",
+      "khung tiếp theo",
+      "mấy giờ anh họp với khách",
+      "giờ anh làm gì với con agent này",
+      "việc đầu tiên là gọi khách",
+      "mai anh có lịch gì",
+    ])
+      expect(answerNow(words, now)).toBeNull();
+  });
+
+  it("goes back to a site, and opens a page in the workspace", () => {
+    expect(commandOf("về lại youtube")).toMatchObject({ do: "page", site: "YouTube" });
+    expect(opens("mở news trong workspace")).toBe("workspace news");
+    expect(opens("mở chatgpt trong workspace đi em")).toBe("workspace chatgpt");
+    expect(commandOf("mở usage trong workspace")).toBeNull();
+    expect(isWholeCommand("mấy giờ rồi")).toBe(true);
+    expect(isWholeCommand("mở news trong workspace")).toBe(true);
+    expect(verdictOf("rồi mở")).toBe("go");
   });
 });
