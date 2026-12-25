@@ -26,7 +26,7 @@ Cài Captains Plus cho mình: https://github.com/raymondnguyen1707-collab/t3code
 
 Đọc install.sh trước và nói ngắn gọn nó làm gì. Sau đó chạy nó.
 Xong thì đưa mình đường dẫn nó in ra và các bước còn lại.
-Sau đó hỏi mình có muốn xem lịch Lark và vault Obsidian không. Nếu có, đọc companion.sh rồi chạy nó.
+Sau đó hỏi mình có muốn cài app phụ không (Brain, lịch Lark, trợ lý giọng nói, nhắc sao nhãng). Nếu có, đọc companion.sh rồi chạy nó và nối trợ lý theo README.
 ```
 
 Hoặc tự chạy:
@@ -47,21 +47,33 @@ Script tải bản đã build từ [Releases](../../releases), kiểm mã SHA-25
 
 **Nên biết trước khi tin.** Giao diện tùy chỉnh chạy với quyền của app desktop: nó đọc được hội thoại và chạy được lệnh. Chỉ cài nếu bạn tin người phát hành.
 
-## Lark và Obsidian (tùy chọn)
+## App phụ (tùy chọn, nên cài)
 
-Lịch Lark, việc Lark và trang Brain (đọc, tìm, sửa note trong vault Obsidian) cần thêm một app phụ nhỏ chạy trên máy bạn. Không cài thì các phần này **tự ẩn**, phần còn lại vẫn dùng bình thường.
+Một số phần cần một app nhỏ chạy trên máy bạn. Không cài thì chúng **tự ẩn**, phần còn lại vẫn dùng bình thường.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/companion.sh | bash
 ```
 
-- Cần macOS 13 trở lên.
-- Obsidian có nhiều vault thì script liệt kê ra. Chạy lại: `curl … | VAULT="/đường/dẫn/vault" bash`.
-- Lark dùng [lark-cli](https://www.npmjs.com/package/@larksuite/cli) đăng nhập bằng tài khoản của bạn. Chưa có thì script in ba lệnh cần chạy.
-- App phụ chỉ nghe ở `127.0.0.1:18990`, chỉ đọc Lark, chỉ đọc và ghi `.md` trong vault bạn chọn. Nó không theo dõi app hay trình duyệt.
-- Gỡ: `curl … | bash -s remove`.
+| Có thêm | Cần gì |
+|---|---|
+| **Brain**: đọc, tìm, sửa note | Vault Obsidian. Nhiều vault thì chạy lại với `VAULT="/đường/dẫn"` |
+| **Ngày của anh**: lịch, việc, lịch tuần | [lark-cli](https://www.npmjs.com/package/@larksuite/cli) đăng nhập tài khoản của bạn; script in lệnh nếu chưa có |
+| **Tập trung và nhắc sao nhãng** | Cho phép đọc tab trình duyệt khi macOS hỏi |
+| **Dịch tin sang tiếng Việt, đọc bài** | macOS 26 để dịch |
+| **Trợ lý giọng nói** (Ctrl+D, orb nổi) | Một thread trợ lý (xem dưới), đã bật Voice trong Settings của T3. `uv` nếu muốn ngắt câu tốt hơn |
 
-Trợ lý giọng nói, dịch tin sang tiếng Việt và phần nhắc sao nhãng không có trong app phụ này.
+Cần macOS 14 trở lên.
+
+**Nối trợ lý:** sau khi cài app phụ, dán vào một thread T3:
+
+```text
+Tạo một thread mới tên "Trợ lý", tin đầu là: "Đọc ~/t3code-captains-plus/companion/assistant/ASSISTANT.md và làm theo."
+Lấy environmentId và threadId của thread đó rồi chạy:
+curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/companion.sh | bash -s assistant <environmentId> <threadId>
+```
+
+**Nên biết.** App phụ chỉ nghe ở `127.0.0.1`. Nó ghi lại app và trang web bạn đang mở để tính thời gian tập trung (giữ 30 ngày trên máy, tạm dừng được). Khi đã nối trợ lý, nó giữ phím Ctrl+D ở mọi app trừ terminal và editor. Gỡ: `curl … | bash -s remove`.
 
 ## Phiên bản và cập nhật
 
