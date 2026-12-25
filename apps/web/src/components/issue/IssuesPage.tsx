@@ -83,6 +83,7 @@ import { RightPanelTabs, type RightPanelTabsHandle } from "~/components/RightPan
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import { MessageBar } from "../workspace/MessageBar";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
@@ -760,6 +761,7 @@ export function IssuesPage() {
           <WorkspacePageHeader
             electron={isElectron}
             reserveNativeControls={!rightPanelState.isOpen}
+            messages={false}
             className="relative bg-background"
           >
             <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
@@ -774,6 +776,7 @@ export function IssuesPage() {
               className="flex items-center gap-1 [-webkit-app-region:no-drag]"
               data-workspace-titlebar-controls
             >
+              <MessageBar />
               <PanelLayoutControls
                 showTerminalControl={false}
                 showThreadPanelControl={false}

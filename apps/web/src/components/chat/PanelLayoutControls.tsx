@@ -17,6 +17,7 @@ import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { MessageBar } from "../workspace/MessageBar";
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 /** Matches the right inset of `ThreadPanelHeaderControl`. */
@@ -99,7 +100,13 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
-      {showThreadPanelControl ? threadPanelControl : null}
+      {/* They keep the place beside the thread details, which moves with the right panel. */}
+      {showThreadPanelControl ? (
+        <>
+          <MessageBar className="me-1" />
+          {threadPanelControl}
+        </>
+      ) : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}

@@ -28,6 +28,37 @@ export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;
 export const MESSAGE_APP_IDS = Object.keys(KNOWN_APPS) as ReadonlyArray<MessageAppId>;
 
+export interface WindowSize {
+  readonly width: number;
+  readonly height: number;
+}
+/** Wide enough for the list of conversations beside the open one. */
+export const DEFAULT_SIZES: Readonly<Record<MessageAppId, WindowSize>> = {
+  whatsapp: { width: 1040, height: 780 },
+  telegram: { width: 1000, height: 780 },
+  zalo: { width: 1080, height: 780 },
+  slack: { width: 1120, height: 800 },
+};
+const SMALLEST: WindowSize = { width: 380, height: 360 };
+const within = (value: number, min: number, max: number) =>
+  Math.round(Math.max(min, Math.min(value, max)));
+/** A size that is no smaller than a conversation needs and no larger than its room. */
+export const sizeWithin = (size: WindowSize, room: WindowSize): WindowSize => ({
+  width: within(size.width, Math.min(SMALLEST.width, room.width), room.width),
+  height: within(size.height, Math.min(SMALLEST.height, room.height), room.height),
+});
+/** Sizes as they were stored. Anything else is left out. */
+export function readSizes(value: unknown): Readonly<Partial<Record<MessageAppId, WindowSize>>> {
+  if (typeof value !== "object" || value === null) return {};
+  return Object.fromEntries(
+    MESSAGE_APP_IDS.flatMap((app) => {
+      const { width, height } = ((value as Record<string, unknown>)[app] ??
+        {}) as Partial<WindowSize>;
+      return Number.isFinite(width) && Number.isFinite(height) ? [[app, { width, height }]] : [];
+    }),
+  );
+}
+
 const PANEL_PREFIX = "messages-";
 /** Names the page of an app the way the panels of the workspace are named. */
 export const messagePanelId = (app: MessageAppId) => `${PANEL_PREFIX}${app}`;

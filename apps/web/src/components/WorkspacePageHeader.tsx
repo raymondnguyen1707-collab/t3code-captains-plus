@@ -1,16 +1,21 @@
 import type { ComponentPropsWithoutRef } from "react";
 
 import { cn } from "../lib/utils";
+import { MessageBar } from "./workspace/MessageBar";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../workspaceTitlebar";
 
 export function WorkspacePageHeader({
   electron = false,
   reserveNativeControls = electron,
+  messages = true,
   className,
+  children,
   ...props
 }: ComponentPropsWithoutRef<"header"> & {
   readonly electron?: boolean;
   readonly reserveNativeControls?: boolean;
+  /** False where the page has its own place for the message apps, or none. */
+  readonly messages?: boolean;
 }) {
   return (
     <header
@@ -22,6 +27,9 @@ export function WorkspacePageHeader({
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {messages ? <MessageBar className="ms-auto" /> : null}
+    </header>
   );
 }

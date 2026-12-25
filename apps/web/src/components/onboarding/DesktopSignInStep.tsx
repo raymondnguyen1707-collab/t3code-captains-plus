@@ -264,7 +264,7 @@ function SignInPage({
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
         {/* The desktop window only moves where CSS opts in, so keep a titlebar strip. */}
-        <WorkspacePageHeader electron />
+        <WorkspacePageHeader electron messages={false} />
         {/* Short windows tighten spacing so Skip stays in view at the minimum window size. */}
         <div className="flex min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both px-5 pt-3 pb-10 [@media(max-height:30rem)]:pt-1 [@media(max-height:30rem)]:pb-3">
           <div className="m-auto w-full max-w-98">

@@ -1,22 +1,12 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This page belongs to a personal fork and is Vietnamese by design. */
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
-import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { fitRow } from "../captains/fitRow.logic";
 import { MoreButton } from "../captains/MoreButton";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useSidebar } from "../ui/sidebar";
-import { MESSAGE_APP_IDS, MESSAGE_APPS, type MessageAppId } from "./messages.logic";
-import {
-  hideMessages,
-  NO_MESSAGES,
-  showMessages,
-  useConnected,
-  useMessages,
-  useMessageWindow,
-} from "./messagesStore";
-import { AppIcon, MessageIcon } from "./ViewIcon";
+import { AppIcon } from "./ViewIcon";
 import { APP_IDS, type AppId, APPS, focusedOf } from "./workspace.logic";
 import { openApp, useWorkspace } from "./workspaceStore";
 
@@ -80,77 +70,5 @@ export function AppShortcuts() {
         }))}
       />
     </nav>
-  );
-}
-
-/** The message apps. Each shows how much is unread, also while its page is off screen. */
-export function MessageShortcuts() {
-  const { isMobile, setOpenMobile } = useSidebar();
-  const shown = useMessageWindow((state) => state.app);
-  // Their pages need the desktop app.
-  if (!isElectron) return null;
-  return (
-    <nav aria-label="Tin nhắn" className="flex gap-0.5">
-      {MESSAGE_APP_IDS.map((app) => (
-        <MessageShortcut
-          key={app}
-          app={app}
-          isOpen={shown === app}
-          onOpen={() => {
-            if (shown === app) return hideMessages();
-            if (isMobile) setOpenMobile(false);
-            showMessages(app);
-          }}
-        />
-      ))}
-    </nav>
-  );
-}
-
-function MessageShortcut(props: {
-  readonly app: MessageAppId;
-  readonly isOpen: boolean;
-  readonly onOpen: () => void;
-}) {
-  const { app, isOpen } = props;
-  const { name } = MESSAGE_APPS[app];
-  const { unread, isNew } = useMessages((state) => state[app] ?? NO_MESSAGES);
-  const isOn = useConnected((connected) => connected.includes(app));
-  const news = unread > 0 ? `${unread} tin chưa đọc` : isNew ? "có tin mới" : null;
-  const label = news ? `${name}, ${news}` : name;
-  return (
-    <SharedTooltipTrigger
-      side="bottom"
-      label={isOn ? label : `Nối ${name}`}
-      render={
-        <button
-          type="button"
-          aria-label={label}
-          aria-expanded={isOpen}
-          onClick={props.onOpen}
-          className={cn(
-            "flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg border border-transparent px-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            isOpen && "border-primary/40 bg-primary/12",
-          )}
-        >
-          <span className="relative">
-            <MessageIcon app={app} className={cn(!isOn && "opacity-50 grayscale")} />
-            {news ? (
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute rounded-full bg-destructive text-white",
-                  unread > 0
-                    ? "-top-2 left-2 min-w-4 px-1 text-center font-medium text-3xs leading-4 tabular-nums"
-                    : "-top-0.5 -right-0.5 size-2",
-                )}
-              >
-                {unread > 99 ? "99+" : unread > 0 ? unread : null}
-              </span>
-            ) : null}
-          </span>
-        </button>
-      }
-    />
   );
 }
