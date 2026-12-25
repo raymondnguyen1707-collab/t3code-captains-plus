@@ -1128,6 +1128,17 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+/** One of the windows that each show the whole app. */
+export const DesktopAppWindowState = Schema.Struct({
+  /** `main` for the first window. Others keep their id across restarts. */
+  id: Schema.String,
+  /** One window at a time does the work that must happen once, such as notifications. */
+  isLead: Schema.Boolean,
+  /** Windows that are open or come back at the next start. The layout of any other can go. */
+  knownIds: Schema.Array(Schema.String),
+});
+export type DesktopAppWindowState = typeof DesktopAppWindowState.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1149,6 +1160,15 @@ export interface DesktopBridge {
   onSystemResume: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
+  /** Absent in desktop builds that have a single app window. */
+  appWindow?: {
+    getState: () => DesktopAppWindowState | null;
+    /** Opens another app window, on a page of the app such as `/environment/thread`. */
+    open: (path?: string) => Promise<void>;
+    /** Fires when the lead window closed and this one takes over. */
+    onLead: (listener: () => void) => () => void;
+    onClientSettingsChanged: (listener: () => void) => () => void;
+  };
   /**
    * Renderer `window.focus()` cannot raise an Electron window, and on Wayland
    * only the main process can spend a notification click's activation token.

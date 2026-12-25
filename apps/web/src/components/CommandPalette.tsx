@@ -1,3 +1,4 @@
+import { appWindowsSupported, openAppWindow } from "~/appWindow";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -1669,6 +1670,17 @@ function OpenCommandPaletteDialog(props: {
       description: gt`An agent investigates a T3 Code problem and helps file an issue`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
+    });
+  }
+
+  if (appWindowsSupported) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-window",
+      searchTerms: ["new window", "open window", "monitor", "display", "cua so"],
+      title: gt`New window`,
+      icon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
+      run: () => openAppWindow(),
     });
   }
 

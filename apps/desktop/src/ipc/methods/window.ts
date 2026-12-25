@@ -2,6 +2,7 @@ import {
   ContextMenuItemSchema,
   ContextMenuSource,
   DesktopAppBrandingSchema,
+  DesktopAppWindowState,
   DatabaseMigrationProgress,
   DesktopEnvironmentBootstrapSchema,
   DesktopMediaReadSchema,
@@ -73,6 +74,13 @@ const ContextMenuInput = Schema.Struct({
   items: Schema.Array(ContextMenuItemSchema),
   position: Schema.optionalKey(ContextMenuPosition),
   source: Schema.optionalKey(ContextMenuSource),
+});
+
+const senderWindow = Effect.fnUntraced(function* (
+  event: DesktopIpc.DesktopIpcInvokeEvent | undefined,
+) {
+  if (event === undefined) return Option.none<Electron.BrowserWindow>();
+  return yield* (yield* ElectronWindow.ElectronWindow).appWindow(event.sender.id);
 });
 
 function toWebSocketBaseUrl(httpBaseUrl: URL): string {
@@ -194,9 +202,8 @@ export const getPreferredSystemLanguages = DesktopIpc.makeSyncIpcMethod({
 export const getWindowFullscreenState = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_WINDOW_FULLSCREEN_STATE_CHANNEL,
   result: Schema.Boolean,
-  handler: Effect.fn("desktop.ipc.window.getWindowFullscreenState")(function* () {
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const window = yield* electronWindow.currentMainOrFirst;
+  handler: Effect.fn("desktop.ipc.window.getWindowFullscreenState")(function* (event) {
+    const window = yield* senderWindow(event);
     return Option.isSome(window) && window.value.isFullScreen();
   }),
 });
@@ -469,13 +476,8 @@ export const readMedia = DesktopIpc.makeIpcMethod({
   payload: Schema.String,
   result: Schema.NullOr(DesktopMediaReadSchema),
   handler: Effect.fn("desktop.ipc.window.readMedia")(function* (url, event) {
-    const window = yield* (yield* ElectronWindow.ElectronWindow).main;
-    if (
-      event === undefined ||
-      Option.isNone(window) ||
-      window.value.webContents.id !== event.sender.id ||
-      !/^https?:$/.test(URL.parse(url)?.protocol ?? "")
-    ) {
+    const window = yield* senderWindow(event);
+    if (Option.isNone(window) || !/^https?:$/.test(URL.parse(url)?.protocol ?? "")) {
       return null;
     }
     const session = window.value.webContents.session;
@@ -602,22 +604,17 @@ export const pasteAsText = DesktopIpc.makeIpcMethod({
   payload: Schema.UndefinedOr(Schema.String),
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.window.pasteAsText")(function* (threadPopoutName, event) {
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const window = yield* electronWindow.main;
-    if (
-      event === undefined ||
-      Option.isNone(window) ||
-      window.value.isDestroyed() ||
-      window.value.webContents.id !== event.sender.id
-    ) {
-      return;
-    }
-    // The app prepared one window for this paste: the main window, or the pop-out it names. The
+    const window = yield* senderWindow(event);
+    if (event === undefined || Option.isNone(window)) return;
+    // The app prepared one window for this paste: the app window, or the pop-out it names. The
     // keyboard can move while the request is on its way, and another window is not prepared.
     const target =
       threadPopoutName === undefined
         ? window
-        : yield* (yield* DesktopWindow.DesktopWindow).threadPopout(threadPopoutName);
+        : yield* (yield* DesktopWindow.DesktopWindow).threadPopout(
+            threadPopoutName,
+            event.sender.id,
+          );
     const focused = Electron.webContents.getFocusedWebContents();
     if (
       focused &&
@@ -635,16 +632,9 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
   payload: Schema.Undefined,
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.window.revealWindow")(function* (_input, event) {
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const window = yield* electronWindow.main;
-    if (
-      event === undefined ||
-      Option.isNone(window) ||
-      window.value.webContents.id !== event.sender.id
-    ) {
-      return;
-    }
-    yield* electronWindow.reveal(window.value);
+    const window = yield* senderWindow(event);
+    if (Option.isNone(window)) return;
+    yield* (yield* ElectronWindow.ElectronWindow).reveal(window.value);
   }),
 });
 
@@ -652,8 +642,9 @@ export const allowThreadPopout = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL,
   payload: Schema.String,
   result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.window.allowThreadPopout")(function* (name) {
-    yield* (yield* DesktopWindow.DesktopWindow).allowThreadPopout(name);
+  handler: Effect.fn("desktop.ipc.window.allowThreadPopout")(function* (name, event) {
+    if (event === undefined) return;
+    yield* (yield* DesktopWindow.DesktopWindow).allowThreadPopout(name, event.sender.id);
   }),
 });
 
@@ -661,8 +652,28 @@ export const revealThreadPopout = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL,
   payload: Schema.String,
   result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.window.revealThreadPopout")(function* (name) {
-    yield* (yield* DesktopWindow.DesktopWindow).revealThreadPopout(name);
+  handler: Effect.fn("desktop.ipc.window.revealThreadPopout")(function* (name, event) {
+    if (event === undefined) return;
+    yield* (yield* DesktopWindow.DesktopWindow).revealThreadPopout(name, event.sender.id);
+  }),
+});
+
+export const getAppWindowState = DesktopIpc.makeSyncIpcMethod({
+  channel: IpcChannels.GET_APP_WINDOW_STATE_CHANNEL,
+  result: Schema.NullOr(DesktopAppWindowState),
+  handler: Effect.fn("desktop.ipc.window.getAppWindowState")(function* (event) {
+    if (event === undefined) return null;
+    const state = yield* (yield* DesktopWindow.DesktopWindow).appWindowState(event.sender.id);
+    return Option.getOrNull(state);
+  }),
+});
+
+export const openAppWindow = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.OPEN_APP_WINDOW_CHANNEL,
+  payload: Schema.UndefinedOr(Schema.String),
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.openAppWindow")(function* (path) {
+    yield* (yield* DesktopWindow.DesktopWindow).openAppWindow(path);
   }),
 });
 
@@ -691,17 +702,9 @@ export const syncHtmlFullscreen = DesktopIpc.makeIpcMethod({
   payload: Schema.Boolean,
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.window.syncHtmlFullscreen")(function* (fullscreen, event) {
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const main = yield* electronWindow.main;
-    if (
-      event === undefined ||
-      Option.isNone(main) ||
-      main.value.isDestroyed() ||
-      main.value.webContents.id !== event.sender.id
-    ) {
-      return;
-    }
-    const window = main.value;
+    const sender = yield* senderWindow(event);
+    if (Option.isNone(sender)) return;
+    const window = sender.value;
     const state = htmlFullscreenState(window);
     if (fullscreen) {
       // macOS reports fullscreen until its exit animation ends, and Electron queues the re-entry.

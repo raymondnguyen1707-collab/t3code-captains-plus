@@ -1,3 +1,4 @@
+import { useIsLeadWindow } from "~/appWindow";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import { type ServerLifecycleWelcomePayload } from "@t3tools/contracts";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -178,6 +179,7 @@ function RootRouteBranch() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { authGateState } = Route.useRouteContext();
   const primaryEnvironmentAuthenticated = authGateState.status === "authenticated";
+  const isLeadWindow = useIsLeadWindow();
   // A sync IPC read; the setting only changes across a relaunch.
   const [localEnvironmentDisabled] = useState(isLocalEnvironmentDisabled);
   const isWelcome = /^\/welcome\/?$/.test(pathname);
@@ -247,7 +249,7 @@ function RootRouteBranch() {
       <ChatGptWelcomeCoordinator />
       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
           an activation in flight, such as the one that opens a project from Welcome. */}
-      {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
+      {isLeadWindow && (primaryEnvironmentAuthenticated || localEnvironmentDisabled) ? (
         <DesktopAppActivationCoordinator />
       ) : null}
       {isWelcome ? (

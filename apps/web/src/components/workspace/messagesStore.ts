@@ -18,6 +18,9 @@ export const NO_MESSAGES: MessageState = { unread: 0, isNew: false };
 export const useMessages = create<Readonly<Partial<Record<MessageAppId, MessageState>>>>(
   () => ({}),
 );
+/** Another app window that has the page of an app, by app. An app runs in one window at a time. */
+export const useAppsElsewhere = create<Readonly<Partial<Record<MessageAppId, string>>>>(() => ({}));
+
 const update = (app: MessageAppId, change: Partial<MessageState>) => {
   const before = useMessages.getState()[app] ?? NO_MESSAGES;
   useMessages.setState({ [app]: { ...before, ...change } });

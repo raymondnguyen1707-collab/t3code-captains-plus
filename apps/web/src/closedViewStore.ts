@@ -1,3 +1,4 @@
+import { windowKey } from "~/appWindow";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   ChatFileAttachment,
@@ -162,7 +163,7 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         }),
     }),
     {
-      name: "t3code:closed-views:v2",
+      name: windowKey("t3code:closed-views:v2"),
       storage: createJSONStorage(() => {
         try {
           return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);

@@ -4,7 +4,6 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { useVisibleThreadShells } from "../../state/entities";
 import { useLastVisited } from "../captains/CaptainSidebar";
@@ -13,9 +12,10 @@ import { useChosenLooks } from "../captains/sidebarOptions";
 import { ThreadBot } from "../captains/ThreadBot";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { MESSAGE_APP_IDS, MESSAGE_APPS } from "./messages.logic";
-import { AppIcon, MessageIcon, PageIcon } from "./ViewIcon";
-import { APP_IDS, APPS, PAGE_IDS, PAGES, type View, webUrlOf } from "./workspace.logic";
+import { useAppGroups } from "./appGroupsStore";
+import { GroupedAppIcon } from "./AppShortcuts";
+import { PageIcon } from "./ViewIcon";
+import { APPS, PAGE_IDS, PAGES, type View, webUrlOf } from "./workspace.logic";
 import { useMyDay } from "../myday/mydayStore";
 
 const MAX_THREADS = 12;
@@ -58,10 +58,15 @@ export function Launcher(props: {
   const wanted = plain(query.trim());
   const matches = (name: string) => plain(name).includes(wanted);
   const url = webUrlOf(query);
-  const apps = APP_IDS.filter((app) => matches(APPS[app].name));
-  const messages = isElectron
-    ? MESSAGE_APP_IDS.filter((app) => matches(MESSAGE_APPS[app].name))
-    : [];
+  // A hidden app shows only when it is asked for.
+  const groups = useAppGroups()
+    .groups.map((group) => ({
+      ...group,
+      apps: group.apps.filter(
+        (app) => (!app.isHidden || wanted !== "") && (matches(app.name) || matches(group.name)),
+      ),
+    }))
+    .filter(({ apps }) => apps.length > 0);
   const hasCompanion = useMyDay((state) => state.hasCompanion);
   // Brain is read by the helper app, so without it there is nothing to open.
   const pages = PAGE_IDS.filter(
@@ -71,8 +76,7 @@ export function Launcher(props: {
     .filter((thread) => matches(thread.title))
     .slice(0, MAX_THREADS);
   const canStart = defaultProjectRef !== null && (wanted === "" || matches("Thread mới"));
-  const isEmpty =
-    !url && !canStart && apps.length + messages.length + pages.length + listed.length === 0;
+  const isEmpty = !url && !canStart && groups.length + pages.length + listed.length === 0;
 
   const items = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
   const onKeyDown = (event: KeyboardEvent) => {
@@ -116,36 +120,27 @@ export function Launcher(props: {
               <span className="min-w-0 truncate">Mở {url}</span>
             </button>
           ) : null}
-          {apps.length > 0 ? (
-            <Group title="App" tiles>
-              {apps.map((app) => (
+          {groups.map((group) => (
+            <Group key={group.id} title={group.name} tiles>
+              {group.apps.map((app) => (
                 <button
-                  key={app}
+                  key={app.key}
                   type="button"
                   className={ITEM_CLASS}
-                  onClick={() => props.onChoose({ kind: "app", app, url: APPS[app].url })}
+                  onClick={() =>
+                    props.onChoose(
+                      app.kind === "app"
+                        ? { kind: "app", app: app.app, url: APPS[app.app].url }
+                        : { kind: "messages", app: app.app },
+                    )
+                  }
                 >
-                  <AppIcon app={app} className="size-5" />
-                  <span className="min-w-0 truncate">{APPS[app].name}</span>
+                  <GroupedAppIcon app={app} className="size-5" />
+                  <span className="min-w-0 truncate">{app.name}</span>
                 </button>
               ))}
             </Group>
-          ) : null}
-          {messages.length > 0 ? (
-            <Group title="Tin nhắn" tiles>
-              {messages.map((app) => (
-                <button
-                  key={app}
-                  type="button"
-                  className={ITEM_CLASS}
-                  onClick={() => props.onChoose({ kind: "messages", app })}
-                >
-                  <MessageIcon app={app} className="size-5" />
-                  <span className="min-w-0 truncate">{MESSAGE_APPS[app].name}</span>
-                </button>
-              ))}
-            </Group>
-          ) : null}
+          ))}
           {pages.length > 0 ? (
             <Group title="Trang T3" tiles>
               {pages.map((page) => (

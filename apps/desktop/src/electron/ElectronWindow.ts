@@ -115,9 +115,17 @@ export class ElectronWindow extends Context.Service<
       options: Electron.BrowserWindowConstructorOptions,
       behavior?: { readonly auxiliary?: boolean },
     ) => Effect.Effect<Electron.BrowserWindow, ElectronWindowCreateError>;
+    /** The app window used last. Every app window shows the whole app; see DesktopWindow. */
     readonly main: Effect.Effect<Option.Option<Electron.BrowserWindow>>;
+    /** Every app window, the one used last first. */
+    readonly appWindows: Effect.Effect<readonly Electron.BrowserWindow[]>;
+    /** The app window whose own page has this id, which is how IPC senders are known. */
+    readonly appWindow: (
+      webContentsId: number,
+    ) => Effect.Effect<Option.Option<Electron.BrowserWindow>>;
     readonly currentMainOrFirst: Effect.Effect<Option.Option<Electron.BrowserWindow>>;
     readonly focusedMainOrFirst: Effect.Effect<Option.Option<Electron.BrowserWindow>>;
+    /** Adds an app window, or notes that it is the one in use now. */
     readonly setMain: (window: Electron.BrowserWindow) => Effect.Effect<void>;
     readonly clearMain: (window: Option.Option<Electron.BrowserWindow>) => Effect.Effect<void>;
     readonly prepareReveal: (window: Electron.BrowserWindow) => Effect.Effect<boolean>;
@@ -146,7 +154,7 @@ export const make = Effect.gen(function* () {
   };
   const captureRevealWindows = new Set<number>();
   yield* Effect.addFinalizer(() => Effect.sync(() => windowsForegroundFocus?.close()));
-  const mainWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+  const appWindowsRef = yield* Ref.make<readonly Electron.BrowserWindow[]>([]);
   const auxiliaryWindows = new WeakSet<Electron.BrowserWindow>();
   const titleBarOverlayWindows = new WeakSet<Electron.BrowserWindow>();
 
@@ -175,13 +183,14 @@ export const make = Effect.gen(function* () {
         }),
     }).pipe(Effect.orDie);
 
-  const liveMain = Effect.gen(function* () {
-    const main = yield* Ref.get(mainWindowRef);
-    if (Option.isNone(main) || (yield* isWindowDestroyed(main.value))) {
-      return Option.none<Electron.BrowserWindow>();
-    }
-    return main;
-  });
+  const liveAppWindows = Ref.get(appWindowsRef).pipe(
+    Effect.flatMap((windows) =>
+      Effect.filter(windows, (window) =>
+        Effect.map(isWindowDestroyed(window), (destroyed) => !destroyed),
+      ),
+    ),
+  );
+  const liveMain = Effect.map(liveAppWindows, (windows) => Option.fromNullishOr(windows[0]));
 
   const currentMainOrFirst = Effect.gen(function* () {
     const main = yield* liveMain;
@@ -254,21 +263,26 @@ export const make = Effect.gen(function* () {
       });
     }),
     main: liveMain,
+    appWindows: liveAppWindows,
+    appWindow: Effect.fn("ElectronWindow.appWindow")(function (webContentsId) {
+      return Effect.map(liveAppWindows, (windows) =>
+        Option.fromNullishOr(windows.find((window) => window.webContents.id === webContentsId)),
+      );
+    }),
     currentMainOrFirst,
     focusedMainOrFirst,
     setMain: Effect.fn("ElectronWindow.setMain")(function (window) {
-      return Ref.set(mainWindowRef, Option.some(window));
+      return Ref.update(appWindowsRef, (windows) =>
+        windows[0] === window ? windows : [window, ...windows.filter((open) => open !== window)],
+      );
     }),
     clearMain: Effect.fn("ElectronWindow.clearMain")(function (window) {
-      return Ref.update(mainWindowRef, (current) => {
-        if (Option.isNone(current)) {
-          return current;
-        }
-        if (Option.isSome(window) && current.value !== window.value) {
-          return current;
-        }
-        return Option.none();
-      });
+      return Ref.update(appWindowsRef, (windows) =>
+        Option.match(window, {
+          onNone: () => [],
+          onSome: (closed) => windows.filter((open) => open !== closed),
+        }),
+      );
     }),
     prepareReveal: Effect.fn("ElectronWindow.prepareReveal")(function (window) {
       return Effect.promise(async () => {

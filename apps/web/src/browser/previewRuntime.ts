@@ -7,6 +7,7 @@ import {
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
+import { isLeadWindow, useIsLeadWindow } from "~/appWindow";
 import { environmentCatalog } from "~/connection/catalog";
 import { isElectron } from "~/env";
 import { isPreviewSupportedInRuntime } from "~/previewStateStore";
@@ -76,6 +77,7 @@ export function rendersServerTabNatively(
 ): boolean {
   return (
     isElectron &&
+    isLeadWindow() &&
     snapshot?.runtime === "server" &&
     !snapshot.headless &&
     primaryEnvironmentId !== null &&
@@ -87,5 +89,6 @@ export function useRendersServerTabNatively(
   environmentId: EnvironmentId,
   snapshot: Pick<PreviewSessionSnapshot, "runtime" | "headless"> | null | undefined,
 ): boolean {
+  useIsLeadWindow();
   return rendersServerTabNatively(environmentId, useAtomValue(primaryEnvironmentIdAtom), snapshot);
 }

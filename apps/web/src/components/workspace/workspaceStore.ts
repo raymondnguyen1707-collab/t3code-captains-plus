@@ -1,6 +1,7 @@
 import type { DesktopPreviewTabState } from "@t3tools/contracts";
 import { create } from "zustand";
 
+import { windowKey } from "~/appWindow";
 import { randomUUID } from "~/lib/utils";
 import { type Drop, type Layout, type Template } from "./layout.logic";
 import type { MessageAppId } from "./messages.logic";
@@ -25,9 +26,9 @@ import {
   type Workspace,
 } from "./workspace.logic";
 
-const STORAGE_KEY = "t3code:workspace:v1";
+const STORAGE_KEY = windowKey("t3code:workspace:v1");
 /** Set while the workspace is on screen, so that T3 opens on it again. */
-const OPEN_KEY = "t3code:workspace:open:v1";
+const OPEN_KEY = windowKey("t3code:workspace:open:v1");
 const SAVE_DELAY_MS = 250;
 
 function load(): Workspace {
@@ -133,6 +134,8 @@ export const panelIdOf = (tabId: string) =>
 /** What the desktop reports about each web page, by panel id. */
 export const useTabs = create<Readonly<Record<string, DesktopPreviewTabState>>>(() => ({}));
 export function setTab(panelId: string, tab: DesktopPreviewTabState) {
+  // Every window hears of every page.
+  if (!(panelId in useWorkspace.getState().views)) return;
   useTabs.setState({ [panelId]: tab });
   if (tab.navStatus.kind !== "Success") return;
   const view = useWorkspace.getState().views[panelId];

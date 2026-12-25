@@ -41,11 +41,20 @@ const MESSAGE_ICONS: Readonly<Record<MessageAppId, string>> = {
   linear,
 };
 
-export function MessageIcon(props: { readonly app: MessageAppId; readonly className?: string }) {
+export function MessageIcon(props: {
+  readonly app: MessageAppId;
+  readonly className?: string | undefined;
+}) {
   return <Picture src={MESSAGE_ICONS[props.app]} className={props.className} />;
 }
 
-export function AppIcon({ app, className }: { readonly app: AppId; readonly className?: string }) {
+export function AppIcon({
+  app,
+  className,
+}: {
+  readonly app: AppId;
+  readonly className?: string | undefined;
+}) {
   return <Picture src={APP_ICONS[app]} className={className} />;
 }
 

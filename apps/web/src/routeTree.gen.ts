@@ -55,6 +55,7 @@ import { Route as ChatSettingsChatRouteImport } from './routes/_chat.settings.ch
 import { Route as ChatSettingsBrowserRouteImport } from './routes/_chat.settings.browser'
 import { Route as ChatSettingsBetaRouteImport } from './routes/_chat.settings.beta'
 import { Route as ChatSettingsArchivedRouteImport } from './routes/_chat.settings.archived'
+import { Route as ChatSettingsAppsRouteImport } from './routes/_chat.settings.apps'
 import { Route as ChatSettingsAppearanceRouteImport } from './routes/_chat.settings.appearance'
 import { Route as ChatSettingsAccessRouteImport } from './routes/_chat.settings.access'
 import { Route as ChatSettingsAboutRouteImport } from './routes/_chat.settings.about'
@@ -296,6 +297,11 @@ const ChatSettingsArchivedRoute = ChatSettingsArchivedRouteImport.update({
   path: '/archived',
   getParentRoute: () => ChatSettingsRoute,
 } as any)
+const ChatSettingsAppsRoute = ChatSettingsAppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
 const ChatSettingsAppearanceRoute = ChatSettingsAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
   '/settings/appearance': typeof ChatSettingsAppearanceRoute
+  '/settings/apps': typeof ChatSettingsAppsRoute
   '/settings/archived': typeof ChatSettingsArchivedRoute
   '/settings/beta': typeof ChatSettingsBetaRoute
   '/settings/browser': typeof ChatSettingsBrowserRoute
@@ -409,6 +416,7 @@ export interface FileRoutesByTo {
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
   '/settings/appearance': typeof ChatSettingsAppearanceRoute
+  '/settings/apps': typeof ChatSettingsAppsRoute
   '/settings/archived': typeof ChatSettingsArchivedRoute
   '/settings/beta': typeof ChatSettingsBetaRoute
   '/settings/browser': typeof ChatSettingsBrowserRoute
@@ -464,6 +472,7 @@ export interface FileRoutesById {
   '/_chat/settings/about': typeof ChatSettingsAboutRoute
   '/_chat/settings/access': typeof ChatSettingsAccessRoute
   '/_chat/settings/appearance': typeof ChatSettingsAppearanceRoute
+  '/_chat/settings/apps': typeof ChatSettingsAppsRoute
   '/_chat/settings/archived': typeof ChatSettingsArchivedRoute
   '/_chat/settings/beta': typeof ChatSettingsBetaRoute
   '/_chat/settings/browser': typeof ChatSettingsBrowserRoute
@@ -519,6 +528,7 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/access'
     | '/settings/appearance'
+    | '/settings/apps'
     | '/settings/archived'
     | '/settings/beta'
     | '/settings/browser'
@@ -572,6 +582,7 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/access'
     | '/settings/appearance'
+    | '/settings/apps'
     | '/settings/archived'
     | '/settings/beta'
     | '/settings/browser'
@@ -626,6 +637,7 @@ export interface FileRouteTypes {
     | '/_chat/settings/about'
     | '/_chat/settings/access'
     | '/_chat/settings/appearance'
+    | '/_chat/settings/apps'
     | '/_chat/settings/archived'
     | '/_chat/settings/beta'
     | '/_chat/settings/browser'
@@ -991,6 +1003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatSettingsArchivedRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
+    '/_chat/settings/apps': {
+      id: '/_chat/settings/apps'
+      path: '/apps'
+      fullPath: '/settings/apps'
+      preLoaderRoute: typeof ChatSettingsAppsRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
     '/_chat/settings/appearance': {
       id: '/_chat/settings/appearance'
       path: '/appearance'
@@ -1040,6 +1059,7 @@ interface ChatSettingsRouteChildren {
   ChatSettingsAboutRoute: typeof ChatSettingsAboutRoute
   ChatSettingsAccessRoute: typeof ChatSettingsAccessRoute
   ChatSettingsAppearanceRoute: typeof ChatSettingsAppearanceRoute
+  ChatSettingsAppsRoute: typeof ChatSettingsAppsRoute
   ChatSettingsArchivedRoute: typeof ChatSettingsArchivedRoute
   ChatSettingsBetaRoute: typeof ChatSettingsBetaRoute
   ChatSettingsBrowserRoute: typeof ChatSettingsBrowserRoute
@@ -1071,6 +1091,7 @@ const ChatSettingsRouteChildren: ChatSettingsRouteChildren = {
   ChatSettingsAboutRoute: ChatSettingsAboutRoute,
   ChatSettingsAccessRoute: ChatSettingsAccessRoute,
   ChatSettingsAppearanceRoute: ChatSettingsAppearanceRoute,
+  ChatSettingsAppsRoute: ChatSettingsAppsRoute,
   ChatSettingsArchivedRoute: ChatSettingsArchivedRoute,
   ChatSettingsBetaRoute: ChatSettingsBetaRoute,
   ChatSettingsBrowserRoute: ChatSettingsBrowserRoute,

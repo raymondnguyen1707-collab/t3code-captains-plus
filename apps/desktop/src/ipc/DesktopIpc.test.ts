@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { assert, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
@@ -24,9 +25,14 @@ it.effect("answers only the main window's top frame", () =>
         }).pipe(
           Layer.provide(
             Layer.mock(ElectronWindow.ElectronWindow, {
-              main: Effect.succeedSome({
-                webContents: { id: 1, mainFrame },
-              } as unknown as Electron.BrowserWindow),
+              appWindow: (id) =>
+                Effect.succeed(
+                  id === 1
+                    ? Option.some({
+                        webContents: { id: 1, mainFrame },
+                      } as unknown as Electron.BrowserWindow)
+                    : Option.none(),
+                ),
             }),
           ),
         ),

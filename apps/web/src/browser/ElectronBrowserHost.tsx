@@ -12,6 +12,7 @@ import { type ComponentProps, useState } from "react";
 
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 
+import { useIsLeadWindow } from "~/appWindow";
 import { isElectron } from "~/env";
 import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { useDesktopHostedPreviewSessions } from "~/components/preview/usePreviewSession";
@@ -134,10 +135,11 @@ export function startElectronBrowserHost(): () => void {
 export function ElectronBrowserHost() {
   const previewByThreadKey = useActivePreviewSessions();
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
-  useDesktopHostedPreviewSessions(primaryEnvironmentId);
+  const isLead = useIsLeadWindow();
+  useDesktopHostedPreviewSessions(isLead ? primaryEnvironmentId : null);
   const sessions = hostedBrowserSessions(previewByThreadKey, primaryEnvironmentId);
 
-  if (!isElectron) return null;
+  if (!isElectron || !isLead) return null;
   return (
     <div className="contents" data-electron-browser-host>
       {sessions.map(({ threadRef, snapshot, runtimeTabId, pictureInPicture, zoomFactor }) => {

@@ -1,30 +1,44 @@
 interface MessageApp {
   readonly name: string;
   readonly url: string;
+  readonly category: string;
   /** Where the page's title says how many messages are unread. */
   readonly unread: RegExp;
 }
 const LEADING_COUNT = /^\((\d+)\+?\)/;
 const KNOWN_APPS = {
-  whatsapp: { name: "WhatsApp", url: "https://web.whatsapp.com/", unread: LEADING_COUNT },
+  whatsapp: {
+    name: "WhatsApp",
+    url: "https://web.whatsapp.com/",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+  },
   telegram: {
     name: "Telegram",
     url: "https://web.telegram.org/a/",
+    category: "Messaging",
     unread:
       /^\((\d+)\+?\)|^Telegram.*\((\d+)\+?\)|^(\d+) (?:new |unread )?(?:notification|message)/i,
   },
   zalo: {
     name: "Zalo",
     url: "https://chat.zalo.me/",
+    category: "Messaging",
     unread: /^\((\d+)\+?\)|^Zalo.*\((\d+)\+?\)/i,
   },
   slack: {
     name: "Slack",
     url: "https://app.slack.com/client",
+    category: "Messaging",
     unread: /^\((\d+)\+?\)|\b(\d+) new items?\b/i,
   },
   // Only at the start: the title of an issue can hold a number of its own.
-  linear: { name: "Linear", url: "https://linear.app/", unread: LEADING_COUNT },
+  linear: {
+    name: "Linear",
+    url: "https://linear.app/",
+    category: "Development",
+    unread: LEADING_COUNT,
+  },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;

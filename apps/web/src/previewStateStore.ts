@@ -1,3 +1,4 @@
+import { isLeadWindow } from "~/appWindow";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
@@ -566,7 +567,8 @@ export function rememberPreviewUrl(ref: ScopedThreadRef, url: string): void {
 
 export function isPreviewSupportedInRuntime(): boolean {
   if (typeof window === "undefined") return false;
-  return Boolean(window.desktopBridge?.preview);
+  // The threads' tabs run in one window. The others show them as a browser elsewhere does.
+  return Boolean(window.desktopBridge?.preview) && isLeadWindow();
 }
 
 /** Releases desktop-host pages as well as local session state. */

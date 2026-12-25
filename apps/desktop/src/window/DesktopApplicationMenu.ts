@@ -64,6 +64,10 @@ const dispatchMenuAction = Effect.fn("desktop.menu.dispatchMenuAction")(function
   });
 });
 
+const openAppWindow = Effect.gen(function* () {
+  yield* (yield* DesktopWindow.DesktopWindow).openAppWindow();
+}).pipe(Effect.withSpan("desktop.menu.openAppWindow"));
+
 const zoomMainWindow = Effect.fn("desktop.menu.zoomMainWindow")(function* (
   direction: DesktopWindow.MainWindowZoomDirection,
 ): Effect.fn.Return<void, never, DesktopWindow.DesktopWindow> {
@@ -310,6 +314,14 @@ export const make = Effect.gen(function* () {
                 },
                 { type: "separator" as const },
               ]),
+          {
+            label: m(msg("New Window")),
+            // Cmd/Ctrl+Shift+N and Cmd/Ctrl+Alt+N start threads.
+            accelerator:
+              environment.platform === "darwin" ? "Control+Command+N" : "Ctrl+Alt+Shift+N",
+            click: () => runMenuEffect("new-window", openAppWindow),
+          },
+          { type: "separator" },
           {
             label: m(msg("Close Developer Tools")),
             accelerator: "CmdOrCtrl+W",

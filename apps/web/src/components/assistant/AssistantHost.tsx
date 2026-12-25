@@ -1,3 +1,4 @@
+import { answersHere } from "~/appWindow";
 import { useEffect, useEffectEvent } from "react";
 
 import { VIEWS } from "../captains/CustomizePanel";
@@ -56,7 +57,7 @@ export function AssistantHost() {
         try {
           const { n, secondsAgo, distraction } = await waitForRing(after);
           if (isOver) return;
-          if (n !== after && secondsAgo !== null && secondsAgo < FRESH_SECONDS) {
+          if (answersHere() && n !== after && secondsAgo !== null && secondsAgo < FRESH_SECONDS) {
             if (distraction) callAssistant(distraction);
             else toggleAssistant();
           }

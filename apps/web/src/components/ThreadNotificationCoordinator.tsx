@@ -1,3 +1,4 @@
+import { answersHere } from "~/appWindow";
 import { getMessages, msg, mSource } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import {
@@ -185,6 +186,7 @@ export function startThreadNotifications(
   ) => {
     const { thread, status } = state;
     if (
+      !answersHere() ||
       !inProjectScope(environmentId, thread) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)

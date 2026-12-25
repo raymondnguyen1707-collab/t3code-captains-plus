@@ -23,18 +23,21 @@ interface App {
   readonly name: string;
   readonly url: string;
   readonly shortcut: string;
+  /** The group a new app starts in. The user can move it to any other. */
+  readonly category: string;
   /** Another address the app sends its visitors to. */
   readonly alias?: string;
 }
 const KNOWN_APPS = {
-  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/", shortcut: "1" },
+  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/", category: "AI Tools", shortcut: "1" },
   notebooklm: {
     name: "NotebookLM",
     url: "https://notebooklm.google.com/",
     alias: "https://notebook.google.com/",
+    category: "AI Tools",
     shortcut: "2",
   },
-  x: { name: "X", url: "https://x.com/", shortcut: "3" },
+  x: { name: "X", url: "https://x.com/", category: "Social", shortcut: "3" },
 } satisfies Readonly<Record<string, App>>;
 export type AppId = keyof typeof KNOWN_APPS;
 export const APPS: Readonly<Record<AppId, App>> = KNOWN_APPS;

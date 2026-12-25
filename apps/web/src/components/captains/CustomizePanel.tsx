@@ -161,14 +161,29 @@ export function CustomizePanel(props: {
           </div>
           {divider}
           <div className="grid gap-2.5">
-            {VIEWS.filter(({ value }) => hasCompanion || value !== "brain").map(({ value, label }) => (
-              <Toggle
-                key={value}
-                label={`Show ${label}`}
-                checked={!options.hiddenViews.includes(value)}
-                onChange={() => changeOptions({ hiddenViews: toggled(options.hiddenViews, value) })}
-              />
-            ))}
+            {VIEWS.filter(({ value }) => hasCompanion || value !== "brain").map(
+              ({ value, label }) => (
+                <Toggle
+                  key={value}
+                  label={`Show ${label}`}
+                  checked={!options.hiddenViews.includes(value)}
+                  onChange={() =>
+                    changeOptions({ hiddenViews: toggled(options.hiddenViews, value) })
+                  }
+                />
+              ),
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                void navigate({ to: "/settings/apps" });
+              }}
+              className="flex cursor-pointer items-center gap-1 rounded-sm text-left text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              Choose and group apps
+              <ChevronRightIcon className="size-3" />
+            </button>
           </div>
           {props.environments.length > 1 ? (
             <>

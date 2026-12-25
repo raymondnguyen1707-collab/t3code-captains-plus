@@ -7,7 +7,7 @@ import {
 
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
   desktopOrigin: "t3code://app",
-  mainWebContentsId: 42,
+  isAppPage: (webContentsId) => webContentsId === 42,
   clerkFrontendApiHostname: "clerk.t3.codes",
   isDevelopment: false,
 };

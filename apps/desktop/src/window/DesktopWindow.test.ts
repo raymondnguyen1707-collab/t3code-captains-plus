@@ -246,6 +246,9 @@ function layerTest(input: {
   readonly setPreviewMainWindow?: (window: Electron.BrowserWindow) => Effect.Effect<void>;
   readonly destroyAll?: Effect.Effect<void>;
   readonly onWindowCreate?: Effect.Effect<void>;
+  /** The windows after the first, when a test opens more than one. */
+  readonly nextWindows?: Electron.BrowserWindow[];
+  readonly onDesktopSettings?: (settings: DesktopAppSettings.DesktopSettings) => void;
   readonly openedExternalUrls?: unknown[];
   readonly onCopyText?: (text: string) => Effect.Effect<void>;
   readonly onPopupTemplate?: (input: ElectronMenu.ElectronMenuTemplateInput) => Effect.Effect<void>;
@@ -262,6 +265,13 @@ function layerTest(input: {
   readonly previewPasskeyBridgeEnabled?: boolean;
 }) {
   let desktopSettings = input.desktopSettings ?? DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS;
+  const updateSettings = (change: Partial<DesktopAppSettings.DesktopSettings>) =>
+    Effect.sync(() => {
+      desktopSettings = { ...desktopSettings, ...change };
+      input.onDesktopSettings?.(desktopSettings);
+      return { settings: desktopSettings, changed: true };
+    });
+  let created = 0;
   const layerDesktopAppSettings = Layer.succeed(DesktopAppSettings.DesktopAppSettings, {
     get: Effect.sync(() => desktopSettings),
     load: Effect.sync(() => desktopSettings),
@@ -285,6 +295,15 @@ function layerTest(input: {
         }
         return { settings: desktopSettings, changed };
       }),
+    setMainWindowPath: (path) => updateSettings({ mainWindowPath: path }),
+    saveExtraWindow: (saved) =>
+      updateSettings({
+        extraWindows: [...desktopSettings.extraWindows.filter(({ id }) => id !== saved.id), saved],
+      }),
+    removeExtraWindow: (id) =>
+      updateSettings({
+        extraWindows: desktopSettings.extraWindows.filter((extra) => extra.id !== id),
+      }),
     setServerExposureMode: () => Effect.die("unexpected server exposure update"),
     setTailscaleServe: () => Effect.die("unexpected Tailscale Serve update"),
     setUpdateChannel: () => Effect.die("unexpected update channel change"),
@@ -304,9 +323,15 @@ function layerTest(input: {
       }).pipe(
         Effect.andThen(Ref.update(input.createCount, (count) => count + 1)),
         Effect.andThen(input.onWindowCreate ?? Effect.void),
-        Effect.as(input.window),
+        Effect.andThen(
+          Effect.sync(() =>
+            created++ === 0 ? input.window : (input.nextWindows?.shift() ?? input.window),
+          ),
+        ),
       ),
     main: Ref.get(input.mainWindow),
+    appWindows: Effect.map(Ref.get(input.mainWindow), Option.toArray),
+    appWindow: () => Ref.get(input.mainWindow),
     currentMainOrFirst: Ref.get(input.mainWindow).pipe(
       Effect.map(Option.orElse(() => Option.fromNullishOr(input.fallbackWindow ?? null))),
     ),
@@ -450,6 +475,98 @@ describe("DesktopWindow", () => {
       }),
     );
   });
+
+  it("puts a new window beside its source and keeps it on that display", () => {
+    const displays = [
+      { x: 0, y: 0, width: 1920, height: 1080 },
+      { x: 1920, y: 0, width: 2560, height: 1440 },
+    ];
+    const beside = (bounds: Electron.Rectangle) => DesktopWindow.boundsBeside(bounds, displays);
+    assert.deepEqual(beside({ x: 2000, y: 100, width: 1200, height: 800 }), {
+      x: 2032,
+      y: 132,
+      width: 1200,
+      height: 800,
+    });
+    assert.deepEqual(beside({ x: 700, y: 280, width: 1200, height: 800 }), {
+      x: 0,
+      y: 0,
+      width: 1200,
+      height: 800,
+    });
+  });
+
+  it("comes back to a page of the app, without its query and never to a sign-in", () => {
+    const path = (hash: string) => DesktopWindow.pathToRestore(`t3code://app/${hash}`);
+    assert.equal(path("#/env/thread?token=1"), "/env/thread");
+    for (const hash of ["", "#/", "#/pair", "#/welcome", "#//evil.example"]) {
+      assert.isNull(path(hash), hash);
+    }
+  });
+
+  it.effect("restores windows, hands over the lead, and forgets only windows the user closes", () =>
+    Effect.gen(function* () {
+      const main = makeFakeBrowserWindow();
+      const extra = makeFakeBrowserWindow();
+      const opened = makeFakeBrowserWindow();
+      Object.assign(extra.window.webContents, { id: 2 });
+      Object.assign(opened.window.webContents, { id: 3 });
+      let saved = DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS;
+      const layer = layerTest({
+        window: main.window,
+        nextWindows: [extra.window, opened.window],
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+        onDesktopSettings: (settings) => {
+          saved = settings;
+        },
+        desktopSettings: {
+          ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+          localEnvironmentEnabled: false,
+          mainWindowPath: "/workspace",
+          extraWindows: [
+            {
+              id: "window-1",
+              bounds: { x: 10, y: 20, width: 900, height: 700 },
+              isMaximized: false,
+              path: "/env/thread",
+            },
+          ],
+        },
+      });
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        const state = yield* DesktopState.DesktopState;
+        const isLead = (id: number) =>
+          Effect.map(desktopWindow.appWindowState(id), (own) => Option.getOrNull(own)?.isLead);
+        yield* desktopWindow.createMainIfBackendReady;
+        assert.match(main.loadURL.mock.calls[0]![0], /#\/workspace$/);
+        assert.match(extra.loadURL.mock.calls[0]![0], /#\/env\/thread$/);
+        assert.deepEqual([yield* isLead(1), yield* isLead(2)], [true, false]);
+
+        yield* desktopWindow.openAppWindow();
+        assert.equal(saved.extraWindows.length, 2);
+
+        main.windowListeners.get("closed")!();
+        assert.deepEqual([yield* isLead(1), yield* isLead(2)], [undefined, true]);
+        assert.isTrue(
+          extra.send.mock.calls.some(([channel]) => channel === "desktop:app-window-lead"),
+        );
+
+        opened.windowListeners.get("closed")!();
+        yield* Effect.yieldNow;
+        assert.deepEqual(
+          saved.extraWindows.map(({ id }) => id),
+          ["window-1"],
+        );
+
+        yield* Ref.set(state.quitting, true);
+        extra.windowListeners.get("closed")!();
+        yield* Effect.yieldNow;
+        assert.equal(saved.extraWindows.length, 1);
+      }).pipe(Effect.provide(layer));
+    }),
+  );
 
   it.effect(
     "opens and reopens the window without backend readiness when local execution is disabled",
@@ -944,7 +1061,7 @@ describe("DesktopWindow", () => {
           frameName: "t3-thread-popout:1",
         } as Electron.HandlerDetails;
         assert.deepEqual(openHandler(popout), { action: "deny" });
-        yield* desktopWindow.allowThreadPopout("t3-thread-popout:1");
+        yield* desktopWindow.allowThreadPopout("t3-thread-popout:1", 1);
         assert.deepEqual(openHandler({ ...popout, frameName: "other" }), { action: "deny" });
         const admitted = openHandler(popout);
         assert.strictEqual(admitted.action, "allow");

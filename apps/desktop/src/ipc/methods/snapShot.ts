@@ -35,15 +35,10 @@ class SnapShotIpcUnauthorizedSenderError extends Schema.TaggedError<SnapShotIpcU
 
 const ensureTrustedSnapShotSender = Effect.fn("desktop.ipc.snapShot.ensureTrustedSender")(
   function* (event: DesktopIpc.DesktopIpcInvokeEvent | undefined) {
-    const main = yield* (yield* ElectronWindow.ElectronWindow).main;
-    if (
-      event === undefined ||
-      Option.isNone(main) ||
-      main.value.webContents.id !== event.sender.id
-    ) {
-      return yield* new SnapShotIpcUnauthorizedSenderError();
-    }
-    return main.value;
+    if (event === undefined) return yield* new SnapShotIpcUnauthorizedSenderError();
+    const window = yield* (yield* ElectronWindow.ElectronWindow).appWindow(event.sender.id);
+    if (Option.isNone(window)) return yield* new SnapShotIpcUnauthorizedSenderError();
+    return window.value;
   },
 );
 

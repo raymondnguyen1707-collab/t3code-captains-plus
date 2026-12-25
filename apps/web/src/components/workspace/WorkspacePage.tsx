@@ -21,7 +21,7 @@ import { setStage, stageRect, threadDropArea, useDropPreview } from "./drag";
 import { Launcher } from "./Launcher";
 import { dividersOf, idsOf, MAX_PANELS, type Rect, rectsOf, type Template } from "./layout.logic";
 import { AppIcon } from "./ViewIcon";
-import { APP_IDS, APPS, focusedOf, startUrlOf, type View } from "./workspace.logic";
+import { APPS, focusedOf, startUrlOf, type View } from "./workspace.logic";
 import {
   add,
   arrangeAll,
@@ -36,6 +36,7 @@ import {
   toggleMaximized,
   useWorkspace,
 } from "./workspaceStore";
+import { useAppGroups } from "./appGroupsStore";
 import { focusWebPage } from "./WorkspaceWebHost";
 import { PRESENCE_TEXT, usePanelInfo, WorkspacePanel } from "./WorkspacePanel";
 
@@ -81,6 +82,9 @@ export function WorkspacePage() {
   const shown = idsOf(layout);
   const rects = rectsOf(layout);
   const focused = focusedOf(workspace);
+  const shortcuts = useAppGroups().groups.flatMap(({ apps }) =>
+    apps.flatMap((app) => (app.kind === "app" && !app.isHidden ? [app.app] : [])),
+  );
 
   const openFull = async (threadRef: ScopedThreadRef) => {
     isLeaving.current = true;
@@ -154,7 +158,7 @@ export function WorkspacePage() {
       <WorkspacePageHeader electron={isElectron} className="@container/top border-b">
         <h1 className="shrink-0 font-medium text-sm">Workspace</h1>
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {APP_IDS.map((app) => (
+          {shortcuts.map((app) => (
             <SharedTooltipTrigger
               key={app}
               side="bottom"

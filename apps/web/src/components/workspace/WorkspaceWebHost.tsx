@@ -29,6 +29,7 @@ import {
   readNotices,
 } from "./messages.logic";
 import { alertUser, markSeen, noteNotice, noteTitle } from "./messagesStore";
+import "./messagesSync";
 import { startUrlOf } from "./workspace.logic";
 import {
   focus,
@@ -74,7 +75,9 @@ export function WorkspaceWebHost(props: { readonly onShowWorkspace: () => void }
         if (panelId !== null) setTab(panelId, state);
       }),
       previewBridge.onOpenLink(({ tabId, url }) => {
-        if (panelIdOf(tabId) !== null) open({ kind: "web", url });
+        const panelId = panelIdOf(tabId);
+        if (panelId !== null && panelId in useWorkspace.getState().views)
+          open({ kind: "web", url });
       }),
     ];
     return () => {

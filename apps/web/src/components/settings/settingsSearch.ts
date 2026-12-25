@@ -23,6 +23,7 @@ export type SettingsPath =
   | "/settings/diagnostics"
   | "/settings/voice"
   | "/settings/appearance"
+  | "/settings/apps"
   | "/settings/chat"
   | "/settings/diffs"
   | "/settings/keybindings"
@@ -106,6 +107,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
   "/settings/appearance": msg("Appearance"),
+  "/settings/apps": msg("Apps"),
   "/settings/chat": msg("Chat"),
   "/settings/diffs": msg("Diffs & pull requests"),
   "/settings/keybindings": msg("Keybindings"),
@@ -149,6 +151,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/general",
       "/settings/appearance",
+      "/settings/apps",
       "/settings/chat",
       "/settings/diffs",
       "/settings/keybindings",
@@ -559,6 +562,19 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Working section"),
     to: "/settings/general",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
+  },
+  {
+    id: "app-groups",
+    title: msg("App groups"),
+    to: "/settings/apps",
+    searchTerms: [msg("sidebar apps category rename reorder hide show messaging ai tools")],
+  },
+  {
+    id: "app-windows",
+    title: msg("App windows"),
+    to: "/settings/apps",
+    searchTerms: [msg("new window multiple monitor display restore layout")],
+    desktopOnly: true,
   },
   {
     id: "boring-sidebar",
@@ -1762,6 +1778,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/general": null,
   "/settings/voice": null,
   "/settings/appearance": null,
+  "/settings/apps": null,
   "/settings/chat": null,
   "/settings/diffs": null,
   "/settings/snap-shot": null,

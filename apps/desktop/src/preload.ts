@@ -151,6 +151,20 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.TRACKPAD_SCROLL_END_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.TRACKPAD_SCROLL_END_CHANNEL, handler);
   },
+  appWindow: {
+    getState: () => ipcRenderer.sendSync(IpcChannels.GET_APP_WINDOW_STATE_CHANNEL) ?? null,
+    open: (path) => ipcRenderer.invoke(IpcChannels.OPEN_APP_WINDOW_CHANNEL, path),
+    onLead: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on(IpcChannels.APP_WINDOW_LEAD_CHANNEL, handler);
+      return () => ipcRenderer.removeListener(IpcChannels.APP_WINDOW_LEAD_CHANNEL, handler);
+    },
+    onClientSettingsChanged: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on(IpcChannels.CLIENT_SETTINGS_CHANGED_CHANNEL, handler);
+      return () => ipcRenderer.removeListener(IpcChannels.CLIENT_SETTINGS_CHANGED_CHANNEL, handler);
+    },
+  },
   revealWindow: () => ipcRenderer.invoke(IpcChannels.REVEAL_WINDOW_CHANNEL),
   allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
   revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),

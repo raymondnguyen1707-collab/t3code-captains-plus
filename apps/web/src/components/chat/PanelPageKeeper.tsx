@@ -1,3 +1,4 @@
+import { windowKey } from "~/appWindow";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useEffect } from "react";
@@ -17,7 +18,7 @@ import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { readSavedPanel, type SavedPanel, savedPanelOf } from "./panelPages.logic";
 
-const STORAGE_KEY = "t3code:panel-pages:v1";
+const STORAGE_KEY = windowKey("t3code:panel-pages:v1");
 /** A drag of a divider changes the split many times a second. */
 const SAVE_DELAY_MS = 400;
 /** Threads whose pages are opening again, whose panel is not to be saved half done. */

@@ -39,6 +39,10 @@ export interface DesktopSettings {
   readonly linuxPasswordStore: LinuxPasswordStorePreference;
   readonly mainWindowBounds: DesktopWindowBounds | null;
   readonly mainWindowMaximized: boolean;
+  /** The page the main window was on. */
+  readonly mainWindowPath: string | null;
+  /** App windows beside the main one, which open again at the next start. */
+  readonly extraWindows: readonly DesktopExtraWindow[];
   readonly serverExposureMode: DesktopServerExposureMode;
   readonly tailscaleServeEnabled: boolean;
   readonly tailscaleServePort: number;
@@ -70,6 +74,13 @@ export const DesktopWindowBoundsSchema = Schema.Struct({
   height: Schema.Int.check(Schema.isGreaterThanOrEqualTo(MIN_MAIN_WINDOW_SIZE.height)),
 });
 export type DesktopWindowBounds = typeof DesktopWindowBoundsSchema.Type;
+const DesktopExtraWindow = Schema.Struct({
+  id: Schema.NonEmptyString,
+  bounds: DesktopWindowBoundsSchema,
+  isMaximized: Schema.Boolean,
+  path: Schema.NullOr(Schema.String),
+});
+export type DesktopExtraWindow = typeof DesktopExtraWindow.Type;
 export const DEFAULT_MAIN_WINDOW_SIZE = {
   width: 1100,
   height: 780,
@@ -81,6 +92,8 @@ export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
   linuxPasswordStore: DEFAULT_LINUX_PASSWORD_STORE,
   mainWindowBounds: null,
   mainWindowMaximized: false,
+  mainWindowPath: null,
+  extraWindows: [],
   serverExposureMode: "local-only",
   tailscaleServeEnabled: false,
   tailscaleServePort: DEFAULT_TAILSCALE_SERVE_PORT,
@@ -109,6 +122,8 @@ const DesktopSettingsDocument = Schema.Struct({
   linuxPasswordStore: optionalReadableKey(Schema.Unknown),
   mainWindowBounds: optionalReadableKey(Schema.NullOr(DesktopWindowBoundsDocument)),
   mainWindowMaximized: optionalReadableKey(Schema.Boolean),
+  mainWindowPath: optionalReadableKey(Schema.String),
+  extraWindows: optionalReadableKey(Schema.Array(DesktopExtraWindow)),
   serverExposureMode: optionalReadableKey(DesktopServerExposureModeSchema),
   tailscaleServeEnabled: optionalReadableKey(Schema.Boolean),
   tailscaleServePort: optionalReadableKey(Schema.Number),
@@ -171,6 +186,15 @@ export class DesktopAppSettings extends Context.Service<
     readonly setMainWindowBounds: (
       bounds: DesktopWindowBounds,
       isMaximized: boolean,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly setMainWindowPath: (
+      path: string | null,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly saveExtraWindow: (
+      window: DesktopExtraWindow,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly removeExtraWindow: (
+      id: string,
     ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
     readonly setServerExposureMode: (
       mode: DesktopServerExposureMode,
@@ -242,6 +266,8 @@ function normalizeDesktopSettingsDocument(
     linuxPasswordStore: normalizeLinuxPasswordStorePreference(parsed.linuxPasswordStore),
     mainWindowBounds,
     mainWindowMaximized: mainWindowBounds !== null && parsed.mainWindowMaximized === true,
+    mainWindowPath: parsed.mainWindowPath ?? null,
+    extraWindows: parsed.extraWindows ?? [],
     serverExposureMode:
       parsed.serverExposureMode === "network-accessible" ? "network-accessible" : "local-only",
     tailscaleServeEnabled: parsed.tailscaleServeEnabled === true,
@@ -276,6 +302,8 @@ function toDesktopSettingsDocument(
   if (settings.mainWindowMaximized) {
     document.mainWindowMaximized = true;
   }
+  if (settings.mainWindowPath !== null) document.mainWindowPath = settings.mainWindowPath;
+  if (settings.extraWindows.length > 0) document.extraWindows = settings.extraWindows;
   if (settings.serverExposureMode !== defaults.serverExposureMode) {
     document.serverExposureMode = settings.serverExposureMode;
   }
@@ -332,6 +360,27 @@ function setMainWindowBounds(
         mainWindowBounds: bounds,
         mainWindowMaximized: isMaximized,
       };
+}
+
+function setMainWindowPath(settings: DesktopSettings, path: string | null): DesktopSettings {
+  return settings.mainWindowPath === path ? settings : { ...settings, mainWindowPath: path };
+}
+
+const desktopExtraWindowEquivalence = Schema.toEquivalence(DesktopExtraWindow);
+
+function saveExtraWindow(settings: DesktopSettings, window: DesktopExtraWindow): DesktopSettings {
+  const at = settings.extraWindows.findIndex(({ id }) => id === window.id);
+  if (at === -1) return { ...settings, extraWindows: [...settings.extraWindows, window] };
+  return desktopExtraWindowEquivalence(settings.extraWindows[at]!, window)
+    ? settings
+    : { ...settings, extraWindows: settings.extraWindows.with(at, window) };
+}
+
+function removeExtraWindow(settings: DesktopSettings, id: string): DesktopSettings {
+  const extraWindows = settings.extraWindows.filter((window) => window.id !== id);
+  return extraWindows.length === settings.extraWindows.length
+    ? settings
+    : { ...settings, extraWindows };
 }
 
 function setTailscaleServe(
@@ -578,6 +627,15 @@ export const make = Effect.gen(function* () {
         return yield* persist((settings) => setMainWindowBounds(settings, bounds, isMaximized));
       },
     ),
+    setMainWindowPath: Effect.fn("desktop.settings.setMainWindowPath")((path) =>
+      persist((settings) => setMainWindowPath(settings, path)),
+    ),
+    saveExtraWindow: Effect.fn("desktop.settings.saveExtraWindow")((window) =>
+      persist((settings) => saveExtraWindow(settings, window)),
+    ),
+    removeExtraWindow: Effect.fn("desktop.settings.removeExtraWindow")((id) =>
+      persist((settings) => removeExtraWindow(settings, id)),
+    ),
     setServerExposureMode: Effect.fn("desktop.settings.setServerExposureMode")(function* (mode) {
       yield* Effect.annotateCurrentSpan({ mode });
 
@@ -653,6 +711,15 @@ export const layerTest = (initialSettings: DesktopSettings = DEFAULT_DESKTOP_SET
           function (bounds, isMaximized) {
             return update((settings) => setMainWindowBounds(settings, bounds, isMaximized));
           },
+        ),
+        setMainWindowPath: Effect.fn("DesktopAppSettings.setMainWindowPath")((path) =>
+          update((settings) => setMainWindowPath(settings, path)),
+        ),
+        saveExtraWindow: Effect.fn("DesktopAppSettings.saveExtraWindow")((window) =>
+          update((settings) => saveExtraWindow(settings, window)),
+        ),
+        removeExtraWindow: Effect.fn("DesktopAppSettings.removeExtraWindow")((id) =>
+          update((settings) => removeExtraWindow(settings, id)),
         ),
         setServerExposureMode: Effect.fn("DesktopAppSettings.setServerExposureMode")(
           function (mode) {
