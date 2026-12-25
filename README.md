@@ -47,15 +47,7 @@ Script tải bản đã build từ [Releases](../../releases), kiểm mã SHA-25
 
 ## Phần cần app phụ (không kèm theo)
 
-Một số nút cần app phụ macOS chạy riêng trên máy tác giả. Không có nó thì:
-
-| Phần | Bạn sẽ thấy |
-|---|---|
-| Ngày của anh, Brain | Báo "T3 Companion chưa chạy" |
-| News | Tin hiện tiếng Anh, không dịch |
-| Trợ lý giọng nói, ⌥Space | Không dùng được |
-
-Các phần còn lại chạy bình thường.
+Brain, "Ngày của anh", dịch tin và trợ lý giọng nói cần một app phụ macOS chạy riêng trên máy tác giả. Máy không có app đó thì các phần này **tự ẩn**, News hiện tiếng Anh. Bạn không phải cài thêm gì.
 
 ## Phiên bản và cập nhật
 

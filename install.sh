@@ -15,7 +15,7 @@ main() {
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
 
-  echo "1/3 Tải giao diện (khoảng 120 MB)"
+  echo "1/3 Tải giao diện (khoảng 65 MB)"
   curl -fL --progress-bar -o "$work/$name" "$base/$name"
   curl -fsSL -o "$work/$name.sha256" "$base/$name.sha256"
 
