@@ -12,6 +12,7 @@ Bạn **không cần cài lại app hay fork**. T3 Code có sẵn menu **View �
 - **Observatory.** Một màn xem thread nào cần bạn, vừa xong, đang chạy. Duyệt và trả lời ngay trên dòng.
 - **Calendar.** Lịch Ngày, Tuần, Tháng cho các automation của T3.
 - **News.** Tin công nghệ và ecommerce trong T3.
+- **Workspace.** Tối đa 6 panel cạnh nhau (thread, trang web, ChatGPT, NotebookLM, X, các trang của T3): kéo đổi chỗ, chia đôi, phóng to; mở lại vẫn còn. Trang web chỉ chạy trong app desktop.
 - **Usage clock.** Thời gian dùng T3, token và chi phí ước tính trong ngày.
 
 Phần lớn chữ trong các màn mới là tiếng Việt.
