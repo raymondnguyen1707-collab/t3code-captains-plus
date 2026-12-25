@@ -14,9 +14,31 @@ enum Hands {
       .filter { $0.isLetter || $0.isNumber }
   }
 
-  /// The installed app with exactly this name, or nil. A name that is only close opens nothing.
+  /// Words that say what an app is and are not part of its name.
+  private static let kinds: Set = ["trinh", "duyet", "browser"]
+  private static func words(_ name: String) -> [String] {
+    name.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map { plain(String($0)) }
+  }
+
+  /// The installed app with this name. "Ego" and "ego browser" are ego lite when no other app he
+  /// installed starts with that word, and "trình duyệt" is the default browser. Any other name that
+  /// is only close opens nothing.
   static func app(named name: String) -> URL? {
-    let wanted = plain(name)
+    if let exact = app(exactly: plain(name)) { return exact }
+    let said = words(name).filter { !kinds.contains($0) }
+    if said.isEmpty { return words(name).isEmpty ? nil : NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://t3.codes")!) }
+    if let exact = app(exactly: said.joined()) { return exact }
+    guard said.joined().count >= 3 else { return nil }
+    let files = FileManager.default
+    let close = ["/Applications", files.homeDirectoryForCurrentUser.path + "/Applications"].flatMap { folder in
+      ((try? files.contentsOfDirectory(atPath: folder)) ?? [])
+        .filter { $0.hasSuffix(".app") && words(String($0.dropLast(4))).starts(with: said) }
+        .map { URL(fileURLWithPath: folder + "/" + $0) }
+    }
+    return close.count == 1 ? close[0] : nil
+  }
+
+  private static func app(exactly wanted: String) -> URL? {
     guard !wanted.isEmpty else { return nil }
     let files = FileManager.default
     let folders = [
@@ -40,6 +62,33 @@ enum Hands {
       (try? await NSWorkspace.shared.openApplication(at: url, configuration: .init())) != nil
     else { return ["name": NSNull()] }
     return ["name": String(url.lastPathComponent.dropLast(4))]
+  }
+
+  /// Opens a web page in the default browser.
+  static func page(_ address: String) -> Bool {
+    guard address.count <= 2_000, let url = URL(string: address), url.scheme == "https" else { return false }
+    return NSWorkspace.shared.open(url)
+  }
+
+  /// Closing these ends the conversation itself, or the desktop.
+  private static let kept: Set = ["com.t3tools.t3code", "com.apple.finder"]
+
+  /// Asks the running app with exactly this name to quit, as its own menu does. It is never forced,
+  /// so an app with unsaved work asks him first and stays open.
+  static func quit(_ name: String) async -> [String: Any] {
+    let none: [String: Any] = ["name": NSNull(), "isClosed": false]
+    let wanted = plain(name)
+    guard name.count <= 60, !wanted.isEmpty,
+      let app = NSWorkspace.shared.runningApplications.first(where: {
+        $0.activationPolicy == .regular && !kept.contains($0.bundleIdentifier ?? "")
+          && [$0.localizedName, $0.bundleURL?.deletingPathExtension().lastPathComponent]
+            .contains { $0.map(plain) == wanted }
+      })
+    else { return none }
+    let title = app.localizedName ?? name
+    guard app.terminate() else { return ["name": title, "isClosed": false] }
+    for _ in 0..<30 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(50)) }
+    return ["name": title, "isClosed": app.isTerminated]
   }
 
   /// Runs one request to its end. During a run, another request is added to it.

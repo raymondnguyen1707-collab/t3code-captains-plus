@@ -202,6 +202,15 @@ const Opened = decode(Schema.Struct({ name: NullableText }));
 export const openMacApp = async (name: string) =>
   Opened(await ask("/hands/open", 5_000, { request: name })).name;
 
+/** Opens a web page in the default browser. */
+export const openMacPage = async (url: string): Promise<void> => {
+  await ask("/hands/page", 5_000, { request: url });
+};
+const Quit = decode(Schema.Struct({ name: NullableText, isClosed: Schema.Boolean }));
+/** Asks the running app with exactly this name to quit. It may still ask him to save something. */
+export const quitMacApp = async (name: string) =>
+  Quit(await ask("/hands/quit", 5_000, { request: name }));
+
 const HandsResult = decode(Schema.Struct({ isDone: Schema.Boolean, text: Schema.String }));
 export type HandsResult = ReturnType<typeof HandsResult>;
 /** OpenDive gives up after 6 minutes. */

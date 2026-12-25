@@ -15,6 +15,7 @@ import {
   isTurnOver,
   isVoice,
   listenToRoom,
+  PAUSE_MS,
   pauseAfter,
   QUIET_ROOM,
   rmsOf,
@@ -55,6 +56,8 @@ export interface VoiceEvents {
 export interface VoiceIO {
   openMicrophone(onAudio: (pcm: Float32Array) => void): Promise<() => void>;
   transcribe(pcm: Float32Array): Promise<string>;
+  /** Whether the words are a whole command, which needs no long pause to end it. */
+  isCommand?(heard: string): boolean;
   /** Pipecat, when it runs on this Mac. */
   openEars?(onEvent: (event: EarsEvent) => void): Ears;
 }
@@ -342,7 +345,12 @@ export class VoiceEngine {
     const heard = turn.early && turn.early.frames >= turn.lastVoice ? turn.early.heard : null;
     const silence = turn.quiet * FRAME_MS;
     const isOver = hasEars
-      ? isTurnOver(silence, turn.isFinished, heard)
+      ? isTurnOver(
+          silence,
+          turn.isFinished,
+          heard,
+          heard !== null && silence >= PAUSE_MS.command && this.io.isCommand?.(heard) === true,
+        )
       : silence >= pauseAfter(heard ?? "");
     if (isOver || turn.frames.length >= LONGEST) void this.finish();
   }

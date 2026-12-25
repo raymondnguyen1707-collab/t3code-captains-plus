@@ -102,13 +102,24 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const run = (action: ScreenAction) => {
     setFailure(null);
     // A screen is for looking at: a call from another app brings T3 up only for that.
-    if ((action.do === "open" || action.do === "search") && !document.hasFocus()) void showT3Window().catch(() => {});
+    if ((action.do === "open" || action.do === "search") && !document.hasFocus())
+      void showT3Window().catch(() => {});
     void act(action).catch(() =>
       setFailure("Em chưa làm được trên màn hình. Anh thử lại giúp em ạ."),
     );
   };
   const perform = (action: ScreenAction): OwnReply => {
     setPending(null);
+    if (action.do === "page") {
+      setFailure(null);
+      return {
+        text: action.query
+          ? `Em tìm “${action.query}” trên ${action.site} rồi ạ.`
+          : `Em mở ${action.site} rồi ạ.`,
+        isAloud: true,
+        onMac: () => act(action),
+      };
+    }
     setIsLeaving(true);
     run(action);
     const text =
@@ -135,10 +146,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
       setIsLeaving(true);
       return { text: "Dạ vâng ạ.", isAloud: false };
     }
-    const verdict = pending && verdictOf(words);
+    const action = commandOf(words);
+    // Asking for the same thing again is an answer too.
+    const isAgain = JSON.stringify(action) === JSON.stringify(pending);
+    const verdict = pending && (isAgain ? "go" : verdictOf(words));
     if (pending && verdict) return verdict === "go" ? goOn(pending) : stay();
     setPending(null);
-    const action = commandOf(words);
     if (!action) return null;
     const objection = overruled.has(blockKey()) ? null : objectionTo(action, momentNow());
     if (!objection) return perform(action);
@@ -377,7 +390,11 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
           </div>
         ) : null}
         {isChoosing ? (
-          <div role="radiogroup" aria-label="Giọng đọc" className="flex flex-wrap justify-center gap-1">
+          <div
+            role="radiogroup"
+            aria-label="Giọng đọc"
+            className="flex flex-wrap justify-center gap-1"
+          >
             {VOICES.map((voice) => (
               <button
                 key={voice.id}
@@ -385,7 +402,10 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
                 role="radio"
                 aria-checked={talk.voiceId === voice.id}
                 onClick={() => talk.setVoice(voice.id)}
-                className={cn(CHIP_CLASS, talk.voiceId === voice.id && "border-white/60 bg-white/15")}
+                className={cn(
+                  CHIP_CLASS,
+                  talk.voiceId === voice.id && "border-white/60 bg-white/15",
+                )}
               >
                 {voice.label}
               </button>
@@ -397,7 +417,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
             {draft === "" && !question ? (
               <div className="flex flex-wrap justify-center gap-1.5">
                 {IDEAS.map((idea) => (
-                  <button key={idea} type="button" onClick={() => send(idea)} className={CHIP_CLASS}>
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => send(idea)}
+                    className={CHIP_CLASS}
+                  >
                     {idea}
                   </button>
                 ))}
@@ -470,7 +495,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
           </button>
           <span className="ms-auto flex items-center gap-1.5 text-white/40 text-xs">
             <Kbd>⌃ D</Kbd>
-            <button type="button" onClick={closeAssistant} aria-label="Đóng trợ lý" className={TOOL_CLASS}>
+            <button
+              type="button"
+              onClick={closeAssistant}
+              aria-label="Đóng trợ lý"
+              className={TOOL_CLASS}
+            >
               <XIcon className="size-4" />
             </button>
           </span>

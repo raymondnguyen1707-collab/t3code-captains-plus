@@ -4,11 +4,13 @@ import type { Block, Plan } from "../companion/companion";
 import {
   actionsIn,
   appNamed,
+  appToQuit,
   commandOf,
   contextOf,
   handsNote,
   isForHands,
   isGoodbye,
+  isWholeCommand,
   momentOf,
   objectionTo,
   verdictOf,
@@ -55,6 +57,46 @@ describe("a request to open something", () => {
   });
 });
 
+const goesTo = (words: string) => {
+  const action = commandOf(words);
+  return action?.do === "page" ? action.url : null;
+};
+
+describe("a web page", () => {
+  it("opens by the name he says", () => {
+    for (const words of ["mở youtube đi", "Mở YouTube.", "ok mở you tube đi em", "ờ mở youtube"])
+      expect(goesTo(words), words).toBe("https://www.youtube.com/");
+    expect(goesTo("mở google")).toBe("https://www.google.com/");
+    expect(goesTo("Mở Gmail cho anh")).toBe("https://mail.google.com/");
+    expect(goesTo("vào google docs")).toBe("https://docs.google.com/document/");
+  });
+
+  it("searches when that is all he wants", () => {
+    const query = encodeURIComponent("nhạc trẻ 2030");
+    for (const words of [
+      "Tìm nhạc trẻ 2030 trên YouTube",
+      "mở youtube tìm nhạc trẻ 2030 đi em",
+      "Mở YouTube rồi tìm nhạc trẻ 2030",
+    ])
+      expect(goesTo(words), words).toBe(`https://www.youtube.com/results?search_query=${query}`);
+    expect(goesTo("tìm quán cà phê gần đây trên Google")).toContain(
+      "google.com/search?q=qu%C3%A1n",
+    );
+  });
+
+  it("leaves longer work, and a site only named, to the assistant", () => {
+    for (const words of [
+      "Google",
+      "youtube",
+      "tìm giá vàng trên google rồi tóm tắt cho anh",
+      "mở youtube tìm nhạc rồi mở bài đầu tiên",
+      "youtube là gì",
+      "mở Safari vào YouTube",
+    ])
+      expect(commandOf(words), words).toBeNull();
+  });
+});
+
 describe("a job for the mouse and keyboard", () => {
   it("starts at once when it is plain", () => {
     for (const words of [
@@ -66,6 +108,8 @@ describe("a job for the mouse and keyboard", () => {
       "vào trang web của Apple",
       "Tìm quán cà phê gần đây trên Google",
       "mở máy tính".normalize("NFD"),
+      "mở clip đầu tiên",
+      "Ok chọn kết quả thứ hai đi em",
     ])
       expect(isForHands(words), words).toBe(true);
   });
@@ -100,6 +144,21 @@ describe("a job for the mouse and keyboard", () => {
     expect(appNamed("Em ơi mở app Text Edit lên")).toBe("text edit");
     expect(appNamed("Mở Safari rồi tìm thời tiết Hà Nội")).toBeNull();
     expect(appNamed("Safari là gì")).toBeNull();
+  });
+
+  it("finds the app to close", () => {
+    expect(appToQuit("ok đóng safari đi")).toBe("safari");
+    expect(appToQuit("Tắt ứng dụng Linear giúp anh")).toBe("linear");
+    expect(appToQuit("đóng terminal")).toBeNull();
+    expect(appToQuit("đóng Safari rồi mở Linear cho anh xem")).toBeNull();
+    expect(appNamed("ờ mở ego browser")).toBe("ego browser");
+  });
+
+  it("knows a whole command from half of one", () => {
+    for (const words of ["mở youtube", "Mở google.", "mở clip đầu tiên", "đóng safari", "mở news"])
+      expect(isWholeCommand(words), words).toBe(true);
+    for (const words of ["đóng", "mở", "tắt", "mở cái", "mở thread", "lịch", "hôm nay", ""])
+      expect(isWholeCommand(words), words).toBe(false);
   });
 
   it("can be asked for by the assistant, and is told to it in one line", () => {
@@ -183,7 +242,19 @@ describe("arguing back", () => {
     ).toBeNull();
   });
 
+  it("objects to sites that distract, and to no other", () => {
+    const at1030 = momentOf(at(10, 30), day);
+    expect(objectionTo(commandOf("mở youtube")!, at1030)).toContain("vẫn muốn mở YouTube");
+    expect(objectionTo(commandOf("mở google")!, at1030)).toBeNull();
+    expect(objectionTo(commandOf("mở youtube")!, momentOf(at(12, 30), day))).toBeNull();
+  });
+
   it("takes his answer, whichever way", () => {
+    for (const words of ["à đúng rồi mở luôn", "ạ ok", "Ok em", "thôi mở đi"])
+      expect(verdictOf(words), words).toBe("go");
+    for (const words of ["à thôi", "dạ không"]) expect(verdictOf(words), words).toBe("stay");
+    for (const words of ["đúng rồi thôi", "thôi được rồi", "mở gì"])
+      expect(verdictOf(words), words).toBeNull();
     expect(["Vẫn mở", "mở đi em", "Ừ", "cứ mở đi"].map(verdictOf)).toEqual(Array(4).fill("go"));
     expect(
       ["Thôi", "không", "quay lại làm việc", "để sau nhé", "Làm việc trước"].map(verdictOf),

@@ -5,6 +5,7 @@ import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { openNote, refreshBrain, search } from "../brain/brainStore";
 import { showSidebarView } from "../captains/sidebarView";
+import { openMacPage } from "../companion/companion";
 import { markDone, openDay, useMyDay } from "../myday/mydayStore";
 import { NEWS_TOPIC_KEY, Topic } from "../news/news.logic";
 import { APP_IDS, PAGE_IDS } from "../workspace/workspace.logic";
@@ -80,6 +81,8 @@ export function useActions() {
         return search(action.query);
       case "done":
         return markDone(action.id, action.isDone);
+      case "page":
+        return openMacPage(action.url);
       case "close":
         return closeAssistant();
     }

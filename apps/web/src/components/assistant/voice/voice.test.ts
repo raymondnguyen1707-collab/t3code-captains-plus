@@ -32,6 +32,9 @@ describe("when a turn ends", () => {
     expect(isTurnOver(800, false, "được rồi nhé")).toBe(true);
     expect(isTurnOver(1_200, false, "mở lịch hôm nay")).toBe(false);
     expect(isTurnOver(2_000, false, null)).toBe(true);
+    // A whole command waits for nobody.
+    expect(isTurnOver(380, false, "mở youtube", true)).toBe(false);
+    expect(isTurnOver(400, false, "mở youtube", true)).toBe(true);
   });
 
   it("knows noise, a command to be quiet and its own voice", () => {
@@ -100,6 +103,7 @@ function room(options: { readonly withEars?: boolean; readonly words?: () => str
         written.push(pcm.length / FRAME_SAMPLES);
         return Promise.resolve(options.words?.() ?? "mở lịch hôm nay");
       },
+      isCommand: (words) => words === "mở youtube",
       ...(options.withEars
         ? {
             openEars: (onEvent: (event: EarsEvent) => void) => {
@@ -153,6 +157,16 @@ describe("a conversation by voice", () => {
     heed("end");
     await feed(still, 40);
     expect(heard).toEqual(["mở lịch hôm nay"]);
+  });
+
+  it("does not wait for Pipecat after a whole command", async () => {
+    const { engine, heard, feed, heed } = room({ withEars: true, words: () => "mở youtube" });
+    await engine.open();
+    heed("voice");
+    await feed(loud, 600);
+    heed("quiet");
+    await feed(still, 400);
+    expect(heard).toEqual(["mở youtube"]);
   });
 
   it("keeps the first half when he goes on while it is being written down", async () => {

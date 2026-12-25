@@ -54,7 +54,7 @@ const CLOSED =
 const OPEN =
   /(,\s*$)|(^|\s)(ờ|ừm|ừ thì|à|thì|là|và|với|nhưng|mà|hay|hoặc|của|cho|về|để|vì|nếu|khi|rằng|cái|những|các)[.…]?\s*$/u;
 
-export const PAUSE_MS = { closed: 550, usual: 800, open: 1_400 } as const;
+export const PAUSE_MS = { command: 400, closed: 550, usual: 800, open: 1_400 } as const;
 /** The longest wait while Pipecat listens but has not called the sentence finished. */
 export const LONGEST_PAUSE_MS = 2_000;
 
@@ -70,16 +70,25 @@ export function pauseAfter(heard: string): number {
 /**
  * Whether a pause ends his turn while Pipecat listens. `isFinished` is what Smart Turn heard in his
  * voice, `heard` the words so far, or null while they are still being written down. Either one may
- * end the turn; words that plainly go on hold it open.
+ * end the turn; words that plainly go on hold it open. `isCommand`: they are a whole command.
  */
-export function isTurnOver(silence: number, isFinished: boolean, heard: string | null): boolean {
+export function isTurnOver(
+  silence: number,
+  isFinished: boolean,
+  heard: string | null,
+  isCommand = false,
+): boolean {
   if (silence <= 0) return false;
   if (silence >= LONGEST_PAUSE_MS) return true;
   if (heard === null) return isFinished && silence >= PAUSE_MS.open;
   const text = lowered(heard);
   // He is looking for the next word: only the longest wait ends a sentence that plainly goes on.
   if (OPEN.test(text)) return false;
-  return isFinished || (CLOSED.test(text) && silence >= PAUSE_MS.usual);
+  return (
+    isFinished ||
+    (isCommand && silence >= PAUSE_MS.command) ||
+    (CLOSED.test(text) && silence >= PAUSE_MS.usual)
+  );
 }
 
 /** What speech models write when they hear a noise and no words. */

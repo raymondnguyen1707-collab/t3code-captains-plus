@@ -1,7 +1,10 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This belongs to a personal fork and is Vietnamese by design. */
 /** Ties the voice to the assistant's thread: what he says goes there, what it writes is read. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { prepareSpeechSynthesis, prewarmEnvironmentSpeech } from "@t3tools/client-runtime/voice-input";
+import {
+  prepareSpeechSynthesis,
+  prewarmEnvironmentSpeech,
+} from "@t3tools/client-runtime/voice-input";
 import {
   downloadSpeechSynthesisModel,
   getSpeechSynthesisModels,
@@ -19,7 +22,13 @@ import { useThreadShell, useTimelineVisibleTurnItems } from "../../../state/enti
 import { readPreparedConnection } from "../../../state/session";
 import { threadEnvironment } from "../../../state/threads";
 import { useOrchestrationCommand } from "../../../state/use-orchestration-command";
-import { type Assistant, openMacApp, stopMac, workOnMac } from "../../companion/companion";
+import {
+  type Assistant,
+  openMacApp,
+  quitMacApp,
+  stopMac,
+  workOnMac,
+} from "../../companion/companion";
 import {
   answerTo,
   askMessage,
@@ -27,7 +36,14 @@ import {
   workAfter,
   writtenAfter,
 } from "../../myday/voiceTurn.logic";
-import { appNamed, handsNote, isForHands, withoutCommands } from "../assistant.logic";
+import {
+  appNamed,
+  appToQuit,
+  handsNote,
+  isForHands,
+  isWholeCommand,
+  withoutCommands,
+} from "../assistant.logic";
 import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MODEL } from "./audio";
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
@@ -39,6 +55,8 @@ export interface OwnReply {
   readonly text: string;
   /** Read aloud when the question was spoken. */
   readonly isAloud: boolean;
+  /** What to do on the Mac first. The answer is only true when it succeeds. */
+  readonly onMac?: () => Promise<void>;
 }
 interface Asked {
   readonly id: string;
@@ -80,6 +98,7 @@ export function voiceEngine(): VoiceEngine {
           speechSilenceFiltering: true,
         });
       },
+      isCommand: isWholeCommand,
     },
     new Speaker(
       localVoice(
@@ -177,7 +196,9 @@ export function useVoiceSession(
   const workByHand = async (words: string, isSpoken: boolean, isFromAssistant = false) => {
     if (hands.workingOn !== null) {
       // A run is on: the words go into it, and its own answer still comes.
-      await workOnMac(words).catch(() => setNote("Em chưa thêm được câu đó. Anh nói lại giúp em ạ."));
+      await workOnMac(words).catch(() =>
+        setNote("Em chưa thêm được câu đó. Anh nói lại giúp em ạ."),
+      );
       return;
     }
     const id = newMessageId();
@@ -209,7 +230,23 @@ export function useVoiceSession(
     const id = newMessageId();
     const runBefore = thread?.latestRun?.runId ?? null;
     const own = replyHere(text, answer);
-    setAsked({ id, text, reply: own?.text ?? null, isSpoken, runBefore });
+    setAsked({ id, text, reply: own && !own.onMac ? own.text : null, isSpoken, runBefore });
+    /** Tells what was just done on the Mac, and the assistant with its next question. */
+    const tellDone = async (reply: string) => {
+      hands.untold = handsNote(text, reply);
+      setAsked({ id, text, reply, isSpoken, runBefore });
+      if (isSpoken) voice.answer(id, [reply], true);
+      else voice.settle();
+      await interrupt();
+    };
+    if (own?.onMac) {
+      const isDone = await own.onMac().then(
+        () => true,
+        () => false,
+      );
+      await tellDone(isDone ? own.text : "Em chưa mở được trang đó ạ.");
+      return;
+    }
     if (own) {
       await interrupt();
       if (isSpoken && own.isAloud) voice.answer(id, sentencesOf(own.text, true), true);
@@ -223,12 +260,17 @@ export function useVoiceSession(
     const app = appNamed(text);
     const opened = app === null ? null : await openMacApp(app).catch(() => null);
     if (opened !== null) {
-      await interrupt();
-      const reply = `Em mở ${opened} rồi ạ.`;
-      hands.untold = handsNote(text, reply);
-      setAsked({ id, text, reply, isSpoken, runBefore });
-      if (isSpoken) voice.answer(id, [reply], true);
-      else voice.settle();
+      await tellDone(`Em mở ${opened} rồi ạ.`);
+      return;
+    }
+    const leaving = appToQuit(text);
+    const quit = leaving === null ? null : await quitMacApp(leaving).catch(() => null);
+    if (quit?.name) {
+      await tellDone(
+        quit.isClosed
+          ? `Em đóng ${quit.name} rồi ạ.`
+          : `Em đã bảo ${quit.name} đóng, nhưng nó chưa đóng hẳn. Anh xem nó có hỏi gì không ạ.`,
+      );
       return;
     }
     if (isForHands(text)) {
