@@ -8,7 +8,9 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { FocusTab } from "./FocusTab";
+import { MemoryTab } from "./MemoryTab";
 import { clockText, entriesOf, lengthText, nowAndNext } from "./myday.logic";
+import { refreshMemory } from "./memoryStore";
 import { type DayTab, openDay, refreshMyDay, useDayPopup, useMyDay } from "./mydayStore";
 import { RoutineTab } from "./RoutineTab";
 import { TodayTab } from "./TodayTab";
@@ -17,6 +19,7 @@ const TABS = [
   { value: "today", label: "Hôm nay" },
   { value: "focus", label: "Tập trung" },
   { value: "routine", label: "Lịch tuần" },
+  { value: "memory", label: "Trí nhớ" },
 ] as const satisfies ReadonlyArray<{ readonly value: DayTab; readonly label: string }>;
 const REFRESH_MS = 60_000;
 const longDate = new Intl.DateTimeFormat("vi-VN", {
@@ -92,8 +95,11 @@ export function MyDay() {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="Đọc lại lịch"
-                onClick={() => void refreshMyDay(true)}
+                aria-label="Đọc lại"
+                onClick={() => {
+                  void refreshMyDay(true);
+                  if (tab === "memory") void refreshMemory();
+                }}
               >
                 <RefreshCwIcon />
               </Button>
@@ -110,8 +116,10 @@ export function MyDay() {
               <TodayTab entries={entries} minute={minute} />
             ) : tab === "focus" ? (
               <FocusTab />
-            ) : (
+            ) : tab === "routine" ? (
               <RoutineTab />
+            ) : (
+              <MemoryTab />
             )}
           </DialogPanel>
         </DialogPopup>

@@ -47,7 +47,7 @@ export const useMyDay = create<MyDay>(() => ({
   ...EMPTY_DAY,
 }));
 
-export type DayTab = "today" | "focus" | "routine";
+export type DayTab = "today" | "focus" | "routine" | "memory";
 /** The popup of the day. It is opened from its row, and by the assistant. */
 export const useDayPopup = create<{ readonly isOpen: boolean; readonly tab: DayTab }>(() => ({
   isOpen: false,

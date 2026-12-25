@@ -55,7 +55,7 @@ export function useActions() {
         return;
       }
       case "day":
-        return openDay(one(["today", "focus", "routine"], detail) ?? "today");
+        return openDay(one(["today", "focus", "routine", "memory"], detail) ?? "today");
       case "settings":
         return navigate({ to: `/settings/${one(SETTINGS_PAGES, detail) ?? "general"}` });
       case "thread": {

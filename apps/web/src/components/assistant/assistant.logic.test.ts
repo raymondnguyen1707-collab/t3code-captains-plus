@@ -32,6 +32,8 @@ describe("a request to open something", () => {
     expect(opens("Mở lịch hôm nay")).toBe("day today");
     expect(opens("mở ngày của anh")).toBe("day today");
     expect(opens("mở lịch")).toBe("calendar");
+    expect(opens("mở trang trí nhớ đi em")).toBe("day memory");
+    expect(opens("Em nhớ gì về anh")).toBe("day memory");
     expect(opens("mở cài đặt giọng nói")).toBe("settings voice");
     expect(opens("mở giao diện Brain lên")).toBe("brain");
     expect(opens("mở ChatGPT đi em")).toBe("workspace chatgpt");

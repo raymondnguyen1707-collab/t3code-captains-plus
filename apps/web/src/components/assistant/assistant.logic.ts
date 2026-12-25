@@ -112,6 +112,7 @@ const NAMES: ReadonlyArray<readonly [RegExp, ScreenAction]> = [
   [/^(ngay cua anh|hom nay|(lich|viec|ke hoach) (cua anh )?hom nay)$/, open("day", "today")],
   [/^(tap trung|sao nhang)$/, open("day", "focus")],
   [/^lich tuan$/, open("day", "routine")],
+  [/^(tri nho|(tro ly )?(dang )?nho (nhung )?gi( ve anh)?)$/, open("day", "memory")],
   [/^(workspace|khong gian lam viec|nhieu panel)$/, open("workspace")],
   [/^(chat ?(gpt|g p t))$/, open("workspace", "chatgpt")],
   [/^(google )?notebook ?(lm|llm|l m|l l m)$/, open("workspace", "notebooklm")],

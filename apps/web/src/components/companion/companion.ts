@@ -8,7 +8,8 @@ const COMPANION_URL = "http://127.0.0.1:18990";
 
 const decode = <T, E>(schema: Schema.Codec<T, E>) => Schema.decodeUnknownSync(schema);
 
-async function ask(path: string, timeoutMs: number, body?: unknown): Promise<unknown> {
+/** An error carries the reason the helper gave as its cause. */
+export async function ask(path: string, timeoutMs: number, body?: unknown): Promise<unknown> {
   const response = await fetch(`${COMPANION_URL}${path}`, {
     method: body === undefined ? "GET" : "POST",
     credentials: "omit",
@@ -16,7 +17,10 @@ async function ask(path: string, timeoutMs: number, body?: unknown): Promise<unk
     signal: AbortSignal.timeout(timeoutMs),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (!response.ok) throw new Error(`Companion answered ${response.status}`);
+  if (!response.ok) {
+    const answer: unknown = await response.json().catch(() => null);
+    throw new Error(`Companion answered ${response.status}`, { cause: answer });
+  }
   return response.json();
 }
 
