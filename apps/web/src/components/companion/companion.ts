@@ -47,19 +47,16 @@ const Day = decode(
     done: Schema.Array(Schema.String),
     plan: Schema.Unknown,
     assistant: Schema.Unknown,
-    /** Sent by the light helper, which has Lark and the vault but no assistant or activity watch. */
-    isLite: Schema.optional(Schema.Boolean),
   }),
 );
 export async function readDay(day: string) {
-  const { routine, done, plan, assistant, isLite } = Day(await ask(`/day?day=${day}`, 5_000));
+  const { routine, done, plan, assistant } = Day(await ask(`/day?day=${day}`, 5_000));
   return {
     routine,
     done,
     plan: isPlan(plan) ? plan : null,
     isPlanBroken: plan !== null && !isPlan(plan),
     assistant: isAssistant(assistant) ? assistant : null,
-    isLite: isLite === true,
   };
 }
 

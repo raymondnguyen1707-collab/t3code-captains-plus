@@ -34,20 +34,3 @@ it("shows nothing that needs the helper until it has answered, then keeps it", a
   await refreshMyDay();
   expect(useMyDay.getState()).toMatchObject({ hasCompanion: true, isOffline: true });
 });
-
-it("asks the light helper for no activity", async () => {
-  const asked: string[] = [];
-  vi.stubGlobal("fetch", (url: string) => {
-    asked.push(new URL(url).pathname);
-    return Promise.resolve(
-      Response.json(
-        url.includes("/day?")
-          ? { routine: [], done: [], plan: null, assistant: null, isLite: true }
-          : { events: [], tasks: [], calendarOk: true, tasksOk: true },
-      ),
-    );
-  });
-  await refreshMyDay();
-  expect(asked).toEqual(["/day", "/lark"]);
-  expect(useMyDay.getState()).toMatchObject({ isLite: true, hasCompanion: true, activity: null });
-});

@@ -30,7 +30,6 @@ export function MyDay() {
   const { isOpen, tab } = useDayPopup();
   const isOffline = useMyDay((state) => state.isOffline);
   const hasCompanion = useMyDay((state) => state.hasCompanion);
-  const isLite = useMyDay((state) => state.isLite);
   const routine = useMyDay((state) => state.routine);
   const lark = useMyDay((state) => state.lark);
   const now = new Date(`${useNowMinute()}:00.000Z`);
@@ -84,7 +83,7 @@ export function MyDay() {
                 value={[tab]}
                 onValueChange={([value]) => value && useDayPopup.setState({ tab: value as DayTab })}
               >
-                {TABS.filter(({ value }) => !isLite || value !== "focus").map(({ value, label }) => (
+                {TABS.map(({ value, label }) => (
                   <ToggleGroupItem key={value} value={value}>
                     {label}
                   </ToggleGroupItem>
@@ -105,11 +104,7 @@ export function MyDay() {
               <PageEmptyState
                 icon={<CalendarClockIcon />}
                 title="T3 Companion chưa chạy"
-                description={
-                  isLite
-                    ? "Lịch nằm trong chương trình này trên máy Mac của anh."
-                    : "Lịch và phần nhắc sao nhãng nằm trong chương trình này trên máy Mac của anh."
-                }
+                description="Lịch và phần nhắc sao nhãng nằm trong chương trình này trên máy Mac của anh."
               />
             ) : tab === "today" ? (
               <TodayTab entries={entries} minute={minute} />

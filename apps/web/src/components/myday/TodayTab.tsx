@@ -223,25 +223,18 @@ export function TodayTab(props: {
   readonly entries: ReadonlyArray<Entry>;
   readonly minute: number;
 }) {
-  // The light helper has no assistant to make suggestions.
-  const isLite = useMyDay((state) => state.isLite);
   return (
-    <div className={cn("grid gap-8", !isLite && "md:grid-cols-2")}>
+    <div className="grid gap-8 md:grid-cols-2">
       <section className="grid min-w-0 grid-cols-1 content-start gap-3" aria-label="Lịch hôm nay">
         <h2 className="font-semibold text-sm">Lịch hôm nay</h2>
         <Timeline entries={props.entries} minute={props.minute} />
         <h3 className="mt-2 font-semibold text-sm">Việc trên Lark</h3>
         <LarkTasks />
       </section>
-      {isLite ? null : (
-        <section
-          className="grid min-w-0 grid-cols-1 content-start gap-3"
-          aria-label="Trợ lý đề xuất"
-        >
-          <h2 className="font-semibold text-sm">Trợ lý đề xuất</h2>
-          <Suggestions />
-        </section>
-      )}
+      <section className="grid min-w-0 grid-cols-1 content-start gap-3" aria-label="Trợ lý đề xuất">
+        <h2 className="font-semibold text-sm">Trợ lý đề xuất</h2>
+        <Suggestions />
+      </section>
     </div>
   );
 }

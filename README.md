@@ -89,7 +89,7 @@ Chọn **View → Restore Bundled Frontend**. Đã cài app phụ thì gỡ nó 
 - `apps/web`: mã giao diện Captains Plus. `apps/mobile`: app iPhone đi kèm (đang thử, chưa phát hành).
 - Phần còn lại là mã T3 Code tại commit [`e6cb4d2b`](https://github.com/pingdotgg/t3code/commit/e6cb4d2b), chụp thành một lần, không kèm lịch sử. README gốc: [docs/T3CODE-README.md](docs/T3CODE-README.md). Các GitHub Actions của T3 Code đã được bỏ ra.
 
-Mã của app phụ macOS không nằm trong repo.
+Mã app phụ macOS ở [companion/](companion/).
 
 ### Build từ mã nguồn
 

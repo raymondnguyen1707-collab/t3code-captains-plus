@@ -127,9 +127,6 @@ function NewsCard(props: {
 function TranslationNotice() {
   const translation = useNewsStatus((state) => state.translation);
   const hasCompanion = useMyDay((state) => state.hasCompanion);
-  // The light helper does not translate.
-  const isLite = useMyDay((state) => state.isLite);
-  if (isLite) return null;
   if (translation === "ready" || translation === "unknown") return null;
   // Without the helper app there is no translation to fix, so English is simply the news.
   if (translation === "offline" && !hasCompanion) return null;

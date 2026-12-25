@@ -1,0 +1,2 @@
+# The voice assistant's ears: Pipecat's Silero VAD and Smart Turn v3, run on this Mac.
+pipecat-ai==1.19.0

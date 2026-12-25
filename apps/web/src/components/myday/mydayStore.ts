@@ -19,8 +19,6 @@ interface MyDay {
   readonly isOffline: boolean | null;
   /** True once the helper app has answered on this machine. What needs it stays hidden until then. */
   readonly hasCompanion: boolean;
-  /** The helper here is the light one. */
-  readonly isLite: boolean;
   readonly day: string;
   readonly routine: ReadonlyArray<Block>;
   readonly done: ReadonlyArray<string>;
@@ -44,8 +42,7 @@ const EMPTY_DAY = {
 const COMPANION_SEEN_KEY = "t3code:captains:companion:v1";
 export const useMyDay = create<MyDay>(() => ({
   isOffline: null,
-  hasCompanion: Boolean(globalThis.localStorage?.getItem(COMPANION_SEEN_KEY)),
-  isLite: globalThis.localStorage?.getItem(COMPANION_SEEN_KEY) === "lite",
+  hasCompanion: globalThis.localStorage?.getItem(COMPANION_SEEN_KEY) === "1",
   day: "",
   ...EMPTY_DAY,
 }));
@@ -62,9 +59,8 @@ export async function refreshMyDay(freshLark = false): Promise<void> {
   const day = dayKey(new Date());
   if (useMyDay.getState().day !== day) useMyDay.setState({ day, ...EMPTY_DAY });
   try {
-    const today = await readDay(day);
-    const activity = today.isLite ? null : await readActivity(day);
-    globalThis.localStorage?.setItem(COMPANION_SEEN_KEY, today.isLite ? "lite" : "1");
+    const [today, activity] = await Promise.all([readDay(day), readActivity(day)]);
+    globalThis.localStorage?.setItem(COMPANION_SEEN_KEY, "1");
     useMyDay.setState({ isOffline: false, hasCompanion: true, ...today, activity });
   } catch {
     useMyDay.setState({ isOffline: true });
