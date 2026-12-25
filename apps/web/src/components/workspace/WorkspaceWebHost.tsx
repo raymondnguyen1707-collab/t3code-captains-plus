@@ -19,6 +19,7 @@ import { isElectron } from "~/env";
 import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useThreadContextDragGhost } from "../chat/threadContextDrag";
+import { useMacWork } from "../companion/companion";
 import {
   INSTALL_HOOK,
   MESSAGES_PROFILE,
@@ -121,6 +122,7 @@ function WebPage(props: {
   const crashes = useRef(INITIAL_WEBVIEW_CRASH_RECOVERY_STATE);
   const isBusy = usePointerBusy((state) => state.isBusy);
   const isDragging = useThreadContextDragGhost() !== null;
+  const isMacWorking = useMacWork((state) => state.running > 0);
   const { rect, isVisible, radius } = useBrowserSurfaceStore(
     useShallow((state) => ({
       rect: resolveBrowserSurfacePanelRect(state.byTabId, tabId),
@@ -276,7 +278,8 @@ function WebPage(props: {
   ]);
 
   if (config === null) return null;
-  const isShown = isVisible && rect !== null;
+  // OpenDive looks at the screen, and conversations are not for it.
+  const isShown = isVisible && rect !== null && !(app !== null && isMacWorking);
   return (
     <div
       className="fixed overflow-hidden bg-background"

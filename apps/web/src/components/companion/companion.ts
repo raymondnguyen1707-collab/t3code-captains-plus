@@ -1,5 +1,6 @@
 import { Block, Meeting, Plan } from "@t3tools/shared/dayPlan";
 import * as Schema from "effect/Schema";
+import { create } from "zustand";
 
 export { type Block, BlockKind, type Plan } from "@t3tools/shared/dayPlan";
 
@@ -226,9 +227,19 @@ const HandsResult = decode(Schema.Struct({ isDone: Schema.Boolean, text: Schema.
 export type HandsResult = ReturnType<typeof HandsResult>;
 /** OpenDive gives up after 6 minutes. */
 const HANDS_TIMEOUT_MS = 380_000;
+/** Requests that OpenDive works on. It sees this window meanwhile, so message apps are not shown. */
+export const useMacWork = create<{ readonly running: number }>(() => ({ running: 0 }));
+const countMacWork = (change: number) =>
+  useMacWork.setState(({ running }) => ({ running: running + change }));
 /** Does a request with the mouse and keyboard of this Mac. During a run it is added to that run. */
-export const workOnMac = async (request: string) =>
-  HandsResult(await ask("/hands/do", HANDS_TIMEOUT_MS, { request }));
+export async function workOnMac(request: string) {
+  countMacWork(1);
+  try {
+    return HandsResult(await ask("/hands/do", HANDS_TIMEOUT_MS, { request }));
+  } finally {
+    countMacWork(-1);
+  }
+}
 export const stopMac = () => ask("/hands/stop", 5_000, {});
 
 /** What voice mode is doing, for the orb the helper floats over other apps. */
