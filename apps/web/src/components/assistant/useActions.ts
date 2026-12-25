@@ -8,8 +8,9 @@ import { showSidebarView } from "../captains/sidebarView";
 import { openMacPage } from "../companion/companion";
 import { markDone, openDay, useMyDay } from "../myday/mydayStore";
 import { NEWS_TOPIC_KEY, Topic } from "../news/news.logic";
+import { MESSAGE_APP_IDS } from "../workspace/messages.logic";
 import { APP_IDS, PAGE_IDS } from "../workspace/workspace.logic";
-import { open as openPanel, openApp } from "../workspace/workspaceStore";
+import { open as openPanel, openApp, openMessages } from "../workspace/workspaceStore";
 import { type ScreenAction, SETTINGS_PAGES } from "./assistant.logic";
 import { closeAssistant } from "./assistantStore";
 
@@ -32,9 +33,11 @@ export function useActions() {
         // "studio" or "calendar" is something to show there, and "thread <id>" an agent.
         const [name = null, threadId] = detail?.split(" ") ?? [];
         const app = one(APP_IDS, name);
+        const messages = one(MESSAGE_APP_IDS, name);
         const page = one(PAGE_IDS, name);
         const { assistant } = useMyDay.getState();
         if (app) openApp(app);
+        else if (messages) openMessages(messages);
         else if (page) openPanel({ kind: "page", page });
         else if (name === "thread" && threadId && assistant)
           openPanel({
