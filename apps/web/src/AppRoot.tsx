@@ -50,7 +50,7 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
         <AppNotifications router={router} />
         <RouterProvider router={router} />
         <ElectronBrowserHost />
-        <WorkspaceWebHost />
+        <WorkspaceWebHost onShowWorkspace={() => void router.navigate({ to: "/workspace" })} />
         <QuitHoldOverlay />
       </AppAtomRegistryProvider>
     </I18nProvider>

@@ -93,7 +93,7 @@ import {
 import { type ArrangedSidebar, type RowStyle, useSidebarOptions } from "./sidebarOptions";
 import { type SidebarView, useSidebarView } from "./sidebarView";
 import { LOOK_COLORS } from "./sprites";
-import { AppShortcuts } from "../workspace/AppShortcuts";
+import { AppShortcuts, MessageShortcuts } from "../workspace/AppShortcuts";
 import { useCaptainActions } from "./useCaptainActions";
 
 type Thread = EnvironmentThreadShell;
@@ -307,6 +307,7 @@ export function SidebarNav(props: {
         ) : null}
       </nav>
       <AppShortcuts />
+      <MessageShortcuts />
     </div>
   );
 }

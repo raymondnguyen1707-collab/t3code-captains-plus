@@ -3,6 +3,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import {
   ArrowLeftIcon,
+  BellIcon,
+  BellOffIcon,
   EllipsisIcon,
   ExternalLinkIcon,
   Maximize2Icon,
@@ -10,6 +12,7 @@ import {
   MinusIcon,
   RotateCwIcon,
   SquareArrowOutUpRightIcon,
+  UnplugIcon,
   XIcon,
 } from "lucide-react";
 import { type CSSProperties, lazy, type ReactNode, Suspense, useEffect } from "react";
@@ -42,12 +45,15 @@ import { Launcher } from "./Launcher";
 import { useAgentHandOver } from "./useAgentHandOver";
 import { ViewIcon } from "./ViewIcon";
 import { WorkspaceChat } from "./WorkspaceChat";
-import { APPS, PAGES, type View } from "./workspace.logic";
+import { MESSAGE_APPS, type MessageAppId } from "./messages.logic";
+import { toggleMuted, useMuted } from "./messagesStore";
+import { APPS, PAGES, startUrlOf, type View } from "./workspace.logic";
 import {
   add,
   close,
   focus,
   minimize,
+  open,
   show,
   tabIdOf,
   toggleMaximized,
@@ -69,7 +75,7 @@ const PAGE_VIEWS = {
   brain: lazy(() => import("../brain/BrainPage").then((module) => ({ default: module.BrainPage }))),
 };
 
-const isWeb = (view: View) => view.kind === "app" || view.kind === "web";
+const isWeb = (view: View) => startUrlOf(view) !== null;
 export const PRESENCE_TEXT: Readonly<Partial<Record<CaptainPresence, string>>> = {
   attention: "Cần anh",
   working: "Đang chạy",
@@ -92,6 +98,8 @@ export function usePanelInfo(id: string, view: View) {
         return "Panel mới";
       case "app":
         return APPS[view.app].name;
+      case "messages":
+        return MESSAGE_APPS[view.app].name;
       case "web":
         return (page && page.title) || new URL(view.url).host;
       case "page":
@@ -257,7 +265,10 @@ export function WorkspacePanel(props: {
         >
           {isMaximized ? <Minimize2Icon /> : <Maximize2Icon />}
         </HeaderButton>
-        <HeaderButton label="Đóng" onClick={() => close(id)}>
+        <HeaderButton
+          label={view.kind === "messages" ? "Đóng, vẫn nhận tin" : "Đóng"}
+          onClick={() => (view.kind === "messages" ? minimize(id) : close(id))}
+        >
           <XIcon />
         </HeaderButton>
       </header>
@@ -274,12 +285,22 @@ function PanelBody(props: Parameters<typeof WorkspacePanel>[0]) {
         <Launcher
           autoFocus={props.isFocused}
           onNewThread={() => focus(id)}
-          onChoose={(chosen) => show(id, chosen)}
+          // A message app has one panel: two would notify twice.
+          onChoose={(chosen) => (chosen.kind === "messages" ? open(chosen) : show(id, chosen))}
         />
       );
     case "app":
     case "web":
       return <WebBody id={id} url={view.url} place={props.place} isHidden={props.isHidden} />;
+    case "messages":
+      return (
+        <WebBody
+          id={id}
+          url={MESSAGE_APPS[view.app].url}
+          place={props.place}
+          isHidden={props.isHidden}
+        />
+      );
     case "page": {
       const Page = PAGE_VIEWS[view.page];
       return (
@@ -362,7 +383,7 @@ function PanelMenu(props: {
   readonly onOpenFull: (threadRef: ScopedThreadRef) => void;
 }) {
   const { id, view, threadRef } = props;
-  const url = props.url ?? (view.kind === "app" || view.kind === "web" ? view.url : null);
+  const url = props.url ?? startUrlOf(view);
   const beside = (side: "right" | "bottom") => add({ kind: "empty" }, { kind: "beside", id, side });
   return (
     <Menu>
@@ -374,7 +395,9 @@ function PanelMenu(props: {
         <EllipsisIcon />
       </MenuTrigger>
       <MenuPopup align="end">
-        {isWeb(view) && url !== null ? <HandOverItems page={{ title: props.title, url }} /> : null}
+        {isWeb(view) && view.kind !== "messages" && url !== null ? (
+          <HandOverItems page={{ title: props.title, url }} />
+        ) : null}
         {isWeb(view) && isElectron ? (
           <>
             <MenuItem closeOnClick={false} onClick={() => void previewBridge?.zoomOut(tabIdOf(id))}>
@@ -405,7 +428,9 @@ function PanelMenu(props: {
         ) : null}
         <MenuItem onClick={() => beside("right")}>Chia sang phải</MenuItem>
         <MenuItem onClick={() => beside("bottom")}>Chia xuống dưới</MenuItem>
-        {view.kind === "empty" ? null : (
+        {view.kind === "messages" ? (
+          <MessageItems id={id} app={view.app} />
+        ) : view.kind === "empty" ? null : (
           <MenuItem onClick={() => show(id, { kind: "empty" })}>Đổi nội dung</MenuItem>
         )}
         <MenuSeparator />
@@ -416,6 +441,23 @@ function PanelMenu(props: {
         </MenuItem>
       </MenuPopup>
     </Menu>
+  );
+}
+
+function MessageItems({ id, app }: { readonly id: string; readonly app: MessageAppId }) {
+  const isMuted = useMuted((muted) => muted.includes(app));
+  return (
+    <>
+      <MenuSeparator />
+      <MenuItem onClick={() => toggleMuted(app)}>
+        {isMuted ? <BellIcon /> : <BellOffIcon />}
+        {isMuted ? "Bật thông báo" : "Tắt thông báo"}
+      </MenuItem>
+      <MenuItem onClick={() => close(id)}>
+        <UnplugIcon />
+        Ngừng nhận tin
+      </MenuItem>
+    </>
   );
 }
 

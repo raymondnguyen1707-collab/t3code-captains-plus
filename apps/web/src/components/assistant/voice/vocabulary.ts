@@ -1,5 +1,6 @@
 import type { SpeechCustomWords } from "@t3tools/contracts";
 
+import { MESSAGE_APPS } from "../../workspace/messages.logic";
 import { APPS } from "../../workspace/workspace.logic";
 
 /** Names he says to the assistant, with the ways the speech model has written them down. */
@@ -11,7 +12,7 @@ export const VOCABULARY: SpeechCustomWords = [
   { term: "workspace", aliases: ["work space", "uốc sờ pây"] },
   { term: "OpenDive", aliases: ["open dive"] },
   // One letter, such as "X", would claim every letter he spells.
-  ...Object.values(APPS)
+  ...[...Object.values(APPS), ...Object.values(MESSAGE_APPS)]
     .filter(({ name }) => name.length > 2)
     .map(({ name }) => ({ term: name, aliases: [] })),
 ];

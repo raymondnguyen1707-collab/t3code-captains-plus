@@ -3,6 +3,8 @@ import { create } from "zustand";
 
 import { randomUUID } from "~/lib/utils";
 import { type Drop, type Layout, type Template } from "./layout.logic";
+import type { MessageAppId } from "./messages.logic";
+import { forget } from "./messagesStore";
 import {
   addPanel,
   APPS,
@@ -115,7 +117,11 @@ export function open(view: View, place?: Place): string {
 }
 export const openApp = (app: AppId) => open({ kind: "app", app, url: APPS[app].url });
 
+export const openMessages = (app: MessageAppId) => open({ kind: "messages", app });
+
 export function close(id: string) {
+  const view = useWorkspace.getState().views[id];
+  if (view?.kind === "messages") forget(view.app);
   change((workspace) => closePanel(workspace, id));
 }
 

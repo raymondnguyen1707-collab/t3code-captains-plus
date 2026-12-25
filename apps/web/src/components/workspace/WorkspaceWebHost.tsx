@@ -20,9 +20,20 @@ import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useThreadContextDragGhost } from "../chat/threadContextDrag";
 import {
+  INSTALL_HOOK,
+  MESSAGES_PROFILE,
+  NEXT_NOTICES,
+  type Notice,
+  pressNotice,
+  readNotices,
+} from "./messages.logic";
+import { alertUser, markSeen, noteNotice, noteTitle } from "./messagesStore";
+import { startUrlOf } from "./workspace.logic";
+import {
   focus,
   open,
   panelIdOf,
+  restore,
   setTab,
   tabIdOf,
   useAwake,
@@ -30,25 +41,27 @@ import {
   useWorkspace,
 } from "./workspaceStore";
 
-type Webview = HTMLElementTagNameMap["webview"];
+type Webview = HTMLElementTagNameMap["webview"] & {
+  readonly executeJavaScript: (code: string) => Promise<unknown>;
+};
 
 /**
  * The web pages of the workspace. They live outside the router, because Electron reloads a page
  * that moves in the document: here they keep running while the user is in a thread. They use the
  * browser profile that threads use, so one sign-in counts for both.
  */
-export function WorkspaceWebHost() {
+export function WorkspaceWebHost(props: { readonly onShowWorkspace: () => void }) {
   const environmentId = useAtomValue(primaryEnvironmentIdAtom);
   const isHydrated = useClientSettingsHydrated();
   const { profileId } = useBrowserDefaults();
   const awake = useAwake();
   const pages = useWorkspace(
     useShallow((state) =>
-      Object.keys(state.views).filter((id) => {
-        const { kind } = state.views[id]!;
-        return kind === "app" || kind === "web";
-      }),
+      Object.keys(state.views).filter((id) => startUrlOf(state.views[id]!) !== null),
     ),
+  );
+  const messages = useWorkspace(
+    useShallow((state) => pages.filter((id) => state.views[id]?.kind === "messages")),
   );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the desktop reports page titles, addresses and opened links through its bridge
@@ -73,10 +86,18 @@ export function WorkspaceWebHost() {
     <div className="contents" data-workspace-web-host>
       {/* A fixed order: a page that moves in the document reloads. */}
       {pages
-        .filter((id) => awake.includes(id))
+        // Message apps run from the start, on screen or not.
+        .filter((id) => awake.includes(id) || messages.includes(id))
         .toSorted()
         .map((id) => (
-          <WebPage key={id} panelId={id} environmentId={environmentId} profileId={profileId} />
+          <WebPage
+            // A panel can change from a web page to a message app, which has its own profile.
+            key={messages.includes(id) ? `${id}:messages` : id}
+            panelId={id}
+            environmentId={environmentId}
+            profileId={messages.includes(id) ? MESSAGES_PROFILE : profileId}
+            onShowWorkspace={props.onShowWorkspace}
+          />
         ))}
     </div>
   );
@@ -86,6 +107,7 @@ function WebPage(props: {
   readonly panelId: string;
   readonly environmentId: EnvironmentId;
   readonly profileId: string;
+  readonly onShowWorkspace: () => void;
 }) {
   const { panelId } = props;
   const tabId = tabIdOf(panelId);
@@ -116,6 +138,48 @@ function WebPage(props: {
       lease.release();
     };
   }, [tabId]);
+
+  const app = useWorkspace(({ views }) => {
+    const view = views[panelId];
+    return view?.kind === "messages" ? view.app : null;
+  });
+  const isWatched = () =>
+    isVisible && document.visibilityState === "visible" && document.hasFocus();
+  const showMessages = useEffectEvent(() => {
+    restore(panelId);
+    props.onShowWorkspace();
+  });
+  const onNotice = useEffectEvent((notice: Notice) => {
+    if (app === null) return;
+    const isSeen = isWatched();
+    noteNotice(app, isSeen);
+    if (isSeen) return;
+    alertUser(app, {
+      ...notice,
+      onPress: () => {
+        showMessages();
+        // The page opens the conversation itself.
+        void webviewRef.current?.executeJavaScript(pressNotice(notice.id)).catch(() => undefined);
+      },
+    });
+  });
+  const onTitle = useEffectEvent((title: string) => {
+    if (app === null) return;
+    noteTitle(app, title, () => {
+      if (isWatched()) return;
+      alertUser(app, { title: "", body: "Có tin nhắn mới", onPress: showMessages });
+    });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a message app the user looks at has nothing new, also when they come back to the window
+  useEffect(() => {
+    if (app === null || !isVisible) return;
+    const seen = () => {
+      if (document.hasFocus()) markSeen(app);
+    };
+    seen();
+    window.addEventListener("focus", seen);
+    return () => window.removeEventListener("focus", seen);
+  }, [app, isVisible]);
 
   const reload = useEffectEvent(() =>
     setGeneration(({ count }) => ({ count: count + 1, url: urlOf(panelId) })),
@@ -158,6 +222,25 @@ function WebPage(props: {
       if ((event as Event & { channel?: string }).channel === "preview:pointer-down") pressed();
     };
     const onAttach = () => void register();
+    // One reader for each document: a new page ends the old one.
+    let reader = 0;
+    const listen = async () => {
+      if (app === null) return;
+      const own = (reader += 1);
+      try {
+        await webview.executeJavaScript(INSTALL_HOOK);
+        while (!isOver && own === reader) {
+          const notices = readNotices(await webview.executeJavaScript(NEXT_NOTICES));
+          if (isOver || own !== reader) return;
+          for (const notice of notices) onNotice(notice);
+        }
+      } catch {
+        // The page went away. The next one starts its own reader.
+      }
+    };
+    const onReady = () => void listen();
+    const onTitleChange = (event: Event) =>
+      onTitle((event as Event & { title?: string }).title ?? "");
     const stop = bridge.onStateChange((changed, state) => {
       if (changed !== tabId || !isRegistered || state.webContentsId !== null) return;
       isRegistered = false;
@@ -165,6 +248,8 @@ function WebPage(props: {
     });
     webview.addEventListener("did-attach", onAttach);
     webview.addEventListener("dom-ready", onAttach);
+    webview.addEventListener("dom-ready", onReady);
+    webview.addEventListener("page-title-updated", onTitleChange);
     webview.addEventListener("render-process-gone", recover);
     webview.addEventListener("focus", pressed);
     webview.addEventListener("ipc-message", onMessage);
@@ -175,11 +260,14 @@ function WebPage(props: {
       stop();
       webview.removeEventListener("did-attach", onAttach);
       webview.removeEventListener("dom-ready", onAttach);
+      webview.removeEventListener("dom-ready", onReady);
+      webview.removeEventListener("page-title-updated", onTitleChange);
       webview.removeEventListener("render-process-gone", recover);
       webview.removeEventListener("focus", pressed);
       webview.removeEventListener("ipc-message", onMessage);
     };
   }, [
+    app,
     config,
     panelId,
     tabId,
@@ -225,7 +313,7 @@ function WebPage(props: {
 
 function urlOf(panelId: string): string {
   const view = useWorkspace.getState().views[panelId];
-  return view?.kind === "app" || view?.kind === "web" ? view.url : "about:blank";
+  return (view && startUrlOf(view)) ?? "about:blank";
 }
 
 /** Moves the keyboard into the page of a panel. */
