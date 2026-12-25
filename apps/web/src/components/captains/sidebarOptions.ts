@@ -52,13 +52,19 @@ const Look = Schema.Struct({ name: Schema.String, color: ProjectIconColor });
 const Looks = Schema.Record(Schema.String, Look);
 const NO_LOOKS: ChosenLooks = {};
 
+// Outside the hooks: React Compiler skips a hook that destructures a computed key.
+const withLook = (looks: ChosenLooks, threadId: string, look: CaptainLook | null): ChosenLooks => {
+  const { [threadId]: _, ...rest } = looks;
+  return look ? { ...rest, [threadId]: look } : rest;
+};
+
 /** The bots the user chose, on this device. Other threads draw theirs from their id. */
 export function useChosenLooks() {
   const [looks, setLooks] = useLocalStorage("t3code:captains:bots:v1", NO_LOOKS, Looks);
   return {
     looks,
     chooseLook: (threadId: string, look: CaptainLook | null) =>
-      setLooks(({ [threadId]: _, ...rest }) => (look ? { ...rest, [threadId]: look } : rest)),
+      setLooks((current) => withLook(current, threadId, look)),
   };
 }
 
@@ -78,6 +84,15 @@ const NO_SECTION_PREFS: SectionPrefs = {};
 
 export const toggled = (names: ReadonlyArray<string>, name: string) =>
   names.includes(name) ? names.filter((entry) => entry !== name) : [...names, name];
+
+const movedPrefs = (
+  prefs: Readonly<Record<string, SectionPrefs>>,
+  from: string,
+  to: string,
+): Readonly<Record<string, SectionPrefs>> => {
+  const { [from]: moved, ...rest } = prefs;
+  return moved ? { ...rest, [to]: moved } : rest;
+};
 
 /** Looks and order are this device's own; what is in a section syncs with its threads. */
 export function useSidebarOptions() {
@@ -148,7 +163,7 @@ export function useSidebarArrangement(partition: SidebarPartition, routeThreadKe
       const swap = (keys: ReadonlyArray<string>) => keys.map((key) => (key === from ? to : key));
       setOrder(swap);
       setCollapsed(swap);
-      setPrefs(({ [from]: moved, ...rest }) => (moved ? { ...rest, [to]: moved } : rest));
+      setPrefs((current) => movedPrefs(current, from, to));
     },
     toggleCollapsed: (key: string) => setCollapsed((keys) => toggled(keys, key)),
     toggleCrew: (key: string) => setExpanded((keys) => toggled(keys, key)),

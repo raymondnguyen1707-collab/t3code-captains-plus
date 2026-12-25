@@ -176,7 +176,11 @@ function Results(props: { readonly brain: Brain }) {
 }
 
 /** Finds notes: search over the full text, kinds to show or hide, and the folders of the vault. */
-export function BrainFinder(props: { readonly searchRef: RefObject<HTMLInputElement | null> }) {
+export function BrainFinder({
+  searchRef,
+}: {
+  readonly searchRef: RefObject<HTMLInputElement | null>;
+}) {
   const brain = useBrain((state) => state.brain);
   const query = useBrain((state) => state.query);
   const hidden = useBrain((state) => state.hidden);
@@ -199,7 +203,7 @@ export function BrainFinder(props: { readonly searchRef: RefObject<HTMLInputElem
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            ref={props.searchRef}
+            ref={searchRef}
             size="sm"
             type="search"
             aria-label="Tìm trong toàn bộ Brain"

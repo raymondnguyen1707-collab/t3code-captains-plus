@@ -25,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<P
 P
 overlay/build.sh
 cp overlay/orb.js "$APP/Contents/Resources/"
-sources=(Brain Caller Http Lark Main Monitor Overlay Pages Rules Store Translate)
+sources=(Brain Caller Hands Http Lark Main Monitor Overlay Pages Rules Store Translate)
 for arch in arm64 x86_64; do
   swiftc -O -parse-as-library -swift-version 5 -target $arch-apple-macos14.0 \
     ${^sources}.swift share/Config.swift -o share/build/companion-$arch
