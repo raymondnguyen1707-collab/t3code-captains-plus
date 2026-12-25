@@ -58,9 +58,9 @@ Brain, "Ngày của anh", dịch tin và trợ lý giọng nói cần một app 
 
 Chọn **View → Restore Bundled Frontend**, rồi xóa `~/t3code-captains-plus`.
 
-## Mã nguồn
+## Trong repo này
 
-Repo này chỉ chứa script cài và bản build. Mã nguồn ở [t3code-custom-premium](https://github.com/raymondnguyen1707-collab/t3code-custom-premium).
+Repo này chỉ chứa script cài và bản build.
 
 ## License
 
