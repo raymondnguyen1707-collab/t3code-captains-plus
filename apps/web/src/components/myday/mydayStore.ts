@@ -12,6 +12,7 @@ import {
   saveDone,
   saveRoutine,
 } from "../companion/companion";
+import { readMemory } from "../companion/memory";
 import { dayKey } from "../usageClock/usageClock.logic";
 
 interface MyDay {
@@ -19,6 +20,8 @@ interface MyDay {
   readonly isOffline: boolean | null;
   /** True once the helper app has answered on this machine. What needs it stays hidden until then. */
   readonly hasCompanion: boolean;
+  /** True once the helper has answered for its memory. The shared helper keeps none. */
+  readonly hasMemory: boolean;
   readonly day: string;
   readonly routine: ReadonlyArray<Block>;
   readonly done: ReadonlyArray<string>;
@@ -43,6 +46,7 @@ const COMPANION_SEEN_KEY = "t3code:captains:companion:v1";
 export const useMyDay = create<MyDay>(() => ({
   isOffline: null,
   hasCompanion: globalThis.localStorage?.getItem(COMPANION_SEEN_KEY) === "1",
+  hasMemory: false,
   day: "",
   ...EMPTY_DAY,
 }));
@@ -59,9 +63,17 @@ export async function refreshMyDay(freshLark = false): Promise<void> {
   const day = dayKey(new Date());
   if (useMyDay.getState().day !== day) useMyDay.setState({ day, ...EMPTY_DAY });
   try {
-    const [today, activity] = await Promise.all([readDay(day), readActivity(day)]);
+    const [today, activity, hasMemory] = await Promise.all([
+      readDay(day),
+      readActivity(day),
+      useMyDay.getState().hasMemory ||
+        readMemory().then(
+          () => true,
+          () => false,
+        ),
+    ]);
     globalThis.localStorage?.setItem(COMPANION_SEEN_KEY, "1");
-    useMyDay.setState({ isOffline: false, hasCompanion: true, ...today, activity });
+    useMyDay.setState({ isOffline: false, hasCompanion: true, hasMemory, ...today, activity });
   } catch {
     useMyDay.setState({ isOffline: true });
     return;

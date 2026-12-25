@@ -34,3 +34,41 @@ it("shows nothing that needs the helper until it has answered, then keeps it", a
   await refreshMyDay();
   expect(useMyDay.getState()).toMatchObject({ hasCompanion: true, isOffline: true });
 });
+
+it("shows the memory only when this helper keeps one", async () => {
+  const day = { routine: [], done: [], plan: null, assistant: null };
+  const activity = {
+    isPaused: false,
+    browsers: [],
+    totals: {},
+    top: [],
+    streakSeconds: 0,
+    limitSeconds: 0,
+  };
+  const answer = (memory: () => Response) =>
+    vi.stubGlobal("fetch", (url: string) =>
+      Promise.resolve(
+        url.endsWith("/memory")
+          ? memory()
+          : Response.json(
+              url.includes("/day?") ? day : url.includes("/activity") ? activity : { events: [] },
+            ),
+      ),
+    );
+  answer(() => Response.json({ error: "path" }, { status: 404 }));
+  await refreshMyDay();
+  expect(useMyDay.getState()).toMatchObject({ isOffline: false, hasMemory: false });
+
+  answer(() =>
+    Response.json({
+      items: [],
+      skills: [],
+      suggestions: [],
+      habits: [],
+      shortcuts: [],
+      orders: [],
+    }),
+  );
+  await refreshMyDay();
+  expect(useMyDay.getState().hasMemory).toBe(true);
+});

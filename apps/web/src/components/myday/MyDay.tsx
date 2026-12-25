@@ -30,7 +30,9 @@ const longDate = new Intl.DateTimeFormat("vi-VN", {
 
 /** The user's day: a row at the foot of the sidebar, and the popup it opens. */
 export function MyDay() {
-  const { isOpen, tab } = useDayPopup();
+  const { isOpen, tab: asked } = useDayPopup();
+  const hasMemory = useMyDay((state) => state.hasMemory);
+  const tab = asked === "memory" && !hasMemory ? "today" : asked;
   const isOffline = useMyDay((state) => state.isOffline);
   const hasCompanion = useMyDay((state) => state.hasCompanion);
   const routine = useMyDay((state) => state.routine);
@@ -86,11 +88,13 @@ export function MyDay() {
                 value={[tab]}
                 onValueChange={([value]) => value && useDayPopup.setState({ tab: value as DayTab })}
               >
-                {TABS.map(({ value, label }) => (
-                  <ToggleGroupItem key={value} value={value}>
-                    {label}
-                  </ToggleGroupItem>
-                ))}
+                {TABS.filter(({ value }) => value !== "memory" || hasMemory).map(
+                  ({ value, label }) => (
+                    <ToggleGroupItem key={value} value={value}>
+                      {label}
+                    </ToggleGroupItem>
+                  ),
+                )}
               </ToggleGroup>
               <Button
                 size="icon-xs"
