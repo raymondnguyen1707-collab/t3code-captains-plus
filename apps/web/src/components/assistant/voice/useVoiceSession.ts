@@ -1,3 +1,4 @@
+/* oxlint-disable t3code/no-untranslated-copy -- This belongs to a personal fork and is Vietnamese by design. */
 /** Ties the voice to the assistant's thread: what he says goes there, what it writes is read. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { prepareSpeechSynthesis, prewarmEnvironmentSpeech } from "@t3tools/client-runtime/voice-input";
@@ -18,7 +19,7 @@ import { useThreadShell, useTimelineVisibleTurnItems } from "../../../state/enti
 import { readPreparedConnection } from "../../../state/session";
 import { threadEnvironment } from "../../../state/threads";
 import { useOrchestrationCommand } from "../../../state/use-orchestration-command";
-import type { Assistant } from "../../companion/companion";
+import { type Assistant, openMacApp, stopMac, workOnMac } from "../../companion/companion";
 import {
   answerTo,
   askMessage,
@@ -26,7 +27,7 @@ import {
   workAfter,
   writtenAfter,
 } from "../../myday/voiceTurn.logic";
-import { withoutCommands } from "../assistant.logic";
+import { appNamed, handsNote, isForHands, withoutCommands } from "../assistant.logic";
 import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MODEL } from "./audio";
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
@@ -46,6 +47,8 @@ interface Asked {
   readonly isSpoken: boolean;
   /** The run before this question, whose end says nothing about it. */
   readonly runBefore: string | null;
+  /** The mouse and keyboard work on it, not the assistant. */
+  readonly isByHand?: boolean;
 }
 
 const VOICE_KEY = "t3code:voice:voice:v3";
@@ -57,6 +60,9 @@ const target = {
   voice: DEFAULT_VOICE,
   onFallback: () => {},
 };
+
+/** The hands go on when the panel closes: the question they work on, and what the assistant has not been told. */
+const hands = { workingOn: null as string | null, untold: null as string | null };
 
 let engine: VoiceEngine | null = null;
 export function voiceEngine(): VoiceEngine {
@@ -146,8 +152,9 @@ export function useVoiceSession(
 
   const run = thread?.latestRun ?? null;
   const isWaiting = asked !== null && asked.reply === null;
+  const isByHand = asked?.isByHand === true;
   const isRunOver =
-    run !== null && run.runId !== asked?.runBefore && run.completedAt !== null;
+    !isByHand && run !== null && run.runId !== asked?.runBefore && run.completedAt !== null;
   const isWorking = isWaiting && !isRunOver;
   const written = isWaiting ? writtenAfter(items, asked.id) : "";
   const finalAnswer = isWaiting ? answerTo(items, asked.id) : (asked?.reply ?? null);
@@ -155,11 +162,44 @@ export function useVoiceSession(
   const said = isWaiting ? saidSince(items, asked.id) : [];
 
   const interrupt = () => {
+    if (hands.workingOn !== null) {
+      hands.workingOn = null;
+      return stopMac().catch(() => {});
+    }
     if (!thread || !isWorking) return Promise.resolve();
     return interruptTurn({
       environmentId: thread.environmentId,
       input: { threadId: thread.id },
     });
+  };
+
+  /** Does it on the Mac and tells how it went, without a turn of the assistant. */
+  const workByHand = async (words: string, isSpoken: boolean, isFromAssistant = false) => {
+    if (hands.workingOn !== null) {
+      // A run is on: the words go into it, and its own answer still comes.
+      await workOnMac(words).catch(() => setNote("Em chưa thêm được câu đó. Anh nói lại giúp em ạ."));
+      return;
+    }
+    const id = newMessageId();
+    hands.workingOn = id;
+    setAsked({ id, text: words, reply: null, isSpoken, runBefore: null, isByHand: true });
+    // The assistant has said something like it already.
+    if (isSpoken && !isFromAssistant) voice.answer(id, ["Dạ, em làm ngay ạ."], false);
+    const { isDone, text } = await workOnMac(words).catch(() => ({
+      isDone: false,
+      text: "Em chưa gọi được phần điều khiển máy.",
+    }));
+    hands.untold = handsNote(words, `${isDone ? "xong" : "chưa xong"}: ${text}`);
+    if (hands.workingOn !== id) {
+      setAsked((now) => (now?.id === id ? { ...now, reply: "Em dừng rồi ạ." } : now));
+      return;
+    }
+    hands.workingOn = null;
+    const reply = text || (isDone ? "Xong rồi ạ." : "Em chưa làm xong ạ.");
+    setAsked({ id, text: words, reply, isSpoken, runBefore: null, isByHand: true });
+    // An answer of its own: what he says during the run silences the one before.
+    if (isSpoken) voice.answer(newMessageId(), sentencesOf(reply, true), true);
+    else voice.settle();
   };
 
   const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
@@ -176,6 +216,26 @@ export function useVoiceSession(
       else voice.settle();
       return;
     }
+    if (hands.workingOn !== null && isForHands(text, true)) {
+      await workByHand(text, isSpoken);
+      return;
+    }
+    const app = appNamed(text);
+    const opened = app === null ? null : await openMacApp(app).catch(() => null);
+    if (opened !== null) {
+      await interrupt();
+      const reply = `Em mở ${opened} rồi ạ.`;
+      hands.untold = handsNote(text, reply);
+      setAsked({ id, text, reply, isSpoken, runBefore });
+      if (isSpoken) voice.answer(id, [reply], true);
+      else voice.settle();
+      return;
+    }
+    if (isForHands(text)) {
+      await interrupt();
+      await workByHand(text, isSpoken);
+      return;
+    }
     if (thread === null) {
       voice.settle();
       setNote("Em chưa nối được với thread của mình. Anh kiểm tra kết nối T3 rồi thử lại ạ.");
@@ -183,6 +243,8 @@ export function useVoiceSession(
     }
     // A new question replaces the one still being worked on.
     await interrupt();
+    const context = [contextNow(), hands.untold].filter((line) => line !== null).join("\n");
+    hands.untold = null;
     const sent = await startTurn({
       environmentId: thread.environmentId,
       input: {
@@ -190,7 +252,7 @@ export function useVoiceSession(
         message: {
           messageId: id,
           role: "user",
-          text: askMessage(text, isSpoken, contextNow()),
+          text: askMessage(text, isSpoken, context),
           attachments: [],
         },
         modelSelection: thread.modelSelection,
@@ -227,7 +289,7 @@ export function useVoiceSession(
   }, [voice]);
 
   // Reads the answer sentence by sentence as it is written.
-  const spokenId = isWaiting && asked.isSpoken ? asked.id : null;
+  const spokenId = isWaiting && asked.isSpoken && !isByHand ? asked.id : null;
   const isEnded = isWaiting && isRunOver;
   const sentences = spokenId ? sentencesOf(written, isEnded) : [];
   const spoken = sentences.join("\n");
@@ -278,6 +340,8 @@ export function useVoiceSession(
       voice.hush();
       voice.answer(newMessageId(), ["Dạ, em sẽ nói bằng giọng này ạ."], true);
     },
+    /** Does what the assistant wrote in `[máy: …]`, and reads the result if he spoke. */
+    byHand: (request: string) => void workByHand(request, asked?.isSpoken ?? false, true),
     /** Typed words: the answer shows and is not read. */
     ask: (words: string) => {
       voice.expect();

@@ -32,13 +32,17 @@ export const SETTINGS_PAGES = [
   "general",
 ] as const;
 
-export type Action =
+export type ScreenAction =
   | { readonly do: "open"; readonly screen: Screen; readonly detail: string | null }
   | { readonly do: "search"; readonly query: string }
   | { readonly do: "done"; readonly id: string; readonly isDone: boolean }
   | { readonly do: "close" };
+export type Action =
+  | ScreenAction
+  /** With the mouse and keyboard of this Mac. */
+  | { readonly do: "hands"; readonly request: string };
 
-const COMMAND = /^[ \t]*\[(mở|tìm|xong|chưa xong|đóng)(?::[ \t]*(.+?))?\][ \t]*$/gimu;
+const COMMAND = /^[ \t]*\[(mở|tìm|xong|chưa xong|đóng|máy)(?::[ \t]*(.+?))?\][ \t]*$/gimu;
 
 function actionOf(name: string, rest: string): Action | null {
   switch (name) {
@@ -52,6 +56,8 @@ function actionOf(name: string, rest: string): Action | null {
       return rest === "" ? null : { do: "search", query: rest };
     case "đóng":
       return { do: "close" };
+    case "máy":
+      return rest === "" ? null : { do: "hands", request: rest };
     default:
       return rest === "" ? null : { do: "done", id: rest, isDone: name === "xong" };
   }
@@ -81,12 +87,12 @@ const plain = (words: string) =>
 const LEAD =
   /^(em oi|nay em|oi|em|giup anh|cho anh|anh muon|anh can|lam on|hay|mo|xem|doc|vao|bat|coi|qua|sang|chuyen sang|chuyen qua|trang|muc|phan|man hinh|tab|giao dien) (?=.)/;
 const TAIL = / (cho anh|giup anh|di em|di|nhe|nha|voi|len|ra|em|xem|coi|ngay|luon|nao)$/;
-const open = (screen: Screen, detail: string | null = null): Action => ({
+const open = (screen: Screen, detail: string | null = null): ScreenAction => ({
   do: "open",
   screen,
   detail,
 });
-const NAMES: ReadonlyArray<readonly [RegExp, Action]> = [
+const NAMES: ReadonlyArray<readonly [RegExp, ScreenAction]> = [
   [/^(inbox|hop thu|viec can anh|can anh)$/, open("inbox")],
   [/^(active|active work|viec dang (chay|lam))$/, open("active")],
   [/^(calendar|lich|lich chay|lich tu dong)$/, open("calendar")],
@@ -112,7 +118,7 @@ const NAMES: ReadonlyArray<readonly [RegExp, Action]> = [
  * A plain request to open something, understood without the assistant so that it opens at once.
  * Only whole sentences count. "Mở news rồi tóm tắt" is null and goes to the assistant.
  */
-export function commandOf(words: string): Action | null {
+export function commandOf(words: string): ScreenAction | null {
   const search =
     /^\s*tìm\s+(?:note\s+|ghi chú\s+)?(.+?)\s+trong\s+(?:brain|bộ não|vault)[\s.!]*$/iu.exec(
       words.normalize("NFC"),
@@ -128,6 +134,53 @@ export function commandOf(words: string): Action | null {
     rest = shorter;
   }
 }
+
+/** What he may want done before he was asked, is private, is known to the assistant only, or distracts. */
+const NOT_BY_HAND =
+  /(^| )(gửi|nhắn|đăng|đăng ký|đăng nhập|xóa|xoá|mua|bán|đặt|thanh toán|chuyển khoản|chuyển tiền|trả tiền|hủy|huỷ|mời|duyệt|xuất bản|cài|cài đặt|gỡ|quyền|mật khẩu|quảng cáo|ads|publish|submit|merge|push|deploy|delete|send|post|buy|pay|lark|zalo|telegram|whatsapp|slack|messenger|mail|email|gmail|outlook|youtube|facebook|tiktok|instagram|netflix|thread|agent|brain|note|ticket|linear|terminal)(?= |$)/u;
+const LEAD_IN = /^(em ơi|này em|ơi|em|giúp anh|cho anh|anh muốn|anh cần|làm ơn|hãy|rồi|dạ|ừ|à) (?=.)/u;
+const BY_HAND = [
+  // "Bấm nút Lọc", "cuộn xuống", "gõ xin chào vào ô tìm kiếm"
+  /^(bấm|nhấn|click|nhấp|kích|cuộn|kéo|gõ|điền|bôi đen|phóng to|thu nhỏ|chuyển sang tab|đóng tab|mở tab) ?(?=.)/u,
+  /^(mở|vào|qua|sang|dùng) (safari|chrome|google|trang web|website|web|finder|textedit|numbers|pages|keynote|preview|excel|word|máy tính)( |$)/u,
+  /^tìm .+ (trên|bằng|ở) (google|safari|chrome|mạng|web)$/u,
+  // "Trên màn hình đang có gì", "đọc màn hình giúp anh"
+  /^(trên |nhìn |xem |đọc |coi )(cái )?màn hình( |$)/u,
+];
+const CORRECTION = /^(không phải|ý anh là|nhầm rồi|sai rồi|chọn|đổi sang|đổi thành)( |$)/u;
+const TAIL_OFF = / (cho anh|giúp anh|giúp anh với|đi em|đi|nhé|nha|với|em|ngay|luôn|lên|ra|ạ)$/u;
+const LONGEST_BY_HAND = 25;
+
+const bare = (words: string) => {
+  let rest = words
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  while (LEAD_IN.test(rest)) rest = rest.replace(LEAD_IN, "");
+  return rest;
+};
+
+/**
+ * Whether his words are plainly a job for the mouse and keyboard, which then starts without a turn
+ * of the assistant. A doubtful one is not: the assistant reads it and can still write `[máy: …]`.
+ */
+export function isForHands(words: string, isWorking = false): boolean {
+  const said = bare(words);
+  if (NOT_BY_HAND.test(said) || said.split(" ").length > LONGEST_BY_HAND) return false;
+  return BY_HAND.some((shape) => shape.test(said)) || (isWorking && CORRECTION.test(said));
+}
+
+/** The name in "mở Safari giúp anh", which may be an app on this Mac, or null. */
+export function appNamed(words: string): string | null {
+  let rest = /^(?:mở|bật)(?: (?:app|ứng dụng|phần mềm))? (.+)$/u.exec(bare(words))?.[1];
+  while (rest && TAIL_OFF.test(rest)) rest = rest.replace(TAIL_OFF, "");
+  return rest && rest.split(" ").length <= 4 ? rest : null;
+}
+
+/** What was done on the Mac without the assistant, so that its next answer knows. One line, no command. */
+export const handsNote = (request: string, result: string) =>
+  `[vừa làm trên máy: ${`${request} → ${result}`.replace(/[[\]\s]+/gu, " ").trim().slice(0, 500)}]`;
 
 /** The user's answer to an objection, or null when they said something else. */
 export function verdictOf(words: string): "go" | "stay" | null {

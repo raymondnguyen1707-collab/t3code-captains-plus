@@ -9,7 +9,7 @@ import { markDone, openDay, useMyDay } from "../myday/mydayStore";
 import { NEWS_TOPIC_KEY, Topic } from "../news/news.logic";
 import { APP_IDS, PAGE_IDS } from "../workspace/workspace.logic";
 import { open as openPanel, openApp } from "../workspace/workspaceStore";
-import { type Action, SETTINGS_PAGES } from "./assistant.logic";
+import { type ScreenAction, SETTINGS_PAGES } from "./assistant.logic";
 import { closeAssistant } from "./assistantStore";
 
 const one = <T extends string>(known: ReadonlyArray<T>, name: string | null) =>
@@ -18,7 +18,7 @@ const one = <T extends string>(known: ReadonlyArray<T>, name: string | null) =>
 /** Does on screen what the user or the assistant asked for. */
 export function useActions() {
   const navigate = useNavigate();
-  const open = async ({ screen, detail }: Extract<Action, { do: "open" }>) => {
+  const open = async ({ screen, detail }: Extract<ScreenAction, { do: "open" }>) => {
     switch (screen) {
       case "inbox":
       case "active":
@@ -70,7 +70,7 @@ export function useActions() {
       }
     }
   };
-  return async (action: Action): Promise<void> => {
+  return async (action: ScreenAction): Promise<void> => {
     switch (action.do) {
       case "open":
         return open(action);

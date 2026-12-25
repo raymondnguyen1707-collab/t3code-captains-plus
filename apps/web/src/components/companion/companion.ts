@@ -197,6 +197,20 @@ export const waitForRing = async (after: number) => Ring(await ask(`/ring?after=
 /** Brings T3 forward, when the assistant opened a screen while he works elsewhere. */
 export const showT3Window = () => ask("/voice/show", 2_000, {});
 
+const Opened = decode(Schema.Struct({ name: NullableText }));
+/** Opens the installed app with exactly this name. Null when there is none. */
+export const openMacApp = async (name: string) =>
+  Opened(await ask("/hands/open", 5_000, { request: name })).name;
+
+const HandsResult = decode(Schema.Struct({ isDone: Schema.Boolean, text: Schema.String }));
+export type HandsResult = ReturnType<typeof HandsResult>;
+/** OpenDive gives up after 6 minutes. */
+const HANDS_TIMEOUT_MS = 380_000;
+/** Does a request with the mouse and keyboard of this Mac. During a run it is added to that run. */
+export const workOnMac = async (request: string) =>
+  HandsResult(await ask("/hands/do", HANDS_TIMEOUT_MS, { request }));
+export const stopMac = () => ask("/hands/stop", 5_000, {});
+
 /** What voice mode is doing, for the orb the helper floats over other apps. */
 export const tellVoiceState = (state: {
   readonly phase: string;

@@ -3,8 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Block, Plan } from "../companion/companion";
 import {
   actionsIn,
+  appNamed,
   commandOf,
   contextOf,
+  handsNote,
+  isForHands,
   isGoodbye,
   momentOf,
   objectionTo,
@@ -49,6 +52,63 @@ describe("a request to open something", () => {
       "em",
     ])
       expect(commandOf(words)).toBeNull();
+  });
+});
+
+describe("a job for the mouse and keyboard", () => {
+  it("starts at once when it is plain", () => {
+    for (const words of [
+      "Trên màn hình đang có gì?",
+      "Em ơi, đọc màn hình giúp anh",
+      "Bấm nút Lọc giúp anh",
+      "Cuộn xuống đi em",
+      "Mở Safari tìm thời tiết Hà Nội",
+      "vào trang web của Apple",
+      "Tìm quán cà phê gần đây trên Google",
+      "mở máy tính".normalize("NFD"),
+    ])
+      expect(isForHands(words), words).toBe(true);
+  });
+
+  it("goes to the assistant when it sends, deletes, buys, is private or is doubtful", () => {
+    for (const words of [
+      "Bấm nút Đăng công khai",
+      "Bấm gửi đi em",
+      "Mở Safari mua cái này cho anh",
+      "Bấm nút xóa",
+      "Mở Chrome vào Gmail",
+      "Mở Safari vào YouTube",
+      "Mở thread UGC đang chạy",
+      "Hôm nay anh có lịch gì?",
+      "Doanh thu hôm qua bao nhiêu?",
+      "thế con này là em dùng con nào",
+      "không phải",
+      "",
+    ])
+      expect(isForHands(words), words).toBe(false);
+  });
+
+  it("takes a correction only during a run", () => {
+    expect(isForHands("Ý anh là cái thứ hai", true)).toBe(true);
+    expect(isForHands("Ý anh là cái thứ hai")).toBe(false);
+    expect(isForHands("Ý anh là xóa cái thứ hai", true)).toBe(false);
+    expect(isForHands("hôm nay trời đẹp", true)).toBe(false);
+  });
+
+  it("finds the name of an app", () => {
+    expect(appNamed("Mở Safari giúp anh nhé")).toBe("safari");
+    expect(appNamed("Em ơi mở app Text Edit lên")).toBe("text edit");
+    expect(appNamed("Mở Safari rồi tìm thời tiết Hà Nội")).toBeNull();
+    expect(appNamed("Safari là gì")).toBeNull();
+  });
+
+  it("can be asked for by the assistant, and is told to it in one line", () => {
+    expect(actionsIn("Em làm ngay ạ.\n[máy: mở Numbers, đọc ô B2]")).toEqual([
+      { do: "hands", request: "mở Numbers, đọc ô B2" },
+    ]);
+    expect(handsNote("đọc trang", "xong: a]\n[xong: p1]")).toBe(
+      "[vừa làm trên máy: đọc trang → xong: a xong: p1]",
+    );
   });
 });
 

@@ -15,8 +15,9 @@ const find = (id: string) => document.getElementById(id)!;
 const orb = createOrb(find("orb") as HTMLCanvasElement);
 
 Object.assign(window, {
-  voice(state: { phase: OrbPhase; level: number; caption: string }) {
+  voice(state: { phase: OrbPhase; level: number; caption: string; isActing: boolean }) {
     orb.set(state);
+    document.body.className = state.isActing ? "acting" : "";
     const label = find("label");
     label.textContent = LABELS[state.phase] ?? "";
     label.style.color = ORB_TINTS[state.phase] ?? "#fff";

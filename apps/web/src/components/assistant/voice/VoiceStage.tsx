@@ -13,7 +13,6 @@ import { useMyDay } from "../../myday/mydayStore";
 import { Button } from "../../ui/button";
 import { Kbd } from "../../ui/kbd";
 import {
-  type Action,
   actionsIn,
   afterDistraction,
   commandOf,
@@ -22,6 +21,7 @@ import {
   momentOf,
   objectionTo,
   SCREENS,
+  type ScreenAction,
   verdictOf,
 } from "../assistant.logic";
 import { type Call, closeAssistant } from "../assistantStore";
@@ -75,12 +75,13 @@ function OrbCanvas(props: { readonly phase: OrbPhase; readonly level: number }) 
   }, []);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the voice to the drawing
   useEffect(() => orb.current?.set({ phase: props.phase, level: props.level }));
-  return <canvas ref={canvas} aria-hidden className="size-52" />;
+  return <canvas ref={canvas} aria-hidden className="size-28" />;
 }
 
 /**
  * Voice mode, over any page: an orb that shows what it does, the words both ways and a few
- * controls. It takes neither the keyboard nor the screen from the work underneath.
+ * controls, at the top center where T3 Companion floats the same orb over other apps. At rest it
+ * is only the orb and its state; the controls come with the pointer. It takes neither the keyboard nor the screen from the work underneath.
  */
 export function VoiceStage(props: { readonly assistant: Assistant; readonly call: Call }) {
   const { call } = props;
@@ -93,12 +94,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const [isTyping, setIsTyping] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
   /** What he asked for and was advised against. */
-  const [pending, setPending] = useState<Action | null>(null);
+  const [pending, setPending] = useState<ScreenAction | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
 
-  const run = (action: Action) => {
+  const run = (action: ScreenAction) => {
     setFailure(null);
     // A screen is for looking at: a call from another app brings T3 up only for that.
     if ((action.do === "open" || action.do === "search") && !document.hasFocus()) void showT3Window().catch(() => {});
@@ -106,7 +107,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
       setFailure("Em chưa làm được trên màn hình. Anh thử lại giúp em ạ."),
     );
   };
-  const perform = (action: Action): OwnReply => {
+  const perform = (action: ScreenAction): OwnReply => {
     setPending(null);
     setIsLeaving(true);
     run(action);
@@ -118,7 +119,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
           : "Xong rồi ạ.";
     return { text, isAloud: false };
   };
-  const goOn = (action: Action): OwnReply => {
+  const goOn = (action: ScreenAction): OwnReply => {
     overruled.add(blockKey());
     return perform(action);
   };
@@ -237,7 +238,10 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const done = useRef<{ id: string | null; count: number }>({ id: null, count: 0 });
   const runNew = useEffectEvent((id: string | null, count: number) => {
     if (done.current.id !== id) done.current = { id, count: 0 };
-    actions.slice(done.current.count).forEach(run);
+    // The hands belong to the conversation, which reads their result.
+    for (const action of actions.slice(done.current.count))
+      if (action.do === "hands") talk.byHand(action.request);
+      else run(action);
     done.current.count = count;
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- does what the assistant writes, while it still works
@@ -261,6 +265,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const question = talk.heard || talk.asked;
   const isMuted = phase === "muted";
   const note = failure ?? talk.note;
+  const isWorkedOn = isTyping || isChoosing;
   const hasWords = Boolean(question || talk.answer || note || pending || named.length > 0);
   return (
     <section
@@ -272,7 +277,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
         event.stopPropagation();
         closeAssistant();
       }}
-      className="dark pointer-events-none fixed bottom-4 left-1/2 z-[70] flex w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center text-white transition-[opacity,translate] duration-200 [-webkit-app-region:no-drag] motion-reduce:transition-none starting:translate-y-8 starting:opacity-0"
+      className="group/voice dark pointer-events-none fixed top-0 left-1/2 z-[70] flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center text-white transition-[opacity,translate] duration-200 [-webkit-app-region:no-drag] motion-reduce:transition-none starting:-translate-y-8 starting:opacity-0"
     >
       <button
         type="button"
@@ -286,13 +291,16 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
                 ? "Ngừng trả lời"
                 : "Trợ lý đang nghe"
         }
-        className="pointer-events-auto -mb-9 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
+        className="pointer-events-auto -mt-2.5 -mb-5 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
       >
         <OrbCanvas phase={phase} level={level} />
       </button>
       <div
         style={{ boxShadow: `0 0 70px -22px ${tint}, 0 28px 56px -16px #000c` }}
-        className="pointer-events-auto relative grid w-full gap-2.5 rounded-3xl border border-white/12 bg-black/85 p-3 backdrop-blur-2xl transition-shadow duration-500"
+        className={cn(
+          "pointer-events-auto relative grid gap-2 rounded-3xl border border-white/12 bg-black/85 px-4 py-1.5 backdrop-blur-2xl transition-shadow duration-500",
+          (hasWords || isWorkedOn) && "w-full py-2.5",
+        )}
       >
         <p
           role="status"
@@ -416,7 +424,12 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
             </form>
           </>
         ) : null}
-        <div className="flex items-center gap-1">
+        <div
+          className={cn(
+            "items-center gap-1 group-hover/voice:flex group-has-focus-visible/voice:flex",
+            isWorkedOn ? "flex" : "hidden",
+          )}
+        >
           <button
             type="button"
             onClick={() => (isMuted ? voiceEngine().unmute() : voiceEngine().mute())}
