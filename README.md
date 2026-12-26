@@ -72,7 +72,7 @@ Cần macOS 14 trở lên.
 1. Bật OpenDive trong System Settings › Privacy & Security, mục **Screen & System Audio Recording** và **Accessibility**.
 2. Mở Terminal, chạy `/Applications/OpenDive.app/Contents/MacOS/OpenDive login` và đăng nhập gói Claude của bạn. Có `ANTHROPIC_API_KEY` trong `~/.zshenv` thì không cần bước này (tính tiền theo API).
 
-**Nên biết.** Lúc chạy, ảnh màn hình được gửi cho Claude. Nó hỏi trước khi bấm gửi, đăng, xóa, mua; muốn tắt hỏi thì `touch ~/.opendive/no-ask`, khi đó câu nghe nhầm có thể gửi, xóa hay trả tiền mà không ai chặn. App chat, mail, mật khẩu, terminal và T3 bị chặn; bản web của chúng (ví dụ Gmail) thì không. Bấm Esc hai lần để dừng. Không muốn cài: `NO_OPENDIVE=1`.
+**Nên biết.** Lúc chạy, ảnh màn hình được gửi cho Claude. Nó hỏi trước khi bấm gửi, đăng, xóa, mua; muốn tắt hỏi thì `touch ~/.opendive/no-ask`, khi đó câu nghe nhầm có thể gửi hay xóa mà không ai chặn. Việc liên quan đến tiền (mua, đặt hàng, thanh toán, chuyển khoản, đăng ký gói, ads) luôn hiện hộp duyệt, không tắt được. Nó nhận ra tiền qua chữ, giá và địa chỉ trang, nên biểu tượng không chữ ở app lạ vẫn có thể lọt. App chat, mail, mật khẩu, terminal và T3 bị chặn; bản web của chúng (ví dụ Gmail) thì không. Bấm Esc hai lần để dừng. Không muốn cài: `NO_OPENDIVE=1`.
 
 **Giọng đọc.** Mặc định là Hoài My của Microsoft: câu đọc to được gửi sang Microsoft. Cần `uv`, không có thì đọc bằng giọng trên máy. Đổi trong Settings.
 

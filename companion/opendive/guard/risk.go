@@ -48,22 +48,45 @@ func searches(address string) bool {
 }
 
 // Focus is what the keyboard acts on: the focused element, the button Return
-// presses in this window, and the address of its page ("" when unknown).
-type Focus struct{ Role, Name, Default, Address string }
+// presses in this window, and the address of its page ("" when unknown) and
+// the title of the window.
+type Focus struct{ Role, Name, Default, Address, Title string }
 
-// question is what to ask the user before c, or "" when it may run at once.
-// It is asked whatever the model wrote or said it had asked.
-func (d *Desk) question(c command.Cmd, points [][2]float64) string {
+// question is what to ask the user before c, or "" when it may run at once, and
+// whether it is about money. It is asked whatever the model wrote or said it had
+// asked.
+func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 	app := d.Front()
-	press := func(p [2]float64) string {
-		name := d.Name(p[0], p[1])
-		switch {
-		case Risky(name):
-			return "Bấm “" + name + "”"
-		case name == "" && d.typed != "" && !(in(Browsers, app) && searches(d.Focus().Address)):
-			return "Bấm một nút không có tên, sau khi đã gõ chữ"
+	browser := in(Browsers, app)
+	page := func() (pay, ads bool) {
+		if !browser {
+			return false, false
 		}
-		return ""
+		f := d.Focus()
+		return money(f.Address, f.Title)
+	}
+	// named is the question for a button with a name, "" when it is harmless.
+	named := func(verb, name string, paying bool) (string, bool) {
+		costs := Spends(name) || (paying || d.spending.Load()) && proceedsWith(name)
+		if costs || Risky(name) {
+			return verb + " “" + name + "”", costs
+		}
+		return "", false
+	}
+	press := func(p [2]float64) (string, bool) {
+		name := d.Name(p[0], p[1])
+		pay, ads := page()
+		if q, costs := named("Bấm", name, pay || ads); q != "" {
+			return q, costs
+		}
+		switch {
+		case name != "":
+		case ads || pay && d.typed != "":
+			return "Bấm một nút không có tên trên trang có tiền", true
+		case d.typed != "" && !(browser && searches(d.Focus().Address)):
+			return "Bấm một nút không có tên, sau khi đã gõ chữ", d.spending.Load()
+		}
+		return "", false
 	}
 	switch c.Verb {
 	case "click":
@@ -72,9 +95,9 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) string {
 		}
 	case "drag":
 		if len(points) > 0 {
-			if name := d.Name(points[len(points)-1][0], points[len(points)-1][1]); Risky(name) {
-				return "Kéo vào “" + name + "”"
-			}
+			name := d.Name(points[len(points)-1][0], points[len(points)-1][1])
+			pay, ads := page()
+			return named("Kéo vào", name, pay || ads)
 		}
 	case "hold", "press":
 		if len(c.Words) == 0 || c.Words[0] == "mouse" {
@@ -86,31 +109,37 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) string {
 			return slices.ContainsFunc(names, func(n string) bool { return slices.Contains(k, n) || slices.Contains(d.held(), n) })
 		}
 		if has("cmd") && has("delete", "backspace", "forwarddelete") {
-			return "Bấm " + c.Words[0] + " (có thể xóa file hoặc nội dung)"
+			return "Bấm " + c.Words[0] + " (có thể xóa file hoặc nội dung)", false
 		}
 		if !has("return", "enter", "space") {
-			return ""
+			return "", false
 		}
 		f := d.Focus()
-		button := strings.HasSuffix(f.Role, "Button")
-		if button && Risky(f.Name) {
-			return "Bấm “" + f.Name + "”"
+		pay, ads := page()
+		onButton := strings.HasSuffix(f.Role, "Button")
+		if onButton {
+			if q, costs := named("Bấm", f.Name, pay || ads); q != "" {
+				return q, costs
+			}
 		}
 		if !has("return", "enter") {
-			return ""
+			return "", false
+		}
+		if (pay || ads) && !has("shift") {
+			return "Bấm " + c.Words[0] + " trên trang có tiền", true
 		}
 		if has("cmd", "ctrl", "control") {
-			return "Bấm " + c.Words[0] + " (thường là gửi)"
+			return "Bấm " + c.Words[0] + " (thường là gửi)", d.spending.Load()
 		}
-		if Risky(f.Default) {
-			return "Bấm “" + f.Default + "”"
+		if q, costs := named("Bấm", f.Default, false); q != "" {
+			return q, costs
 		}
 		// In a page, Return in a box of several lines sends in most chats. One line, as the address bar, goes or searches.
-		if in(Browsers, app) && d.typed != "" && !has("shift") && f.Role != "AXTextField" && f.Role != "AXComboBox" && !button && !searches(f.Address) {
-			return "Bấm Return trong trang web (có thể gửi đi)"
+		if browser && d.typed != "" && !has("shift") && f.Role != "AXTextField" && f.Role != "AXComboBox" && !onButton && !searches(f.Address) {
+			return "Bấm Return trong trang web (có thể gửi đi)", d.spending.Load()
 		}
 	}
-	return ""
+	return "", false
 }
 
 func (d *Desk) held() []string {

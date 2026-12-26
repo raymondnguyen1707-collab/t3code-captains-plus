@@ -38,8 +38,8 @@ func Mac() *Desk {
 			return str(C.od_read(C.double(x), C.double(y)))
 		},
 		Focus: func() Focus {
-			f := append(strings.Split(str(C.od_focus()), "\x1f"), "", "", "", "")
-			return Focus{f[0], f[1], f[2], f[3]}
+			f := append(strings.Split(str(C.od_focus()), "\x1f"), "", "", "", "", "")
+			return Focus{f[0], f[1], f[2], f[3], f[4]}
 		},
 		Pos:  input.Pos,
 		Held: input.Held,

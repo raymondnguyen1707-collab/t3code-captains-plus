@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/Alezander9/OpenDive/command"
 )
@@ -42,8 +43,28 @@ type Desk struct {
 	Pos   func() (x, y float64) // our pointer
 	Held  func() []string       // the keys we hold
 
-	typed string   // the last text we typed, until the user agrees to a press after it
-	no    []string // the questions he said no to
+	Free bool // the user turned the questions off, but for money
+
+	typed    string      // the last text we typed, until the user agrees to a press after it
+	no       []string    // the questions he said no to
+	spending atomic.Bool // this run is about money
+}
+
+// Heard takes a request of the user. One about money turns every question of
+// this run into one about money.
+func (d *Desk) Heard(request string) {
+	if about(request) {
+		d.spending.Store(true)
+	}
+}
+
+// Confirm answers the model's own ask. With the questions off it is yes, but
+// money is always the user's to answer.
+func (d *Desk) Confirm(text string) bool {
+	if d.Free && !d.spending.Load() && !about(text) {
+		return true
+	}
+	return d.Ask(text)
 }
 
 // Blind is true while a private app is in front.
@@ -76,17 +97,20 @@ func (d *Desk) Check(c command.Cmd, points [][2]float64) error {
 	}
 	if c.Verb == "text" && strings.TrimSpace(c.Text) != "" {
 		d.typed = c.Text
+		if card(c.Text) {
+			d.spending.Store(true)
+		}
 	}
-	if d.Ask == nil { // the user turned the questions off
-		return nil
-	}
-	q := d.question(c, points)
-	if q == "" {
+	q, costs := d.question(c, points)
+	if q == "" || d.Free && !costs {
 		return nil
 	}
 	text := q + "?"
+	if costs {
+		text = "Việc liên quan đến tiền. " + text
+	}
 	if d.typed != "" {
-		text += "\n\nChữ em vừa gõ: " + short(d.typed, 300)
+		text += "\n\nChữ em vừa gõ: " + clip(d.typed, 300)
 	}
 	no := fmt.Errorf("%w: the user said no: do not try it another way; finish and say what is left", command.ErrRefused)
 	if slices.Contains(d.no, q) {
@@ -97,14 +121,14 @@ func (d *Desk) Check(c command.Cmd, points [][2]float64) error {
 		return no
 	}
 	// The screen may have changed while the question was open.
-	if d.question(c, points) != q {
+	if again, _ := d.question(c, points); again != q {
 		return fmt.Errorf("%w: the screen changed while the user answered: look again", command.ErrRefused)
 	}
 	d.typed = ""
 	return nil
 }
 
-func short(s string, n int) string {
+func clip(s string, n int) string {
 	if r := []rune(s); len(r) > n {
 		return string(r[:n]) + "…"
 	}

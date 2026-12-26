@@ -119,7 +119,7 @@ char *od_read(double x, double y) {
 	}
 }
 
-// od_focus is role, name, the window's default button and the page's address, with \x1f between.
+// od_focus is role, name, the window's default button, the page's address and the window's title, with \x1f between.
 char *od_focus(void) {
 	__block pid_t pid;
 	dispatch_sync(dispatch_get_main_queue(), ^{ pid = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier; });
@@ -130,7 +130,7 @@ char *od_focus(void) {
 		id b = w ? value((__bridge AXUIElementRef)w, @"AXDefaultButton") : nil;
 		return strdup([@[
 			e ? text((__bridge AXUIElementRef)e, @[ @"AXRole" ]) : @"", e ? text((__bridge AXUIElementRef)e, said()) : @"",
-			b ? text((__bridge AXUIElementRef)b, said()) : @"", w ? text((__bridge AXUIElementRef)w, @[ @"AXDocument" ]) : @"",
+			b ? text((__bridge AXUIElementRef)b, said()) : @"", w ? text((__bridge AXUIElementRef)w, @[ @"AXDocument" ]) : @"", w ? text((__bridge AXUIElementRef)w, @[ @"AXTitle" ]) : @"",
 		] componentsJoinedByString:@"\x1f"].UTF8String);
 	}
 }

@@ -120,7 +120,8 @@ func TestNoIsNotAskedTwiceAndAChangedScreenDoesNotRun(t *testing.T) {
 }
 
 func TestTheQuestionsCanBeTurnedOff(t *testing.T) {
-	d := &Desk{Front: func() string { return "x" }, At: func(x, y float64) string { return "com.apple.Terminal" }}
+	d := &Desk{Free: true, Front: func() string { return "x" }, At: func(x, y float64) string { return "com.apple.Terminal" },
+		Focus: func() Focus { return Focus{} }, Ask: func(string) bool { t.Error("asked"); return false }}
 	send, _ := command.Parse("press cmd+return")
 	if err := d.Check(send, nil); err != nil {
 		t.Error(err)
@@ -128,5 +129,87 @@ func TestTheQuestionsCanBeTurnedOff(t *testing.T) {
 	click, _ := command.Parse("click 1,1")
 	if d.Check(click, [][2]float64{{1, 1}}) == nil {
 		t.Error("a shell still takes no input")
+	}
+}
+
+// With the questions off, money is still asked and no is no.
+func TestMoneyIsAlwaysAsked(t *testing.T) {
+	const web, app = "com.citrolabs.ego.lite", "com.apple.AppStore"
+	shop := Focus{Address: "https://shop.vn/checkout/123"}
+	chat := Focus{Address: "https://claude.ai/chat"}
+	for _, c := range []struct {
+		request, lines, front, name string
+		focus                       Focus
+		asks                        int
+	}{
+		{"", "click 1,1", web, "Thanh toán", chat, 1},
+		{"", "click 1,1", web, "Mua ngay", chat, 1},
+		{"", "click 1,1", app, "$4.99", Focus{}, 1},
+		{"", "click 1,1", app, "99.000 ₫", Focus{}, 1},
+		{"", "click 1,1", web, "Nạp tiền", chat, 1},
+		{"", "click 1,1", web, "Tiếp tục", shop, 1},
+		{"", "click 1,1", web, "Xác nhận", Focus{Title: "Thanh toán đơn hàng"}, 1},
+		{"", "click 1,1", web, "Publish", Focus{Address: "https://adsmanager.facebook.com/adsmanager/manage"}, 1},
+		{"", "click 1,1", web, "", Focus{Address: "https://ads.tiktok.com/i18n/dashboard"}, 1},
+		{"", "click 1,1", web, "Publish", Focus{Title: "Ads Manager - Campaigns"}, 1},
+		{"", "text 4111 1111 1111 1111|click 1,1", web, "", chat, 1},
+		{"", "text 500000|press return", web, "", Focus{Role: "AXTextField", Address: "https://ebanking.vietcombank.com.vn/"}, 1},
+		{"", "press return", web, "", shop, 1},
+		{"", "press space", web, "", Focus{Role: "AXButton", Name: "Place order"}, 1},
+		{"", "drag 1,1 2,2", web, "Subscribe", chat, 1},
+		{"mua giúp anh cái này", "click 1,1", web, "Xác nhận", chat, 1},
+		{"đăng ký gói pro", "text a@b.c|press return", web, "", chat, 1},
+		{"đặt đồ ăn trưa", "click 1,1", web, "Xác nhận", chat, 1},
+		{"", "click 1,1", web, "Complete your purchase and start your plan today", chat, 1},
+		// Not money: the questions stay off.
+		{"", "click 1,1", web, "Gửi", chat, 0},
+		{"", "click 1,1", web, "Xóa", chat, 0},
+		{"", "click 1,1", web, "Xóa", shop, 0},
+		{"", "click 1,1", web, "Gửi", shop, 1},
+		{"", "click 1,1", web, "Đăng nhập", chat, 0},
+		{"", "click 1,1", web, "Tiếp tục", chat, 0},
+		{"", "text hi|press return", web, "", chat, 0},
+		{"", "click 1,1", web, "Gửi", Focus{Address: "https://www.google.com/search?q=thanh+toan", Title: "thanh toán - Google"}, 0},
+		{"gửi tin chào Nam", "text hi|click 1,1", web, "", chat, 0},
+	} {
+		for _, yes := range []bool{false, true} {
+			asked := 0
+			d := &Desk{Free: true, Front: func() string { return c.front }, At: func(x, y float64) string { return c.front },
+				Ask: func(string) bool { asked++; return yes }, Name: func(x, y float64) string { return c.name },
+				Focus: func() Focus { return c.focus }, Pos: func() (x, y float64) { return 1, 1 }}
+			d.Heard(c.request)
+			var err error
+			for _, line := range strings.Split(c.lines, "|") {
+				cmd, perr := command.Parse(line)
+				if perr != nil {
+					t.Fatal(perr)
+				}
+				var points [][2]float64
+				for _, g := range cmd.Groups {
+					points = append(points, [2]float64{g.N[0], g.N[1]})
+				}
+				err = d.Check(cmd, points)
+			}
+			if asked != c.asks || (err == nil) != (c.asks == 0 || yes) {
+				t.Errorf("%q %q on %q, yes %v: asked %d, %v", c.request, c.lines, c.name, yes, asked, err)
+			}
+		}
+	}
+}
+
+func TestTheModelCannotAnswerForMoney(t *testing.T) {
+	asked := 0
+	d := &Desk{Free: true, Ask: func(string) bool { asked++; return false }}
+	if !d.Confirm("Gửi tin cho Nam?") || asked != 0 {
+		t.Error("a send is not asked")
+	}
+	for _, q := range []string{"Bật quảng cáo 200k một ngày?", "Trả 5 USD?", "Chuyển khoản cho Nam?"} {
+		if d.Confirm(q) {
+			t.Error(q)
+		}
+	}
+	d.Heard("thanh toán hóa đơn điện")
+	if d.Confirm("Làm tiếp?") || asked != 4 {
+		t.Error("asked", asked)
 	}
 }

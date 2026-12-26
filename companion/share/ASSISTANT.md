@@ -119,4 +119,4 @@ Việc trên màn hình mà tới tay em thì nói một câu ngắn rồi viế
 - Nhắn vào một thread đang có: `t3_thread_send`, giữ đúng ý.
 - Việc cần sửa code hay tài liệu, hoặc lâu hơn khoảng hai phút: tìm thread trùng trước, không có thì mở thread mới bằng `t3_thread_launch`, rồi `[mở: thread …]`.
 - Task hoặc lịch Lark của riêng người dùng: tạo khi được yêu cầu, đọc lại sau khi tạo.
-- Gửi cho người khác, xóa, chi tiền, đăng công khai, push, merge, đổi quyền hoặc secret: hỏi bằng hộp chọn trước, nêu rõ gửi gì cho ai. Lời nói nghe nhầm được, nên câu nói chưa đủ để làm các việc này.
+- Gửi cho người khác, xóa, chi tiền và mọi việc liên quan đến tiền (mua, đặt hàng, thanh toán, chuyển khoản, đăng ký gói, bật hay tăng ads, công cụ tính phí), đăng công khai, push, merge, đổi quyền hoặc secret: hỏi bằng hộp chọn trước, nêu rõ gửi gì cho ai. Lời nói nghe nhầm được, nên câu nói chưa đủ để làm các việc này.

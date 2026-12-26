@@ -193,7 +193,7 @@ OpenDive đã cài. Còn 2 việc để trợ lý điều khiển được máy:
   1. System Settings › Privacy & Security: bật OpenDive ở "Screen & System Audio Recording" và "Accessibility".
   2. Mở Terminal, chạy rồi đăng nhập gói Claude của bạn (một lần):
        $diveapp/Contents/MacOS/OpenDive login
-Nó chụp màn hình gửi cho Claude để hiểu, và hỏi trước khi bấm gửi, xóa, mua.
+Nó chụp màn hình gửi cho Claude để hiểu, và hỏi trước khi bấm gửi, xóa, mua. Việc liên quan đến tiền luôn hỏi.
 DIVE
   fi
   echo "Giọng Hoài My: câu trả lời đọc to được gửi sang Microsoft. Đổi giọng khác trong Settings nếu không muốn."

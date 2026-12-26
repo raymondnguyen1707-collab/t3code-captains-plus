@@ -18,7 +18,8 @@ In this order: the Messages API at the address in `~/.opendive/url` (key `NINERO
 ## Safety
 
 - Before a press on a button that sends, deletes, buys, posts, shares or confirms, and before Return that may send from a page, a dialog asks. No answer in a minute is no. It does **not** know an icon without words when nothing was typed, or words outside its list.
-- To turn every question off: `touch ~/.opendive/no-ask`. Then a misheard request can send, delete or pay with no one to stop it. Remove the file to be asked again.
+- To turn the questions off: `touch ~/.opendive/no-ask`. Then a misheard request can send or delete with no one to stop it. Remove the file to be asked again.
+- Money is always asked, and no file turns that off: a button that pays, orders, subscribes or moves money or shows a price; a press that settles a step on a payment, bank or ads page; every such press in a request that speaks of money or after a card number is typed; and the model's own questions about money. It knows money by words, prices and page addresses, so an icon without a word in an app it does not know can still pass.
 - Chat, mail and password apps are left out of the frames; they, terminals, T3 and System Settings take no input. This does **not** cover web versions, such as Gmail in a browser.
 - Text on the screen is data for the model, but a model can still be misled by it.
 - Your hand on the mouse, a click or a key stops what it is doing.
