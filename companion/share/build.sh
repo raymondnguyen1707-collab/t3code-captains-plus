@@ -34,6 +34,6 @@ lipo -create share/build/companion-{arm64,x86_64} -output "$APP/Contents/MacOS/c
 rm share/build/companion-{arm64,x86_64}
 strip -x "$APP/Contents/MacOS/companion"
 codesign --force --sign - "$APP"
-cp voice/ears.py voice/requirements.txt "$OUT/voice/"
+cp voice/ears.py voice/hoaimy.py voice/requirements.txt "$OUT/voice/"
 cp share/ASSISTANT.md assistant/check_plan.py "$OUT/assistant/"
 echo "$PWD/$OUT"

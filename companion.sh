@@ -2,6 +2,7 @@
 # Captains Plus companion: a small local app behind the parts of the interface that need your Mac:
 # Lark, your Obsidian vault, the voice assistant, news translation and focus reminders.
 # It listens on 127.0.0.1 only and starts at login.
+# It also installs OpenDive (macOS 26) so the assistant can see the screen and use the mouse; NO_OPENDIVE=1 skips it.
 #   install:          curl -fsSL <url>/companion.sh | bash        (or: ... | VAULT="/path/to/vault" bash)
 #   link assistant:   curl -fsSL <url>/companion.sh | bash -s assistant <environmentId> <threadId>
 #   remove:           curl -fsSL <url>/companion.sh | bash -s remove
@@ -15,6 +16,9 @@ main() {
   port="${CAPTAINS_PLUS_PORT:-18990}"
   ears_port="${CAPTAINS_PLUS_EARS_PORT:-18991}"
   name="captains-plus-companion.tar.xz"
+  dive="captains-plus-opendive.tar.xz"
+  diveapp="/Applications/OpenDive.app"
+  divemark="$target/.opendive-installed"
   label="local.t3.companion.share"
   ears="local.t3.ears.share"
   agents="$HOME/Library/LaunchAgents"
@@ -34,6 +38,10 @@ main() {
   case "${1:-}" in
     remove)
       stop "$label" "$ears" local.t3.companion.lite
+      if [ -f "$divemark" ]; then
+        "$diveapp/Contents/MacOS/OpenDive" stop >/dev/null 2>&1 || true
+        rm -rf "${diveapp:?}"
+      fi
       rm -rf "${target:?}"
       echo "Đã gỡ app phụ. Dữ liệu của bạn vẫn ở $data."
       return ;;
@@ -85,12 +93,12 @@ main() {
 
   work="$(mktemp -d)"
   trap 'rm -rf "${work:?}"' EXIT
-  echo "1/4 Tải app phụ"
+  echo "1/5 Tải app phụ"
   curl -fL --progress-bar -o "$work/$name" "$base/$name"
   curl -fsSL -o "$work/$name.sha256" "$base/$name.sha256"
   (cd "$work" && shasum -a 256 -c "$name.sha256" >/dev/null) || fail "File tải về bị hỏng, chạy lại."
 
-  echo "2/4 Cài vào $target"
+  echo "2/5 Cài vào $target"
   stop "$label" "$ears" local.t3.companion.lite
   mkdir -p "$target" "$agents" "$HOME/Library/Logs" "$data"
   rm -rf "${app:?}" "${target:?}/T3 Companion Lite.app" "${target:?}/assistant"
@@ -125,7 +133,7 @@ main() {
     T3_COMPANION_VAULT "$vault" T3_COMPANION_LARK "$lark" T3_COMPANION_PORT "$port" \
     T3_COMPANION_DATA "$data" PATH "$path"
 
-  echo "3/4 Kiểm tra"
+  echo "3/5 Kiểm tra"
   health=""
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     health="$(curl -s -m 3 -H 'x-t3-companion: 1' "http://127.0.0.1:$port/day" || true)"
@@ -138,7 +146,7 @@ main() {
   esac
 
   # Optional: Pipecat tells the assistant when a sentence has ended. Without it the window listens by loudness.
-  echo "4/4 Bộ nghe giọng nói (tùy chọn)"
+  echo "4/5 Bộ nghe và giọng đọc Hoài My (tùy chọn)"
   uv="$(command -v uv || true)"
   [ -n "$uv" ] || [ ! -x "$HOME/.local/bin/uv" ] || uv="$HOME/.local/bin/uv"
   if [ -n "$uv" ]; then
@@ -153,7 +161,42 @@ main() {
     echo "    Chưa có uv nên bỏ qua. Muốn có: brew install uv rồi chạy lại."
   fi
 
+  echo "5/5 OpenDive: để trợ lý xem màn hình, dùng chuột và bàn phím"
+  diving=""
+  if [ -n "${NO_OPENDIVE:-}" ]; then
+    echo "    Bỏ qua vì NO_OPENDIVE."
+  elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
+    echo "    Cần macOS 26 trở lên, bỏ qua."
+  elif [ -e "$diveapp" ] && [ ! -f "$divemark" ]; then
+    echo "    $diveapp đã có sẵn và không do script này cài, giữ nguyên."
+  else
+    curl -fL --progress-bar -o "$work/$dive" "$base/$dive"
+    curl -fsSL -o "$work/$dive.sha256" "$base/$dive.sha256"
+    (cd "$work" && shasum -a 256 -c "$dive.sha256" >/dev/null) || fail "File OpenDive tải về bị hỏng, chạy lại."
+    [ ! -x "$diveapp/Contents/MacOS/OpenDive" ] || "$diveapp/Contents/MacOS/OpenDive" stop >/dev/null 2>&1 || true
+    mkdir "$work/dive"
+    tar -xJf "$work/$dive" -C "$work/dive"
+    rm -rf "${diveapp:?}"
+    if mv "$work/dive/OpenDive.app" "$diveapp"; then
+      touch "$divemark"
+      diving=1
+      "$diveapp/Contents/MacOS/OpenDive" permissions || true
+    else
+      echo "    Không ghi được vào /Applications (cần tài khoản quản trị), bỏ qua."
+    fi
+  fi
+
   echo
+  if [ -n "$diving" ]; then
+    cat <<DIVE
+OpenDive đã cài. Còn 2 việc để trợ lý điều khiển được máy:
+  1. System Settings › Privacy & Security: bật OpenDive ở "Screen & System Audio Recording" và "Accessibility".
+  2. Mở Terminal, chạy rồi đăng nhập gói Claude của bạn (một lần):
+       $diveapp/Contents/MacOS/OpenDive login
+Nó chụp màn hình gửi cho Claude để hiểu, và hỏi trước khi bấm gửi, xóa, mua.
+DIVE
+  fi
+  echo "Giọng Hoài My: câu trả lời đọc to được gửi sang Microsoft. Đổi giọng khác trong Settings nếu không muốn."
   echo "Xong. Trong khoảng 1 phút sidebar có \"Ngày của anh\" và tab Brain."
   if [ -n "$vault" ]; then
     echo "Vault: $vault (macOS hỏi quyền đọc thư mục thì chọn Allow)"

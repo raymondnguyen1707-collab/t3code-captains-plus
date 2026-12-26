@@ -55,15 +55,26 @@ Một số phần cần một app nhỏ chạy trên máy bạn. Không cài th�
 curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/companion.sh | bash
 ```
 
-| Có thêm | Cần gì |
-|---|---|
-| **Brain**: đọc, tìm, sửa note | Vault Obsidian. Nhiều vault thì chạy lại với `VAULT="/đường/dẫn"` |
+| Có thêm                                 | Cần gì                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Brain**: đọc, tìm, sửa note           | Vault Obsidian. Nhiều vault thì chạy lại với `VAULT="/đường/dẫn"`                                                |
 | **Ngày của anh**: lịch, việc, lịch tuần | [lark-cli](https://www.npmjs.com/package/@larksuite/cli) đăng nhập tài khoản của bạn; script in lệnh nếu chưa có |
-| **Tập trung và nhắc sao nhãng** | Cho phép đọc tab trình duyệt khi macOS hỏi |
-| **Dịch tin sang tiếng Việt, đọc bài** | macOS 26 để dịch |
-| **Trợ lý giọng nói** (Ctrl+D, orb nổi) | Một thread trợ lý (xem dưới), đã bật Voice trong Settings của T3. `uv` nếu muốn ngắt câu tốt hơn |
+| **Tập trung và nhắc sao nhãng**         | Cho phép đọc tab trình duyệt khi macOS hỏi                                                                       |
+| **Dịch tin sang tiếng Việt, đọc bài**   | macOS 26 để dịch                                                                                                 |
+| **Trợ lý giọng nói** (Ctrl+D, orb nổi)  | Một thread trợ lý (xem dưới), đã bật Voice trong Settings của T3. `uv` nếu muốn ngắt câu tốt hơn                 |
 
 Cần macOS 14 trở lên.
+
+### Trợ lý điều khiển máy (OpenDive)
+
+`companion.sh` cài thêm [OpenDive](companion/opendive) (macOS 26): nói "mở YouTube", "bấm nút Lọc", "trên màn hình đang có gì" là trợ lý tự làm. Sau khi cài:
+
+1. Bật OpenDive trong System Settings › Privacy & Security, mục **Screen & System Audio Recording** và **Accessibility**.
+2. Mở Terminal, chạy `/Applications/OpenDive.app/Contents/MacOS/OpenDive login` và đăng nhập gói Claude của bạn. Có `ANTHROPIC_API_KEY` trong `~/.zshenv` thì không cần bước này (tính tiền theo API).
+
+**Nên biết.** Lúc chạy, ảnh màn hình được gửi cho Claude. Nó hỏi trước khi bấm gửi, đăng, xóa, mua; muốn tắt hỏi thì `touch ~/.opendive/no-ask`, khi đó câu nghe nhầm có thể gửi, xóa hay trả tiền mà không ai chặn. App chat, mail, mật khẩu, terminal và T3 bị chặn; bản web của chúng (ví dụ Gmail) thì không. Bấm Esc hai lần để dừng. Không muốn cài: `NO_OPENDIVE=1`.
+
+**Giọng đọc.** Mặc định là Hoài My của Microsoft: câu đọc to được gửi sang Microsoft. Cần `uv`, không có thì đọc bằng giọng trên máy. Đổi trong Settings.
 
 **Nối trợ lý:** sau khi cài app phụ, dán vào một thread T3:
 

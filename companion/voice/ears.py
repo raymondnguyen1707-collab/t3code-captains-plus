@@ -7,14 +7,15 @@ The T3 window sends 16 kHz 16-bit mono sound over a local WebSocket and gets bac
   {"type": "quiet"}            the voice stopped a moment ago
   {"type": "end", "p": 0.93}   Smart Turn: the sentence is finished, he is not only pausing
 
-Nothing leaves this Mac and nothing is written to disk. Speech to text, the assistant and the voice
-stay in T3.
+Nothing the ears hear leaves this Mac or is written to disk. Speech to text and the assistant stay in
+T3. The one thing sent out is what `hoaimy.py`, run by this same process, reads aloud.
 """
 
 import asyncio
 import json
 import os
 import sys
+from contextlib import nullcontext
 
 from loguru import logger
 from pipecat.audio.turn.smart_turn.base_smart_turn import SmartTurnParams
@@ -47,6 +48,11 @@ from pipecat.turns.user_stop.turn_analyzer_user_turn_stop_strategy import (
 from pipecat.turns.user_turn_processor import UserTurnProcessor
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
+
+try:
+    import hoaimy
+except ImportError:  # not part of the shared build
+    hoaimy = None
 
 RATE = 16_000
 PORT = int(os.environ.get("T3_EARS_PORT", "18991"))
@@ -150,7 +156,8 @@ async def main():
 
     runner = WorkerRunner(handle_sigint=True, handle_sigterm=True)
     await runner.add_workers(worker)
-    await runner.run()
+    async with hoaimy.serving(ORIGINS) if hoaimy else nullcontext():
+        await runner.run()
 
 
 if __name__ == "__main__":
