@@ -16,13 +16,13 @@ var spends = []string{
 	"renew", "boost", "bid", "book", "reserve", "rent", "withdraw", "deposit", "redeem",
 	"mua", "đặt hàng", "đặt mua", "thanh toán", "đăng ký", "chuyển tiền", "chuyển khoản", "nạp", "rút tiền", "trả tiền", "đặt cọc",
 	"đặt vé", "đặt phòng", "đặt xe", "đặt chỗ", "gia hạn", "nâng cấp", "ủng hộ", "quyên góp", "ngân sách", "budget",
+	"send money", "gửi tiền", "bán", "sell", "trade", "bet", "invest", "đầu tư", "đặt cược", "đặt lệnh", "đặt đơn", "đặt món", "đặt đồ",
+	"đặt cơm", "đặt trà sữa", "đặt grab", "đặt shopee", "đặt ngay", "đặt trước", "gọi xe", "gọi món", "charge", "trả góp", "trial", "dùng thử",
+	"bật quảng cáo", "chạy quảng cáo", "bật ads", "chạy ads", "turn on ads", "run ads", "promote",
 }
 
 // spoken are more words that make a whole request, or a question of the model, one about money.
-var spoken = []string{
-	"ads", "quảng cáo", "tiền", "giá", "phí", "đơn hàng", "đặt đơn", "đặt đồ", "đặt món", "đặt cơm", "đặt trà sữa", "đặt grab", "đặt shopee",
-	"gọi xe", "gọi món", "price", "cost", "money",
-}
+var spoken = []string{"ads", "quảng cáo", "tiền", "giá", "phí", "đơn hàng", "price", "cost", "money"}
 
 // proceeds are the words that settle a step. On a money page they pay.
 var proceeds = []string{
@@ -40,13 +40,14 @@ func words(s string) []string {
 
 func has(s string, list []string) bool {
 	t := " " + strings.Join(words(s), " ") + " "
-	t = strings.NewReplacer(" đăng nhập ", " ", " đăng xuất ", " ").Replace(t)
+	t = strings.NewReplacer(" đăng nhập ", " ", " đăng xuất ", " ", " bán chạy ", " ", " bán hàng ", " ").Replace(t)
 	return slices.ContainsFunc(list, func(w string) bool { return strings.Contains(t, " "+w+" ") })
 }
 
-// button is true for what can be the name of a button. A long text is something
-// to read. A button that pays often says more than others.
-func button(name string) bool { n := len(words(name)); return n > 0 && n <= 10 }
+// button is true for what can be the name of a button. A button that pays often
+// carries a whole sentence, as "Pay now and agree to the terms", so only a
+// paragraph is something to read.
+func button(name string) bool { n := len(words(name)); return n > 0 && n <= 40 }
 
 // Spends is true when a button with this name can pay, order or move money.
 func Spends(name string) bool {

@@ -10,6 +10,7 @@ int od_ask(const char *text);
 char *od_name(double x, double y);
 char *od_read(double x, double y);
 char *od_focus(void);
+int od_inert(double x, double y);
 */
 import "C"
 
@@ -41,7 +42,8 @@ func Mac() *Desk {
 			f := append(strings.Split(str(C.od_focus()), "\x1f"), "", "", "", "", "")
 			return Focus{f[0], f[1], f[2], f[3], f[4]}
 		},
-		Pos:  input.Pos,
-		Held: input.Held,
+		Inert: func(x, y float64) bool { return C.od_inert(C.double(x), C.double(y)) != 0 },
+		Pos:   input.Pos,
+		Held:  input.Held,
 	}
 }

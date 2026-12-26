@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"math"
 	"net/url"
 	"slices"
 	"strings"
@@ -10,9 +11,11 @@ import (
 )
 
 // Browsers show pages whose fields and buttons are not always named to Accessibility.
+// An app not listed counts as one when it tells the address of a web page.
 var Browsers = []string{
 	"com.citrolabs.ego", "com.google.Chrome", "com.brave.Browser", "com.apple.Safari", "com.microsoft.edgemac",
-	"company.thebrowser.", "com.vivaldi.Vivaldi", "org.mozilla.",
+	"company.thebrowser.", "com.vivaldi.Vivaldi", "org.mozilla.", "com.coccoc.", "com.operasoftware.", "com.openai.atlas",
+	"ai.perplexity.comet", "com.kagi.kagimacOS", "app.zen-browser.", "com.duckduckgo.macos.browser", "org.chromium.",
 }
 
 // risky are the words on a button that sends, deletes, buys, publishes or grants something.
@@ -57,14 +60,15 @@ type Focus struct{ Role, Name, Default, Address, Title string }
 // asked.
 func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 	app := d.Front()
-	browser := in(Browsers, app)
+	web := func(f Focus) bool { return in(Browsers, app) || strings.HasPrefix(f.Address, "http") }
 	page := func() (pay, ads bool) {
-		if !browser {
+		f := d.Focus()
+		if !web(f) {
 			return false, false
 		}
-		f := d.Focus()
 		return money(f.Address, f.Title)
 	}
+	searching := func() bool { f := d.Focus(); return web(f) && searches(f.Address) }
 	// named is the question for a button with a name, "" when it is harmless.
 	named := func(verb, name string, paying bool) (string, bool) {
 		costs := Spends(name) || (paying || d.spending.Load()) && proceedsWith(name)
@@ -80,10 +84,10 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 			return q, costs
 		}
 		switch {
-		case name != "":
-		case ads || pay && d.typed != "":
+		case len(words(name)) > 0 || d.Inert != nil && d.Inert(p[0], p[1]): // a box to type in is not a button, nor does a window control pay
+		case pay || ads: // a saved card pays with nothing typed
 			return "Bấm một nút không có tên trên trang có tiền", true
-		case d.typed != "" && !(browser && searches(d.Focus().Address)):
+		case d.typed != "" && !searching():
 			return "Bấm một nút không có tên, sau khi đã gõ chữ", d.spending.Load()
 		}
 		return "", false
@@ -95,7 +99,11 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 		}
 	case "drag":
 		if len(points) > 0 {
-			name := d.Name(points[len(points)-1][0], points[len(points)-1][1])
+			last := points[len(points)-1]
+			if !slices.ContainsFunc(points, func(p [2]float64) bool { return math.Hypot(p[0]-last[0], p[1]-last[1]) > 20 }) {
+				return press(last) // a drag that stays put is a click
+			}
+			name := d.Name(last[0], last[1])
 			pay, ads := page()
 			return named("Kéo vào", name, pay || ads)
 		}
@@ -121,11 +129,14 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 			if q, costs := named("Bấm", f.Name, pay || ads); q != "" {
 				return q, costs
 			}
+			if f.Name == "" && (pay || ads) {
+				return "Bấm một nút không có tên trên trang có tiền", true
+			}
 		}
 		if !has("return", "enter") {
 			return "", false
 		}
-		if (pay || ads) && !has("shift") {
+		if pay || ads { // Shift+Return sends a form too
 			return "Bấm " + c.Words[0] + " trên trang có tiền", true
 		}
 		if has("cmd", "ctrl", "control") {
@@ -135,7 +146,7 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 			return q, costs
 		}
 		// In a page, Return in a box of several lines sends in most chats. One line, as the address bar, goes or searches.
-		if browser && d.typed != "" && !has("shift") && f.Role != "AXTextField" && f.Role != "AXComboBox" && !onButton && !searches(f.Address) {
+		if web(f) && d.typed != "" && !has("shift") && f.Role != "AXTextField" && f.Role != "AXComboBox" && !onButton && !searches(f.Address) {
 			return "Bấm Return trong trang web (có thể gửi đi)", d.spending.Load()
 		}
 	}

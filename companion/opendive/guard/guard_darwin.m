@@ -86,6 +86,28 @@ char *od_name(double x, double y) {
 	}
 }
 
+// od_inert is 1 when what is at a point cannot pay: a box to type in, a button of
+// the window itself, or one of a toolbar outside the page.
+int od_inert(double x, double y) {
+	@autoreleasepool {
+		id all = CFBridgingRelease(AXUIElementCreateSystemWide());
+		AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)all, 0.4);
+		AXUIElementRef hit = NULL;
+		if (AXUIElementCopyElementAtPosition((__bridge AXUIElementRef)all, x, y, &hit) != kAXErrorSuccess || !hit) return 0;
+		id e = CFBridgingRelease(hit);
+		if ([@[ @"AXTextField", @"AXTextArea", @"AXComboBox" ] containsObject:value((__bridge AXUIElementRef)e, @"AXRole") ?: @""]) return 1;
+		if ([@[ @"AXCloseButton", @"AXMinimizeButton", @"AXZoomButton", @"AXFullScreenButton" ] containsObject:value((__bridge AXUIElementRef)e, @"AXSubrole") ?: @""]) return 1;
+		BOOL toolbar = NO;
+		for (int i = 0; e && i < 40; i++) {
+			NSString *role = value((__bridge AXUIElementRef)e, @"AXRole") ?: @"";
+			if ([role isEqualToString:@"AXWebArea"]) return 0; // a page may name its own parts a toolbar
+			if ([role isEqualToString:@"AXToolbar"]) toolbar = YES;
+			e = value((__bridge AXUIElementRef)e, @"AXParent");
+		}
+		return toolbar;
+	}
+}
+
 // od_read reads the words drawn at a point, on this Mac. Many pages name nothing to Accessibility.
 char *od_read(double x, double y) {
 	@autoreleasepool {

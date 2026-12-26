@@ -40,8 +40,9 @@ type Desk struct {
 	Ask   func(text string) bool
 	Name  func(x, y float64) string // what the button or text at a point says; "" when nothing does
 	Focus func() Focus
-	Pos   func() (x, y float64) // our pointer
-	Held  func() []string       // the keys we hold
+	Inert func(x, y float64) bool // what is at the point cannot pay: a box to type in, a window control
+	Pos   func() (x, y float64)   // our pointer
+	Held  func() []string         // the keys we hold
 
 	Free bool // the user turned the questions off, but for money
 

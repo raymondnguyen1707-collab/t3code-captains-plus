@@ -161,11 +161,35 @@ func TestMoneyIsAlwaysAsked(t *testing.T) {
 		{"đăng ký gói pro", "text a@b.c|press return", web, "", chat, 1},
 		{"đặt đồ ăn trưa", "click 1,1", web, "Xác nhận", chat, 1},
 		{"", "click 1,1", web, "Complete your purchase and start your plan today", chat, 1},
+		{"", "click 1,1", web, "Pay now and I agree to the terms of service and privacy policy", shop, 1},
+		{"", "click 1,1", web, "Thanh toán ngay và đồng ý với điều khoản dịch vụ của chúng tôi", shop, 1},
+		{"", "click 1,1", web, "Gửi tiền", chat, 1},
+		{"", "click 1,1", web, "Send money", chat, 1},
+		{"", "click 1,1", web, "Bán", chat, 1},
+		{"", "click 1,1", web, "Place trade", chat, 1},
+		{"", "click 1,1", web, "Đặt lệnh", chat, 1},
+		{"", "click 1,1", web, "Đặt đơn", chat, 1},
+		{"", "click 1,1", web, "Đặt món", chat, 1},
+		{"", "click 1,1", web, "Bật quảng cáo", chat, 1},
+		{"", "click 1,1", web, "Start free trial", chat, 1},
+		{"", "click 1,1", web, "", shop, 1},  // a saved card, nothing typed
+		{"", "click 1,1", web, "→", shop, 1}, // an icon read as a sign
+		{"", "drag 1,1 1,1", web, "", shop, 1},
+		{"", "press shift+return", web, "", shop, 1},
+		{"", "press space", web, "", Focus{Role: "AXButton", Address: shop.Address}, 1},
+		{"", "click 1,1", "com.coccoc.Coccoc", "Xác nhận", shop, 1},
+		{"", "click 1,1", "com.operasoftware.Opera", "Xác nhận", shop, 1},
+		{"", "click 1,1", "com.openai.atlas", "Xác nhận", shop, 1},
+		{"", "click 1,1", "org.example.newbrowser", "Xác nhận", shop, 1},
 		// Not money: the questions stay off.
 		{"", "click 1,1", web, "Gửi", chat, 0},
 		{"", "click 1,1", web, "Xóa", chat, 0},
 		{"", "click 1,1", web, "Xóa", shop, 0},
 		{"", "click 1,1", web, "Gửi", shop, 1},
+		{"", "click 1,1", web, "Bán chạy", chat, 0},
+		{"", "click 1,1", web, "", chat, 0},
+		{"", "drag 1,1 1,1", web, "", chat, 0},
+		{"", "click 1,1", app, "Xác nhận", Focus{}, 0},
 		{"", "click 1,1", web, "Đăng nhập", chat, 0},
 		{"", "click 1,1", web, "Tiếp tục", chat, 0},
 		{"", "text hi|press return", web, "", chat, 0},
@@ -211,5 +235,16 @@ func TestTheModelCannotAnswerForMoney(t *testing.T) {
 	d.Heard("thanh toán hóa đơn điện")
 	if d.Confirm("Làm tiếp?") || asked != 4 {
 		t.Error("asked", asked)
+	}
+}
+
+// Clicking into a box of a payment page, or closing its window, is not a press that pays.
+func TestWhatCannotPayIsNotAsked(t *testing.T) {
+	d := &Desk{Free: true, Front: func() string { return "com.apple.Safari" }, At: func(x, y float64) string { return "com.apple.Safari" },
+		Name: func(x, y float64) string { return "" }, Inert: func(x, y float64) bool { return true },
+		Focus: func() Focus { return Focus{Address: "https://shop.vn/checkout/1"} }, Ask: func(string) bool { t.Error("asked"); return false }}
+	c, _ := command.Parse("click 1,1")
+	if err := d.Check(c, [][2]float64{{1, 1}}); err != nil {
+		t.Error(err)
 	}
 }
