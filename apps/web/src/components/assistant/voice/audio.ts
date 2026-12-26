@@ -11,6 +11,7 @@ import { chooseRecordingMicrophone } from "~/speech/browserMicrophones";
 import workletUrl from "~/speech/pcmWorklet.ts?worker&url";
 import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
 import { readPreparedConnection } from "../../../state/session";
+import { HOAI_MY, sayWithHoaiMy } from "./hoaimy";
 import { ACK, sayInVietnamese } from "./sentences.logic";
 import type { Clip, Voice } from "./speaker";
 
@@ -21,8 +22,12 @@ export interface VoiceChoice {
   readonly label: string;
   readonly note: string;
 }
-/** The voices of the model that read Vietnamese well, with their pitch as measured on this Mac. */
+/**
+ * HoàiMy, then the voices of the local model that read Vietnamese well, with their pitch as measured
+ * on this Mac.
+ */
 export const VOICES: ReadonlyArray<VoiceChoice> = [
+  { id: HOAI_MY, label: "Hoài My", note: "Microsoft, cần mạng" },
   { id: "F1", label: "Nữ dễ thương", note: "216 Hz, mềm" },
   { id: "F2", label: "Nữ trong", note: "235 Hz, cao" },
   { id: "M3", label: "Nam trầm", note: "111 Hz, gọn" },
@@ -32,7 +37,9 @@ export const VOICES: ReadonlyArray<VoiceChoice> = [
   { id: "F3", label: "Nữ trầm", note: "190 Hz, rõ" },
   { id: "F5", label: "Nữ ấm", note: "190 Hz" },
 ];
-export const DEFAULT_VOICE = "F1";
+export const DEFAULT_VOICE: string = HOAI_MY;
+/** Reads in place of HoàiMy when Microsoft does not answer. */
+const BACKUP_VOICE = "F1";
 
 const connectionOf = (environmentId: EnvironmentId) => {
   const prepared = readPreparedConnection(environmentId);
@@ -193,13 +200,25 @@ export function localVoice(
         isSystem = false;
         return playback(kept);
       }
+      const keep = (audio: AudioBuffer) => {
+        isSystem = false;
+        return playback(audio);
+      };
       try {
+        if (voice() === HOAI_MY) {
+          const sound = await sayWithHoaiMy(text).catch(() => null);
+          if (sound) {
+            const audio = await speaker().context.decodeAudioData(sound);
+            if (sentence === ACK) ready.set(key, audio);
+            return keep(audio);
+          }
+        }
         const prepared = connectionOf(environmentId());
         const speech = await runEnvironmentSpeech(
           startSpeechSynthesis(prepared, "local", {
             text,
             model: VOICE_MODEL,
-            voice: voice(),
+            voice: voice() === HOAI_MY ? BACKUP_VOICE : voice(),
             speed: 1.05,
             language: "vi",
           }),
@@ -207,9 +226,9 @@ export function localVoice(
         const response = await fetch(speech.url, { signal: AbortSignal.timeout(30_000) });
         if (!response.ok) throw new Error(`Voice answered ${response.status}`);
         const audio = await speaker().context.decodeAudioData(await response.arrayBuffer());
-        if (sentence === ACK) ready.set(key, audio);
-        isSystem = false;
-        return playback(audio);
+        // A stand-in is not kept, so that HoàiMy is asked again next time.
+        if (sentence === ACK && voice() !== HOAI_MY) ready.set(key, audio);
+        return keep(audio);
       } catch {
         isSystem = true;
         onFallback();

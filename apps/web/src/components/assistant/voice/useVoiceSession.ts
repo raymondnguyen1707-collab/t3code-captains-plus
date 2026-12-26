@@ -74,7 +74,7 @@ interface Asked {
   readonly isSent?: boolean;
 }
 
-const VOICE_KEY = "t3code:voice:voice:v3";
+const VOICE_KEY = "t3code:voice:voice:v4";
 
 /** Where this conversation runs. The engine outlives renders and reads it as it goes. */
 const target = {
