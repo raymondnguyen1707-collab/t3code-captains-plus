@@ -50,7 +50,7 @@ import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MOD
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
 import { ACK, afterAck, sentencesOf } from "./sentences.logic";
-import { VOCABULARY } from "./vocabulary";
+import { wordsToListenFor } from "./vocabulary";
 import { Speaker } from "./speaker";
 
 /** An answer this window can give by itself, without the assistant. */
@@ -108,7 +108,7 @@ export function voiceEngine(): VoiceEngine {
         return transcribe(target.hearing, pcm, {
           speechLanguage: "vi",
           speechTranslateToEnglish: false,
-          speechCustomWords: [...getClientSettings().speechCustomWords, ...VOCABULARY],
+          speechCustomWords: wordsToListenFor(getClientSettings().speechCustomWords),
           speechRemoveFillerWords: true,
           speechSilenceFiltering: true,
         });

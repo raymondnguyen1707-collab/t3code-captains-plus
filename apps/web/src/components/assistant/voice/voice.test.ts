@@ -1,3 +1,5 @@
+import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
+import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
 import { describe, expect, it } from "vite-plus/test";
 
 import { type Ears, type EarsEvent, eventOf, int16Of } from "./ears";
@@ -12,6 +14,21 @@ import {
 import { VoiceEngine } from "./engine";
 import { ACK, afterAck, sayInVietnamese, sentencesOf, speakable } from "./sentences.logic";
 import { Speaker } from "./speaker";
+import { wordsToListenFor } from "./vocabulary";
+
+describe("the words sent with a recording", () => {
+  // A request the dictionary check refuses never leaves the app, so nothing he says is heard.
+  it.each([
+    ["none of his own", []],
+    ["his own repeating built-in ones", [{ term: "Zalo", aliases: ["du túp"] }]],
+  ])("is accepted with %s", (_, personal) => {
+    const options = {
+      ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+      speechCustomWords: wordsToListenFor(personal),
+    };
+    expect(() => encodeSpeechPcmRequest(new Uint8Array(16), options)).not.toThrow();
+  });
+});
 
 describe("when a turn ends", () => {
   it("goes by the words while Pipecat is away", () => {

@@ -1,10 +1,11 @@
 import type { SpeechCustomWords } from "@t3tools/contracts";
+import { resolveSpeechVocabulary } from "@t3tools/shared/speech";
 
 import { MESSAGE_APPS } from "../../workspace/messages.logic";
 import { APPS } from "../../workspace/workspace.logic";
 
 /** Names he says to the assistant, with the ways the speech model has written them down. */
-export const VOCABULARY: SpeechCustomWords = [
+const VOCABULARY: SpeechCustomWords = [
   { term: "YouTube", aliases: ["du túp", "diu túp", "yu túp", "youtobe"] },
   { term: "Safari", aliases: ["severy", "sa pha ri", "xa pha ri", "sa fa ri"] },
   { term: "Chrome", aliases: ["crôm", "chrom", "cờ rôm"] },
@@ -16,3 +17,7 @@ export const VOCABULARY: SpeechCustomWords = [
     .filter(({ name }) => name.length > 2)
     .map(({ name }) => ({ term: name, aliases: [] })),
 ];
+
+/** His own words first. A spelling listed twice gets the whole recording refused, so each goes once. */
+export const wordsToListenFor = (personal: SpeechCustomWords): SpeechCustomWords =>
+  resolveSpeechVocabulary({ project: personal, personal: VOCABULARY }).speechCustomWords;
