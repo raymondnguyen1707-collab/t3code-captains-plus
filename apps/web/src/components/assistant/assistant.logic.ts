@@ -267,6 +267,12 @@ const NOT_BY_HAND =
   /(^| )(gửi|nhắn|đăng|đăng ký|đăng nhập|xóa|xoá|mua|bán|đặt|thanh toán|chuyển khoản|chuyển tiền|trả tiền|hủy|huỷ|mời|duyệt|xuất bản|cài|cài đặt|gỡ|quyền|mật khẩu|quảng cáo|ads|publish|submit|merge|push|deploy|delete|send|post|buy|pay|lark|zalo|telegram|whatsapp|slack|messenger|mail|email|gmail|outlook|youtube|facebook|tiktok|instagram|netflix|thread|agent|brain|note|ticket|linear|terminal)(?= |$)/u;
 const LEAD_IN =
   /^(em ơi|này em|ơi|ờ|ok|okay|oke|thôi|đúng rồi|được rồi|em|giúp anh|cho anh|anh muốn|anh cần|làm ơn|hãy|rồi|dạ|ừ|à) (?=.)/u;
+/**
+ * "Xem dạng danh sách", "ẩn thanh bên": names of view controls, said whole. "Lưu" and "hoàn tác" are
+ * not here, because he may mean what the assistant wrote.
+ */
+const VIEW =
+  /^(?:(?:(?:xem|chọn|đổi sang|chuyển sang|để|hiện) )?(?:theo |ở )?dạng (?:danh sách|biểu tượng|cột|thư viện)|(?:ẩn|hiện) thanh bên|phóng to|thu nhỏ|(?:xem |về )?kích thước thật)$/u;
 /** "Mở clip đầu tiên": which one it is can only be seen on the screen. */
 const NTH =
   /^(mở|chọn|xem|bật|bấm|vào) (cái )?(clip|video|link|kết quả|ảnh|hình|nút|bài|trang|tab)( .+)? (đầu tiên|đầu|cuối cùng|cuối|thứ \p{L}+|số \p{N}+)$/u;
@@ -308,6 +314,7 @@ export function isForHands(words: string, isWorking = false): boolean {
   return (
     BY_HAND.some((shape) => shape.test(said)) ||
     NTH.test(withoutTail(said)) ||
+    VIEW.test(withoutTail(said)) ||
     (isWorking && CORRECTION.test(said))
   );
 }

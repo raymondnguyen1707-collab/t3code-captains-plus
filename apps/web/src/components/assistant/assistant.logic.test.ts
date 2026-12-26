@@ -151,6 +151,29 @@ describe("a job for the mouse and keyboard", () => {
       expect(isForHands(words), words).toBe(true);
   });
 
+  it("starts at once for the view of the app in front", () => {
+    for (const words of [
+      "Xem dạng danh sách",
+      "chọn dạng biểu tượng giúp anh",
+      "Đổi sang dạng cột đi em",
+      "ẩn thanh bên",
+      "Hiện thanh bên nhé.",
+      "phóng to",
+      "Thu nhỏ đi em",
+      "xem kích thước thật",
+    ])
+      expect(isForHands(words), words).toBe(true);
+    for (const words of [
+      "xem danh sách đơn hàng",
+      "xem dạng danh sách công việc hôm nay",
+      "trình bày dạng danh sách cho anh",
+      "đừng ẩn thanh bên",
+      "lưu đi em",
+      "hoàn tác",
+    ])
+      expect(isForHands(words), words).toBe(false);
+  });
+
   it("goes to the assistant when it sends, deletes, buys, is private or is doubtful", () => {
     for (const words of [
       "Bấm nút Đăng công khai",
