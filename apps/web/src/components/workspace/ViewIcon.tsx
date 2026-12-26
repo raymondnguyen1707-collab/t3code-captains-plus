@@ -10,6 +10,18 @@ import {
 } from "lucide-react";
 
 import { cn } from "~/lib/utils";
+import discord from "./icons/discord.svg";
+import facebook from "./icons/facebook.svg";
+import googlechat from "./icons/googlechat.svg";
+import instagram from "./icons/instagram.svg";
+import linkedin from "./icons/linkedin.svg";
+import messenger from "./icons/messenger.svg";
+import microsoftteams from "./icons/microsoftteams.svg";
+import pinterest from "./icons/pinterest.svg";
+import reddit from "./icons/reddit.svg";
+import threads from "./icons/threads.svg";
+import tiktok from "./icons/tiktok.svg";
+import youtube from "./icons/youtube.svg";
 import chatgpt from "./icons/chatgpt.svg";
 import notebooklm from "./icons/notebooklm.svg";
 import x from "./icons/x.png";
@@ -24,6 +36,14 @@ const APP_ICONS: Readonly<Record<AppId, string>> = {
   chatgpt,
   notebooklm,
   x,
+  facebook,
+  instagram,
+  tiktok,
+  youtube,
+  threads,
+  linkedin,
+  reddit,
+  pinterest,
 };
 const PAGE_ICONS: Readonly<Record<PageId, LucideIcon>> = {
   observatory: NetworkIcon,
@@ -37,6 +57,10 @@ const MESSAGE_ICONS: Readonly<Record<MessageAppId, string>> = {
   telegram,
   zalo,
   slack,
+  messenger,
+  discord,
+  googlechat,
+  microsoftteams,
 };
 
 export function MessageIcon(props: {
@@ -44,6 +68,24 @@ export function MessageIcon(props: {
   readonly className?: string | undefined;
 }) {
   return <Picture src={MESSAGE_ICONS[props.app]} className={props.className} />;
+}
+
+/** An added site has no icon of its own here: its first letter stands for it. */
+export function LinkIcon(props: {
+  readonly name: string;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted-foreground/25 font-medium text-3xs uppercase",
+        props.className,
+      )}
+    >
+      {Array.from(props.name)[0]}
+    </span>
+  );
 }
 
 export function AppIcon({

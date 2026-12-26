@@ -9,7 +9,7 @@ import {
   type AppGroups,
   removeGroup,
   renameGroup,
-  toggleHidden,
+  toggleApp,
 } from "../workspace/appGroups.logic";
 import { AppGroupsDnd, groupDragId, useSortablePart } from "../workspace/AppGroupsDnd";
 import { type ShownGroup, useAppGroups } from "../workspace/appGroupsStore";
@@ -170,7 +170,7 @@ function AppRow({ app, change }: { app: ShownGroup["apps"][number]; change: Chan
         size="sm"
         aria-label={`Hiện ${app.name}`}
         checked={!app.isHidden}
-        onCheckedChange={() => change((state) => toggleHidden(state, app.key))}
+        onCheckedChange={() => change((state) => toggleApp(state, app.key, app.isExtra === true))}
       />
     </li>
   );

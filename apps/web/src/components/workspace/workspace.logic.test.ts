@@ -35,6 +35,7 @@ import {
   type View,
   webUrlOf,
   type Workspace,
+  isPrivateView,
 } from "./workspace.logic";
 
 const EMPTY: View = { kind: "empty" };
@@ -196,7 +197,9 @@ describe("workspace", () => {
     expect(urlOf("notebooklm", "https://accounts.google.com/")).toMatchObject({
       url: APPS.notebooklm.url,
     });
-    expect(new Set(APP_IDS.map((app) => APPS[app].shortcut)).size).toBe(APP_IDS.length);
+    // Only apps that open beside a thread have a key there.
+    const beside = APP_IDS.filter((app) => !APPS[app].isPrivate);
+    expect(new Set(beside.map((app) => APPS[app].shortcut)).size).toBe(beside.length);
   });
 
   it("survives damaged storage", () => {
@@ -237,5 +240,22 @@ describe("addresses", () => {
     expect(webUrlOf("localhost:3000")).toBe("http://localhost:3000/");
     for (const words of ["", "studio", "bug fixer", "v1.2", "javascript:alert(1)"])
       expect(webUrlOf(words)).toBeNull();
+  });
+});
+
+describe("private pages", () => {
+  it("keeps social sites and added links apart from the profile agents use", () => {
+    expect(isPrivateView({ kind: "app", app: "facebook", url: APPS.facebook.url })).toBe(true);
+    expect(isPrivateView({ kind: "app", app: "x", url: APPS.x.url })).toBe(false);
+    const link = {
+      kind: "web",
+      url: "https://example.com/",
+      isPrivate: true,
+      site: "one",
+    } as const;
+    expect(isPrivateView(link)).toBe(true);
+    // Saved and read back, it is still private and still the same site.
+    const saved = readWorkspace({ views: { a: link } });
+    expect(saved.views["a"]).toEqual(link);
   });
 });

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  NO_APP_GROUPS,
   addGroup,
+  addLink,
   arrangeApps,
   moveApp,
   moveGroup,
-  NO_APP_GROUPS,
   removeGroup,
+  removeLink,
+  toggleApp,
 } from "./appGroups.logic";
 
 const KNOWN = [
@@ -50,5 +53,19 @@ describe("app groups", () => {
     ]);
     const single = addGroup(NO_APP_GROUPS, "a", "A");
     expect(removeGroup(single, "a")).toBe(single);
+  });
+});
+
+describe("apps that start off", () => {
+  it("adds and removes one, and keeps the sites added by address", () => {
+    const on = toggleApp(NO_APP_GROUPS, "app:reddit", true);
+    expect(on.added).toEqual(["app:reddit"]);
+    expect(toggleApp(on, "app:reddit", true).added).toEqual([]);
+    expect(toggleApp(NO_APP_GROUPS, "app:x", false).hidden).toEqual(["app:x"]);
+    const linked = addLink(on, "one", " ", "https://example.com/feed");
+    expect(linked.links).toEqual([
+      { id: "one", name: "example.com", url: "https://example.com/feed" },
+    ]);
+    expect(removeLink(linked, "one").links).toEqual([]);
   });
 });

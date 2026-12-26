@@ -35,7 +35,7 @@ import {
 } from "./messages.logic";
 import { alertUser, markSeen, noteNotice, noteTitle, showMessages } from "./messagesStore";
 import { useAppsHere } from "./messagesSync";
-import type { View } from "./workspace.logic";
+import { isPrivateView, SOCIAL_PROFILE, type View } from "./workspace.logic";
 import {
   focus,
   open,
@@ -65,6 +65,9 @@ export function WorkspaceWebHost() {
     useShallow((state) => Object.keys(state.views).filter((id) => urlOf(state.views[id]) !== null)),
   );
   const running = useAppsHere();
+  const privatePages = useWorkspace(
+    useShallow((state) => Object.keys(state.views).filter((id) => isPrivateView(state.views[id]))),
+  );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the desktop reports page titles, addresses and opened links through its bridge
   useEffect(() => {
@@ -79,7 +82,11 @@ export function WorkspaceWebHost() {
         if (panelId === null) return;
         // The workspace may be off screen while he reads a conversation.
         if (isMessagePanel(panelId)) window.desktopBridge?.openExternal(url);
-        else if (panelId in useWorkspace.getState().views) open({ kind: "web", url });
+        else {
+          // A link from a private page, a sign-in among them, stays in the same profile.
+          const view = useWorkspace.getState().views[panelId];
+          if (view) open({ kind: "web", url, ...(isPrivateView(view) ? { isPrivate: true } : {}) });
+        }
       }),
     ];
     return () => {
@@ -96,11 +103,12 @@ export function WorkspaceWebHost() {
         .toSorted()
         .map((id) => (
           <WebPage
-            key={id}
+            // A page keeps the profile it attached with, so a change of profile is a new page.
+            key={`${id}:${privatePages.includes(id)}`}
             app={null}
             panelId={id}
             environmentId={environmentId}
-            profileId={profileId}
+            profileId={privatePages.includes(id) ? SOCIAL_PROFILE : profileId}
           />
         ))}
       {/* Message apps run from the start, on screen or not. */}

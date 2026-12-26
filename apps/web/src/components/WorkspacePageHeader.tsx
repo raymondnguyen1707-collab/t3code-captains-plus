@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cn } from "../lib/utils";
 import { MessageBar } from "./workspace/MessageBar";
@@ -8,6 +8,7 @@ export function WorkspacePageHeader({
   electron = false,
   reserveNativeControls = electron,
   messages = true,
+  trailing,
   className,
   children,
   ...props
@@ -16,6 +17,8 @@ export function WorkspacePageHeader({
   readonly reserveNativeControls?: boolean;
   /** False where the page has its own place for the message apps, or none. */
   readonly messages?: boolean;
+  /** Stands at the far end, after the message apps. */
+  readonly trailing?: ReactNode;
 }) {
   return (
     <header
@@ -30,6 +33,7 @@ export function WorkspacePageHeader({
     >
       {children}
       {messages ? <MessageBar className="ms-auto" /> : null}
+      {trailing}
     </header>
   );
 }

@@ -11,6 +11,12 @@ export type AppGroup = typeof Group.Type;
 export const AppGroups = Schema.Struct({
   groups: Schema.Array(Group),
   hidden: Schema.Array(Schema.String),
+  /** Apps that start off and were added. */
+  added: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Sites the user added by address. */
+  links: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, url: Schema.String })),
+  ),
 });
 export type AppGroups = typeof AppGroups.Type;
 export const NO_APP_GROUPS: AppGroups = { groups: [], hidden: [] };
@@ -80,6 +86,26 @@ export const toggleHidden = (state: AppGroups, app: string): AppGroups => ({
   hidden: state.hidden.includes(app)
     ? state.hidden.filter((hidden) => hidden !== app)
     : [...state.hidden, app],
+});
+
+/** Turns an app on or off, also one that starts off. */
+export function toggleApp(state: AppGroups, app: string, isExtra: boolean): AppGroups {
+  if (!isExtra) return toggleHidden(state, app);
+  const added = state.added ?? [];
+  return {
+    ...state,
+    hidden: state.hidden.filter((hidden) => hidden !== app),
+    added: added.includes(app) ? added.filter((other) => other !== app) : [...added, app],
+  };
+}
+
+export const addLink = (state: AppGroups, id: string, name: string, url: string): AppGroups => ({
+  ...state,
+  links: [...(state.links ?? []), { id, name: name.trim() || new URL(url).hostname, url }],
+});
+export const removeLink = (state: AppGroups, id: string): AppGroups => ({
+  ...state,
+  links: (state.links ?? []).filter((link) => link.id !== id),
 });
 
 /** Takes `from` out and puts it where `onto` is, so the others close up as they do on screen. */

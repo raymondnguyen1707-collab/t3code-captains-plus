@@ -26,7 +26,19 @@ interface App {
   readonly category: string;
   /** Another address the app sends its visitors to. */
   readonly alias?: string;
+  /** Signs in to a browser profile of its own, which agents do not browse with. */
+  readonly isPrivate?: boolean;
+  /** Stays off until the user adds it. */
+  readonly isExtra?: boolean;
 }
+const social = (name: string, url: string, isExtra = false): App => ({
+  name,
+  url,
+  category: "Social",
+  shortcut: "",
+  isPrivate: true,
+  isExtra,
+});
 const KNOWN_APPS = {
   chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/", category: "AI Tools", shortcut: "1" },
   notebooklm: {
@@ -37,10 +49,25 @@ const KNOWN_APPS = {
     shortcut: "2",
   },
   x: { name: "X", url: "https://x.com/", category: "Social", shortcut: "3" },
+  facebook: social("Facebook", "https://www.facebook.com/"),
+  instagram: social("Instagram", "https://www.instagram.com/"),
+  tiktok: social("TikTok", "https://www.tiktok.com/"),
+  youtube: social("YouTube", "https://www.youtube.com/", true),
+  threads: social("Threads", "https://www.threads.com/", true),
+  linkedin: social("LinkedIn", "https://www.linkedin.com/", true),
+  reddit: social("Reddit", "https://www.reddit.com/", true),
+  pinterest: social("Pinterest", "https://www.pinterest.com/", true),
 } satisfies Readonly<Record<string, App>>;
 export type AppId = keyof typeof KNOWN_APPS;
 export const APPS: Readonly<Record<AppId, App>> = KNOWN_APPS;
 export const APP_IDS = Object.keys(APPS) as ReadonlyArray<AppId>;
+/** Whether the page of a view keeps its sign-in away from the profile agents use. */
+export const isPrivateView = (view: View | undefined): boolean =>
+  view?.kind === "app"
+    ? APPS[view.app].isPrivate === true
+    : view?.kind === "web" && view.isPrivate === true;
+/** The browser profile of private pages. */
+export const SOCIAL_PROFILE = "captains-social";
 /** Whether an address belongs to the app itself, not to some site it linked to. */
 export const isAppPage = (app: AppId, address: string): boolean => {
   if (!URL.canParse(address)) return false;
@@ -62,7 +89,13 @@ export const PAGE_IDS = Object.keys(PAGES) as ReadonlyArray<PageId>;
 export type View =
   | { readonly kind: "empty" }
   | { readonly kind: "app"; readonly app: AppId; readonly url: string }
-  | { readonly kind: "web"; readonly url: string }
+  /** `site` names the added link it was opened from, wherever that page has gone since. */
+  | {
+      readonly kind: "web";
+      readonly url: string;
+      readonly isPrivate?: boolean;
+      readonly site?: string;
+    }
   | { readonly kind: "page"; readonly page: PageId }
   /** `draftId` stays after the first message, so that the chat keeps its place on screen. */
   | {
@@ -104,7 +137,8 @@ export const sameView = (a: View, b: View): boolean => {
   if (a.kind === "thread")
     return b.kind === "thread" && a.threadId === b.threadId && a.environmentId === b.environmentId;
   if (a.kind === "draft") return b.kind === "draft" && a.draftId === b.draftId;
-  return a.kind === "web" && b.kind === "web" && a.url === b.url;
+  if (a.kind !== "web" || b.kind !== "web") return false;
+  return a.site || b.site ? a.site === b.site : a.url === b.url;
 };
 /** The panel that already shows this. Two chats of one thread would share one composer. */
 export const panelOf = ({ views }: Workspace, view: View): string | null =>
@@ -267,7 +301,15 @@ function readView(value: unknown): View | null {
     }
     case "web": {
       const url = webUrlOf(text(saved["url"]) ?? "");
-      return url === null ? null : { kind: "web", url };
+      const site = text(saved["site"]);
+      return url === null
+        ? null
+        : {
+            kind: "web",
+            url,
+            ...(saved["isPrivate"] === true ? { isPrivate: true } : {}),
+            ...(site ? { site } : {}),
+          };
     }
     case "page": {
       const page = PAGE_IDS.find((id) => id === saved["page"]);

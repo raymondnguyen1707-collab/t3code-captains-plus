@@ -1,3 +1,4 @@
+import { noteThreadStats } from "./workspace/statsStore";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -1900,6 +1901,16 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadLiveTokenUsage,
     activeProviderThread,
   );
+  // The workspace's top bar shows these for the panel in use.
+  useEffect(() => {
+    noteThreadStats(routeThreadKey, {
+      providerInstanceId: activeProviderInstanceId,
+      model: activeUsageModel,
+      sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
+      contextWindow: activeContextWindow,
+      cwd: gitCwd,
+    });
+  });
   const pendingBackgroundTasks = deriveThreadPendingBackgroundTasks(
     serverProjection,
     serverThreadShell,

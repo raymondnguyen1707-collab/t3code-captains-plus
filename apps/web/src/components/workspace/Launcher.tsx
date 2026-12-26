@@ -63,7 +63,7 @@ export function Launcher(props: {
     .groups.map((group) => ({
       ...group,
       apps: group.apps.flatMap((app) =>
-        app.kind === "app" &&
+        app.kind !== "messages" &&
         (!app.isHidden || wanted !== "") &&
         (matches(app.name) || matches(group.name))
           ? [app]
@@ -131,9 +131,12 @@ export function Launcher(props: {
                   key={app.key}
                   type="button"
                   className={ITEM_CLASS}
-                  onClick={() =>
-                    props.onChoose({ kind: "app", app: app.app, url: APPS[app.app].url })
-                  }
+                  onClick={() => {
+                    if (app.kind === "app")
+                      props.onChoose({ kind: "app", app: app.app, url: APPS[app.app].url });
+                    else if (app.kind === "link")
+                      props.onChoose({ kind: "web", url: app.url, isPrivate: true, site: app.id });
+                  }}
                 >
                   <GroupedAppIcon app={app} className="size-5" />
                   <span className="min-w-0 truncate">{app.name}</span>

@@ -7,6 +7,8 @@ interface MessageApp {
   readonly category: string;
   /** Where the page's title says how many messages are unread. */
   readonly unread: RegExp;
+  /** Stays off until the user adds it. */
+  readonly isExtra?: boolean;
 }
 const LEADING_COUNT = /^\((\d+)\+?\)/;
 const KNOWN_APPS = {
@@ -35,6 +37,34 @@ const KNOWN_APPS = {
     category: "Messaging",
     unread: /^\((\d+)\+?\)|\b(\d+) new items?\b/i,
   },
+  messenger: {
+    name: "Messenger",
+    url: "https://www.messenger.com/",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
+  discord: {
+    name: "Discord",
+    url: "https://discord.com/app",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
+  googlechat: {
+    name: "Google Chat",
+    url: "https://chat.google.com/",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
+  microsoftteams: {
+    name: "Microsoft Teams",
+    url: "https://teams.microsoft.com/v2/",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;
@@ -50,6 +80,10 @@ export const DEFAULT_SIZES: Readonly<Record<MessageAppId, WindowSize>> = {
   telegram: { width: 1000, height: 780 },
   zalo: { width: 1080, height: 780 },
   slack: { width: 1120, height: 800 },
+  messenger: { width: 1040, height: 780 },
+  discord: { width: 1120, height: 800 },
+  googlechat: { width: 1080, height: 780 },
+  microsoftteams: { width: 1120, height: 800 },
 };
 const SMALLEST: WindowSize = { width: 380, height: 360 };
 const within = (value: number, min: number, max: number) =>

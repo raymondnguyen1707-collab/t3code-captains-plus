@@ -2,8 +2,10 @@
 import { isElectron } from "~/env";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
+import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Toggle } from "../ui/toggle";
+import { AddApps } from "./AddApps";
 import { useAppGroups } from "./appGroupsStore";
 import { MESSAGE_APPS, type MessageAppId } from "./messages.logic";
 import {
@@ -28,12 +30,23 @@ export function MessageBar({ className }: { readonly className?: string }) {
   const apps = useAppGroups().groups.flatMap((group) =>
     group.apps.flatMap((app) => (app.kind === "messages" && !app.isHidden ? [app.app] : [])),
   );
-  if (!useHasMessageBar() || apps.length === 0) return null;
+  if (!useHasMessageBar()) return null;
   return (
     <nav
       aria-label="Tin nhắn"
       className={cn("flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]", className)}
     >
+      <AddApps
+        category="Messaging"
+        trigger={
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Thêm app nhắn tin"
+            className="[-webkit-app-region:no-drag]"
+          />
+        }
+      />
       {apps.map((app) => (
         <MessageToggle key={app} app={app} isOpen={shown === app} />
       ))}

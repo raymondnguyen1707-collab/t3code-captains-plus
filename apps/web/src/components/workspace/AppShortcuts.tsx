@@ -6,20 +6,23 @@ import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useSidebar } from "../ui/sidebar";
+import { AddApps } from "./AddApps";
 import { toggleGroup } from "./appGroups.logic";
 import { AppGroupsDnd, groupDragId, useSortablePart } from "./AppGroupsDnd";
 import { type GroupedApp, type ShownGroup, useAppGroups } from "./appGroupsStore";
-import { AppIcon, MessageIcon } from "./ViewIcon";
+import { AppIcon, LinkIcon, MessageIcon } from "./ViewIcon";
 import { focusedOf } from "./workspace.logic";
-import { openApp, useWorkspace } from "./workspaceStore";
+import { open, openApp, useWorkspace } from "./workspaceStore";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const GroupedAppIcon = (props: { readonly app: GroupedApp; readonly className?: string }) =>
   props.app.kind === "app" ? (
     <AppIcon app={props.app.app} className={props.className} />
-  ) : (
+  ) : props.app.kind === "messages" ? (
     <MessageIcon app={props.app.app} className={props.className} />
+  ) : (
+    <LinkIcon name={props.app.name} className={props.className} />
   );
 
 /**
@@ -32,15 +35,17 @@ export function AppShortcuts() {
   const shown = groups
     .map((group) => ({
       ...group,
-      apps: group.apps.filter(({ kind, isHidden }) => kind === "app" && !isHidden),
+      apps: group.apps.filter(({ kind, isHidden }) => kind !== "messages" && !isHidden),
     }))
-    .filter(({ apps }) => apps.length > 0);
+    // Social keeps its line, which has the "+".
+    .filter(({ id, apps }) => id === "Social" || apps.length > 0);
   const isOnWorkspace = useLocation({
     select: ({ pathname }) => /^\/workspace\/?$/.test(pathname),
   });
   const used = useWorkspace((state) => {
     const id = focusedOf(state);
     const view = id === null ? undefined : state.views[id];
+    if (view?.kind === "web") return view.site ? `link:${view.site}` : null;
     return view?.kind === "app" ? `app:${view.app}` : null;
   });
   if (shown.length === 0) return null;
@@ -118,6 +123,21 @@ function Group(props: {
               <Shortcut key={app.key} app={app} isOpen={props.used === app.key} />
             ))}
           </SortableContext>
+          {group.id === "Social" ? (
+            <AddApps
+              category="Social"
+              trigger={
+                <button
+                  type="button"
+                  aria-label="Thêm mạng xã hội"
+                  className={cn(
+                    "flex size-7 cursor-pointer items-center justify-center rounded-lg text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+                    FOCUS,
+                  )}
+                />
+              }
+            />
+          ) : null}
         </div>
       )}
     </div>
@@ -144,9 +164,10 @@ function Shortcut({ app, isOpen }: { readonly app: GroupedApp; readonly isOpen: 
           aria-label={app.name}
           aria-current={isOpen ? "page" : undefined}
           onClick={() => {
-            if (app.kind !== "app") return;
+            if (app.kind === "messages") return;
             if (isMobile) setOpenMobile(false);
-            openApp(app.app);
+            if (app.kind === "app") openApp(app.app);
+            else open({ kind: "web", url: app.url, isPrivate: true, site: app.id });
             void navigate({ to: "/workspace" });
           }}
           className={cn(

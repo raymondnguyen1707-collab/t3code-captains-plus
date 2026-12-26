@@ -402,7 +402,8 @@ const APP_GLYPHS = Object.fromEntries(
 const appActions = (onOpenApp: ((app: AppId) => void) | undefined, available: boolean) =>
   onOpenApp === undefined
     ? []
-    : APP_IDS.map((app) => ({
+    : // A private app keeps its sign-in out of threads, where agents browse.
+      APP_IDS.filter((app) => !APPS[app].isPrivate).map((app) => ({
         label: APPS[app].name,
         icon: APP_GLYPHS[app],
         shortcut: APPS[app].shortcut,

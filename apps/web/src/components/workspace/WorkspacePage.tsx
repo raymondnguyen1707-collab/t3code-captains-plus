@@ -21,6 +21,7 @@ import { setStage, stageRect, threadDropArea, useDropPreview } from "./drag";
 import { Launcher } from "./Launcher";
 import { dividersOf, idsOf, MAX_PANELS, type Rect, rectsOf, type Template } from "./layout.logic";
 import { AppIcon } from "./ViewIcon";
+import { WorkspaceStats } from "./WorkspaceStats";
 import { APPS, focusedOf, type View } from "./workspace.logic";
 import {
   add,
@@ -153,7 +154,11 @@ export function WorkspacePage() {
       {...workspaceAreaProps("workspace", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <WorkspacePageHeader electron={isElectron} className="@container/top border-b">
+      <WorkspacePageHeader
+        electron={isElectron}
+        className="@container/top border-b"
+        trailing={<WorkspaceStats />}
+      >
         <h1 className="shrink-0 font-medium text-sm">Workspace</h1>
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {shortcuts.map((app) => (
