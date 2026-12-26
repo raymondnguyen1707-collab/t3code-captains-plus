@@ -534,7 +534,7 @@ export function AgentGraphCanvas(props: {
               data-edge="org"
               d={link}
               strokeWidth={1.5}
-              className="stroke-muted-foreground/45"
+              className="stroke-muted-foreground/70"
             />
           ))}
           {lines.map((line) => (

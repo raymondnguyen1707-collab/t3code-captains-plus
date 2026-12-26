@@ -168,7 +168,10 @@ describe("buildGraph", () => {
     expect(shut.folds!.get("mac:keeper")).toEqual({ count: 1, isOpen: false });
     expect(layoutGraph(graph, { selected: "mac:video" }).places.has("mac:video")).toBe(true);
     const folds = new Map([...shut.folds!.keys()].map((key) => [key, true]));
-    const { places, zones } = layoutGraph(graph, { folds });
+    const { places, zones, links } = layoutGraph(graph, { folds });
+    // A thread sits further in than its captain, on a branch of its own.
+    expect(places.get("mac:video")!.x).toBeGreaterThan(places.get("mac:keeper")!.x);
+    expect(links!.some((link) => link.endsWith(`H${places.get("mac:video")!.x}`))).toBe(true);
     const inside = (key: string) =>
       zones
         .filter((zone) => {

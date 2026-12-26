@@ -311,7 +311,7 @@ export interface GraphLayout {
   readonly zones: ReadonlyArray<Zone>;
   /** The cards that have threads folded into them. */
   readonly folds?: ReadonlyMap<string, Fold>;
-  /** The fixed lines of the tree, from the chief to each column. */
+  /** The fixed lines of the tree: the chief to each column, and each card to its threads. */
   readonly links?: ReadonlyArray<string>;
   readonly width: number;
   readonly height: number;
@@ -322,7 +322,9 @@ const ZONE_PAD = 12;
 const ZONE_HEAD = 34;
 const TREE_GAP = 8;
 const TREE_PAD = 8;
-const TREE_INDENT = 12;
+const TREE_INDENT = 24;
+/** Extra room between one captain's threads and the next captain. */
+const TREE_FAMILY_GAP = 10;
 /** Room between the chief and the columns for the line that joins them. */
 const TREE_DROP = 40;
 const TREE_MIN_WIDTH = 180;
@@ -343,16 +345,16 @@ export function layoutGraph(
 ): GraphLayout {
   const nodes = new Map(graph.nodes.map((node) => [node.key, node]));
   const children = new Map<string, string[]>();
-  const hasParent = new Set<string>();
+  const parentOf = new Map<string, string>();
   for (const edge of graph.edges) {
     children.set(edge.from, [...(children.get(edge.from) ?? []), edge.to]);
-    hasParent.add(edge.to);
+    parentOf.set(edge.to, edge.from);
   }
   const kindOf = (key: string) => {
     const node = nodes.get(key);
     return node?.type === "agent" ? node.kind : "group";
   };
-  const roots = graph.nodes.map((node) => node.key).filter((key) => !hasParent.has(key));
+  const roots = graph.nodes.map((node) => node.key).filter((key) => !parentOf.has(key));
   const chief = roots.find((key) => kindOf(key) === "chief");
   const under = chief === undefined ? [] : (children.get(chief) ?? []);
   const heads = [
@@ -425,6 +427,7 @@ export function layoutGraph(
     });
   const zones: Zone[] = [];
   const middles: number[] = [];
+  const branches: string[] = [];
   let height = chief === undefined ? 0 : NODE_HEIGHT;
   let index = 0;
   for (const [key, column] of ordered) {
@@ -443,9 +446,18 @@ export function layoutGraph(
       y += NODE_HEIGHT + TREE_GAP;
     };
     if (key === "") for (const one of chiefCrew) put(one.key, one.depth);
-    for (const head of column.heads) {
+    for (const [at, head] of column.heads.entries()) {
+      if (at > 0) y += TREE_FAMILY_GAP;
       put(head, 0);
-      for (const one of foldOf(head)) put(one.key, one.depth);
+      for (const one of foldOf(head)) {
+        put(one.key, one.depth);
+        const parent = places.get(parentOf.get(one.key)!)!;
+        const child = places.get(one.key)!;
+        const rail = parent.x + TREE_INDENT / 2;
+        branches.push(
+          `M${rail} ${parent.y + parent.height}V${child.y + child.height / 2}H${child.x}`,
+        );
+      }
     }
     const bottom = y - TREE_GAP + (column.section === null ? 0 : TREE_PAD);
     if (column.section !== null)
@@ -462,7 +474,7 @@ export function layoutGraph(
     height = Math.max(height, bottom);
   }
   const used = index === 0 ? cardWidth : index * columnWidth + (index - 1) * TREE_GAP;
-  const links: string[] = [];
+  const links: string[] = [...branches];
   if (chief !== undefined) {
     const x = used / 2;
     places.set(chief, { ...places.get(chief)!, x: x - cardWidth / 2 });
