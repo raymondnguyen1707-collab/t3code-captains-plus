@@ -19,7 +19,7 @@ Phần lớn chữ trong các màn mới là tiếng Việt.
 
 ## Cài
 
-Cần [T3 Code](https://t3.codes) Nightly trên macOS. Dán đoạn này vào một thread T3 Code, agent sẽ làm phần còn lại:
+Cần [T3 Code](https://t3.codes) Nightly trên macOS hoặc Windows 11. Trên macOS, dán đoạn này vào một thread T3 Code, agent sẽ làm phần còn lại:
 
 ```text
 Cài Captains Plus cho mình: https://github.com/raymondnguyen1707-collab/t3code-captains-plus
@@ -29,15 +29,21 @@ Xong thì đưa mình đường dẫn nó in ra và các bước còn lại.
 Sau đó hỏi mình có muốn cài app phụ không (Brain, lịch Lark, trợ lý giọng nói, nhắc sao nhãng). Nếu có, đọc companion.sh rồi chạy nó và nối trợ lý theo README.
 ```
 
-Hoặc tự chạy:
+Hoặc tự chạy trong Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/install.sh | bash
 ```
 
+Trên Windows 11, chạy trong PowerShell (không cần quyền admin):
+
+```powershell
+irm https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/install.ps1 | iex
+```
+
 Rồi trong T3 Code:
 
-1. Mở **View → Use Custom Frontend…**
+1. Mở **View → Use Custom Frontend…** (trên Windows bấm **Alt** để hiện menu).
 2. Dán đường dẫn (đã có sẵn trong clipboard).
 3. Chọn **Trust and Use**.
 
@@ -45,11 +51,13 @@ Nếu chưa tạo được captain, bật **Thread groups** trong Settings.
 
 Script tải bản đã build từ [Releases](../../releases), kiểm mã SHA-256 và giải nén vào `~/t3code-captains-plus/dist`. Không cần Node hay build gì.
 
+**Windows tự cập nhật.** `install.ps1` tạo một tác vụ chạy 4 giờ sáng mỗi ngày: có Release mới thì tải về, kiểm mã rồi thay giao diện, và T3 Code tự nạp lại. Tắt: `powershell -ExecutionPolicy Bypass -File "$HOME\t3code-captains-plus\update.ps1" -Remove`. Trên macOS thì chạy lại `install.sh`. Script Windows mới, chưa được thử nhiều.
+
 **Nên biết trước khi tin.** Giao diện tùy chỉnh chạy với quyền của app desktop: nó đọc được hội thoại và chạy được lệnh. Chỉ cài nếu bạn tin người phát hành.
 
 ## App phụ (tùy chọn, nên cài)
 
-Một số phần cần một app nhỏ chạy trên máy bạn. Không cài thì chúng **tự ẩn**, phần còn lại vẫn dùng bình thường.
+Một số phần cần một app nhỏ chạy trên máy bạn, chỉ có cho macOS. Không cài thì chúng **tự ẩn**, phần còn lại vẫn dùng bình thường.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/raymondnguyen1707-collab/t3code-captains-plus/main/companion.sh | bash
@@ -96,7 +104,7 @@ Chọn **View → Restore Bundled Frontend**. Đã cài app phụ thì gỡ nó 
 
 ## Trong repo này
 
-- `install.sh`, `companion.sh`: hai script cài, tải bản build sẵn từ Releases.
+- `install.sh`, `install.ps1` (Windows), `companion.sh`: script cài, tải bản build sẵn từ Releases.
 - `apps/web`: mã giao diện Captains Plus. `apps/mobile`: app iPhone đi kèm (đang thử, chưa phát hành).
 - Phần còn lại là mã T3 Code tại commit [`e6cb4d2b`](https://github.com/pingdotgg/t3code/commit/e6cb4d2b), chụp thành một lần, không kèm lịch sử. README gốc: [docs/T3CODE-README.md](docs/T3CODE-README.md). Các GitHub Actions của T3 Code đã được bỏ ra.
 
