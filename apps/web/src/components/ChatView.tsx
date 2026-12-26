@@ -1902,6 +1902,7 @@ export default function ChatView(props: ChatViewProps) {
     activeProviderThread,
   );
   // The workspace's top bar shows these for the panel in use.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the stats store, read outside this chat, in step with what it shows
   useEffect(() => {
     noteThreadStats(routeThreadKey, {
       providerInstanceId: activeProviderInstanceId,

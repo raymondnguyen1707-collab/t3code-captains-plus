@@ -13,7 +13,7 @@ import { LinkIcon, MessageIcon, AppIcon } from "./ViewIcon";
 import { webUrlOf } from "./workspace.logic";
 
 const ROW =
-  "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
 /** The "+" that turns social sites or message apps on and off. */
 export function AddApps(props: {
