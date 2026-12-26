@@ -17,7 +17,7 @@ main() {
   ears_port="${CAPTAINS_PLUS_EARS_PORT:-18991}"
   name="captains-plus-companion.tar.xz"
   dive="captains-plus-opendive.tar.xz"
-  diveapp="/Applications/OpenDive.app"
+  diveapp="${CAPTAINS_PLUS_DIVE:-/Applications/OpenDive.app}"
   divemark="$target/.opendive-installed"
   label="local.t3.companion.share"
   ears="local.t3.ears.share"
