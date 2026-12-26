@@ -23,8 +23,19 @@ func Gateway(url, name string, key func() string) Source {
 			"max_tokens": json.RawMessage(`1500`),
 			"thinking":   json.RawMessage(`{"type":"disabled"}`),
 		}},
-		Name: "9router",
+		Name: "the model server",
 		key:  key,
+	}
+}
+
+// ClaudeCode is the user's Claude subscription through Claude Code, whose
+// sign-in and files are in dir.
+func ClaudeCode(dir, name string) Source {
+	return Source{
+		Provider: provider.ClaudeCode(dir),
+		Preset:   catalog.Preset{Name: name, Provider: "claude-code", Model: name},
+		Name:     "Claude",
+		login:    true,
 	}
 }
 

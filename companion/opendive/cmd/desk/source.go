@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mainplane-ai/mainplane/pkg/catalog"
 	"github.com/mainplane-ai/mainplane/pkg/provider"
 
 	"github.com/Alezander9/OpenDive/model"
@@ -53,11 +52,7 @@ func source(name string) (model.Source, error) {
 	if setting("claude/signed-in") == nil {
 		return model.Source{}, errors.New("OpenDive chưa đăng nhập Claude. Mở Terminal, chạy: /Applications/OpenDive.app/Contents/MacOS/OpenDive login")
 	}
-	return model.Source{
-		Provider: provider.ClaudeCode(claudeDir()),
-		Preset:   catalog.Preset{Name: name, Provider: "claude-code", Model: name},
-		Name:     "claude-code",
-	}, nil
+	return model.ClaudeCode(claudeDir(), name), nil
 }
 
 // login is Claude Code's own sign-in, kept in ~/.opendive/claude.

@@ -23,13 +23,10 @@ func (t *Trouble) Error() string {
 
 // fix is the command that gives OpenDive the source's key or login.
 func (s Source) fix() string {
-	switch {
-	case s.login:
-		return "login " + s.Preset.Provider
-	case s.Preset.Provider == "openai":
-		return "setkey"
+	if s.login {
+		return "OpenDive login"
 	}
-	return "setkey " + s.Preset.Provider
+	return "" // a key is in ~/.zshenv, not ours to set
 }
 
 var (
@@ -64,7 +61,7 @@ func (s Source) trouble(raw string) *Trouble {
 	case s.login && (code == "401" || has("not signed in", "sign-in is no longer valid", "not logged in", "/login", "authentication")):
 		t.Text, t.Fix, t.Stop = s.Name+" refused the login. Run "+s.fix()+" again.", s.fix(), true
 	case code == "401" || has("api key not valid", "api_key_invalid"):
-		t.Text, t.Raw, t.Fix, t.Stop = s.Name+" refused the API key. Run "+s.fix()+" again.", "", s.fix(), true // the vendor's words can hold a part of the key
+		t.Text, t.Raw, t.Fix, t.Stop = s.Name+" refused the API key. Check the one in ~/.zshenv.", "", "", true // the vendor's words can hold a part of the key
 	case code == "429":
 		t.Text = s.Name + " says there are too many requests, or no credit left."
 	case code >= "500":
