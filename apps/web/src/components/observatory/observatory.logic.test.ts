@@ -111,7 +111,8 @@ describe("buildGraph", () => {
       ["mac:b", "mac:a"],
     ]);
     const graph = buildGraph(pair, { now: NOW, startedBy });
-    expect(layoutGraph(graph).places.size).toBe(3);
+    const folds = new Map([...layoutGraph(graph).folds!.keys()].map((key) => [key, true]));
+    expect(layoutGraph(graph, { folds }).places.size).toBe(3);
   });
 
   it("keeps the line of command above a working agent when only active ones show", () => {
@@ -131,7 +132,9 @@ describe("buildGraph", () => {
 
   it("places every card once, without two on top of each other", () => {
     const graph = buildGraph(crew, { now: NOW });
-    const { places } = layoutGraph(graph);
+    const shut = layoutGraph(graph);
+    const folds = new Map([...shut.folds!.keys()].map((key) => [key, true]));
+    const { places } = layoutGraph(graph, { folds });
     expect(places.size).toBe(graph.nodes.length);
     const spots = [...places.values()];
     for (const [index, a] of spots.entries())
@@ -158,7 +161,14 @@ describe("buildGraph", () => {
       worker("video", "keeper"),
       thread("studio", { group: { id: "g", name: "Studio" } }),
     ];
-    const { places, zones } = layoutGraph(buildGraph(teams, { now: NOW }));
+    const graph = buildGraph(teams, { now: NOW });
+    const shut = layoutGraph(graph);
+    // Nobody is at work, so every thread is folded into its card.
+    expect(shut.places.has("mac:video")).toBe(false);
+    expect(shut.folds!.get("mac:keeper")).toEqual({ count: 1, isOpen: false });
+    expect(layoutGraph(graph, { selected: "mac:video" }).places.has("mac:video")).toBe(true);
+    const folds = new Map([...shut.folds!.keys()].map((key) => [key, true]));
+    const { places, zones } = layoutGraph(graph, { folds });
     const inside = (key: string) =>
       zones
         .filter((zone) => {
@@ -184,8 +194,9 @@ describe("buildGraph", () => {
       [],
       [],
     ]);
-    const [first, second] = zones.toSorted((a, b) => a.y - b.y);
-    expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+    const [first, second] = zones.toSorted((a, b) => a.x - b.x);
+    expect(second!.y).toBe(first!.y);
+    expect(second!.x).toBeGreaterThan(first!.x + first!.width);
   });
 
   it("filters by state without the leaders, but never leaves a subagent without its card", () => {

@@ -1,5 +1,7 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This page belongs to a personal fork and is Vietnamese by design. */
 import {
+  ChevronDownIcon,
+  ChevronRightIcon,
   CircleCheckIcon,
   CircleDotIcon,
   CircleIcon,
@@ -14,6 +16,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import {
+  Fragment,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -39,7 +42,7 @@ import {
   centerOn,
   edgePath,
   fitTeam,
-  fitViewport,
+  type Fold,
   FOCUS_SCALE,
   type GraphLayout,
   type GroupNode,
@@ -109,8 +112,6 @@ function noteOf(node: AgentNode, doing: string | null, isTeam: boolean): string 
   return node.role || (isTeam ? "" : KIND_LABEL[node.kind]);
 }
 
-const PORT_CLASS =
-  "absolute top-1/2 size-2 -translate-y-1/2 rounded-full border border-border bg-background";
 const sizeOf = (at: Box) => ({ left: at.x, top: at.y, width: at.width, height: at.height });
 
 interface CardProps {
@@ -139,7 +140,7 @@ const buttonProps = ({ node, at, isSelected, onSelect, onHover }: CardProps) =>
 const CARD_CLASS =
   "absolute cursor-pointer border bg-card text-card-foreground outline-none transition-[opacity,border-color] hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
-function AgentCard(props: CardProps & { readonly hasPorts: boolean }) {
+function AgentCard(props: CardProps & { readonly isTeam: boolean; readonly hasFold: boolean }) {
   const { node } = props;
   return (
     <button
@@ -152,15 +153,12 @@ function AgentCard(props: CardProps & { readonly hasPorts: boolean }) {
         props.isDim && "opacity-35",
       )}
     >
-      {props.hasPorts && node.kind !== "chief" ? (
-        <span aria-hidden className={cn(PORT_CLASS, "-left-1")} />
-      ) : null}
-      {props.hasPorts && node.kind !== "subagent" ? (
-        <span aria-hidden className={cn(PORT_CLASS, "-right-1")} />
-      ) : null}
       {/* A card with subagents is taller: its own lines stay at the top. */}
       <span
-        className="absolute inset-x-3 top-0 flex items-center gap-2.5"
+        className={cn(
+          "absolute top-0 left-3 flex items-center gap-2.5",
+          props.hasFold ? "right-10" : "right-3",
+        )}
         style={{ height: NODE_HEIGHT - 2 }}
       >
         <PixelAvatar
@@ -175,12 +173,30 @@ function AgentCard(props: CardProps & { readonly hasPorts: boolean }) {
           <span className="flex min-w-0 items-center gap-1.5 text-xs">
             <StatusText status={node.status} />
             <span className="min-w-0 truncate text-muted-foreground" dir="auto">
-              {noteOf(node, props.doing, !props.hasPorts)}
+              {noteOf(node, props.doing, props.isTeam)}
             </span>
           </span>
           <ModelName slug={node.thread.modelSelection.model} />
         </span>
       </span>
+    </button>
+  );
+}
+
+/** Opens and closes the threads folded into a card. It lies on the card's right side. */
+function FoldToggle(props: { name: string; fold: Fold; at: Box; onToggle: () => void }) {
+  const Glyph = props.fold.isOpen ? ChevronDownIcon : ChevronRightIcon;
+  return (
+    <button
+      type="button"
+      aria-expanded={props.fold.isOpen}
+      aria-label={`${props.fold.count} thread của ${props.name}`}
+      onClick={props.onToggle}
+      style={{ left: props.at.x + props.at.width - 38, top: props.at.y + props.at.height / 2 - 14 }}
+      className="absolute flex h-7 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground text-xs tabular-nums outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {props.fold.count}
+      <Glyph aria-hidden className="size-3" />
     </button>
   );
 }
@@ -252,9 +268,8 @@ function GroupCard({ node, at, isDim }: { node: GroupNode; at: Box; isDim: boole
         isDim && "opacity-35",
       )}
     >
-      <span aria-hidden className={cn(PORT_CLASS, "-right-1")} />
       <FolderIcon className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0">
+      <span className="min-w-0 pr-7">
         <span className="block truncate font-medium text-sm" dir="auto">
           {node.name}
         </span>
@@ -359,7 +374,10 @@ export function AgentGraphCanvas(props: {
     );
   }, []);
 
-  const layout = isTeam ? layoutTeam(graph, frameSize.width - 32) : layoutGraph(graph);
+  const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const layout = isTeam
+    ? layoutTeam(graph, frameSize.width - 32)
+    : layoutGraph(graph, { width: frameSize.width - 32, folds, selected });
   /** Whether the view is on the selected card, and the view to go back to after it. */
   const [isZoomed, setIsZoomed] = useState(false);
   const [before, setBefore] = useState<{ view: Viewport; isFitted: boolean } | null>(null);
@@ -386,7 +404,7 @@ export function AgentGraphCanvas(props: {
 
   const followed = isFollowing && latestAgent ? layout.places.get(latestAgent) : undefined;
   const target = isZoomed && selected ? layout.places.get(selected) : undefined;
-  const fitted = frameSize.width > 0 ? (isTeam ? fitTeam : fitViewport)(layout, frameSize) : view;
+  const fitted = frameSize.width > 0 ? fitTeam(layout, frameSize) : view;
   const shown: Viewport = followed
     ? centerOn(followed, frameSize, 1)
     : target
@@ -459,23 +477,8 @@ export function AgentGraphCanvas(props: {
   const [openedAt] = useState(() => Date.now());
   // Cards slide under a cursor at rest while the view moves to the selected one.
   const focus = isZoomed ? selected : (hovered ?? selected);
-  /** The team stays readable without lines: they show for one agent at a time. */
-  const showsLine = (edge: { readonly from: string; readonly to: string }) =>
-    !isTeam || edge.from === focus || edge.to === focus;
-  // A subagent sits in the card of the agent above it, so the team needs no line to it.
-  const nested = new Set(
-    graph.nodes.flatMap((node) =>
-      isTeam && node.type === "agent" && node.kind === "subagent" ? [node.key] : [],
-    ),
-  );
-  const drawn = graph.edges.filter(
-    (edge) =>
-      layout.places.has(edge.from) &&
-      layout.places.has(edge.to) &&
-      showsLine(edge) &&
-      !(isTeam && (edge.kind === "org" || nested.has(edge.to))),
-  );
-  const lines = traffic.filter(showsLine);
+  // Cards stay readable without lines: messages show for one agent at a time.
+  const lines = traffic.filter((line) => line.from === focus || line.to === focus);
   const near = new Set(focus ? [focus] : []);
   if (focus)
     for (const { from, to } of [...graph.edges, ...lines]) {
@@ -484,8 +487,6 @@ export function AgentGraphCanvas(props: {
     }
   const pathOf = (edge: { readonly from: string; readonly to: string }) =>
     edgePath(layout.places.get(edge.from)!, layout.places.get(edge.to)!);
-  const isDim = (edge: { readonly from: string; readonly to: string }) =>
-    focus !== null && edge.from !== focus && edge.to !== focus;
 
   return (
     <div
@@ -523,25 +524,17 @@ export function AgentGraphCanvas(props: {
           aria-hidden
           width={layout.width}
           height={layout.height}
-          className={cn(
-            "pointer-events-none absolute top-0 left-0 overflow-visible",
-            // Lines cross other cards here, so they run above them.
-            isTeam && "z-10",
-          )}
+          // Message lines cross other cards, so they run above them.
+          className="pointer-events-none absolute top-0 left-0 z-10 overflow-visible"
           fill="none"
         >
-          {drawn.map((edge) => (
+          {layout.links?.map((link) => (
             <path
-              key={`${edge.from}>${edge.to}`}
-              data-edge={edge.kind}
-              d={pathOf(edge)}
+              key={link}
+              data-edge="org"
+              d={link}
               strokeWidth={1.5}
-              strokeDasharray={edge.kind === "group" ? "2 5" : undefined}
-              className={cn(
-                "transition-opacity",
-                edge.kind === "delegation" ? "stroke-success/60" : "stroke-muted-foreground/45",
-                isDim(edge) && "opacity-20",
-              )}
+              className="stroke-muted-foreground/45"
             />
           ))}
           {lines.map((line) => (
@@ -552,12 +545,8 @@ export function AgentGraphCanvas(props: {
               strokeWidth={now - line.last.at < FRESH_MS ? 2.5 : 1.5}
               strokeDasharray="6 5"
               className={cn(
-                "stroke-primary transition-opacity",
-                isDim(line)
-                  ? "opacity-10"
-                  : focus !== null || now - line.last.at < FRESH_MS
-                    ? "opacity-90"
-                    : "opacity-40",
+                "stroke-primary",
+                now - line.last.at < FRESH_MS ? "opacity-90" : "opacity-60",
               )}
             />
           ))}
@@ -567,8 +556,22 @@ export function AgentGraphCanvas(props: {
           if (!at) return null;
           // Hovering over the team only draws lines: it is a list to read.
           const dim = focus !== null && !near.has(node.key) && (!isTeam || focus === selected);
+          const fold = layout.folds?.get(node.key);
+          const toggle = fold ? (
+            <FoldToggle
+              name={node.name}
+              fold={fold}
+              at={at}
+              onToggle={() => setFolds(new Map(folds).set(node.key, !fold.isOpen))}
+            />
+          ) : null;
           if (node.type === "group")
-            return <GroupCard key={node.key} node={node} at={at} isDim={dim} />;
+            return (
+              <Fragment key={node.key}>
+                <GroupCard node={node} at={at} isDim={dim} />
+                {toggle}
+              </Fragment>
+            );
           const card: CardProps = {
             node,
             at,
@@ -582,7 +585,10 @@ export function AgentGraphCanvas(props: {
           return isTeam && node.kind === "subagent" ? (
             <SubagentChip key={node.key} {...card} />
           ) : (
-            <AgentCard key={node.key} {...card} hasPorts={!isTeam} />
+            <Fragment key={node.key}>
+              <AgentCard {...card} isTeam={isTeam} hasFold={fold !== undefined} />
+              {toggle}
+            </Fragment>
           );
         })}
         {traffic
@@ -636,7 +642,6 @@ export function AgentGraphCanvas(props: {
 
 const LEGEND = [
   { label: "Tổ chức", line: "stroke-muted-foreground/60", dash: undefined },
-  { label: "Giao việc", line: "stroke-success", dash: undefined },
   { label: "Tin nhắn 24 giờ", line: "stroke-primary", dash: "6 5" },
 ] as const;
 

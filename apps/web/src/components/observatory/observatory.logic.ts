@@ -301,119 +301,175 @@ export interface Zone extends Box {
   readonly name: string;
   readonly count: number;
 }
+export interface Fold {
+  readonly count: number;
+  readonly isOpen: boolean;
+}
 export interface GraphLayout {
   readonly places: ReadonlyMap<string, Box>;
-  /** The areas behind the cards. Only the team layout has them. */
+  /** The areas behind the cards. */
   readonly zones: ReadonlyArray<Zone>;
+  /** The cards that have threads folded into them. */
+  readonly folds?: ReadonlyMap<string, Fold>;
+  /** The fixed lines of the tree, from the chief to each column. */
+  readonly links?: ReadonlyArray<string>;
   readonly width: number;
   readonly height: number;
 }
 
-/**
- * Columns left to right, parents beside the middle of their children. Each column packs on its
- * own, so captains without a crew do not push the crews of others apart.
- */
 const ZONE_GAP = 14;
 const ZONE_PAD = 12;
 const ZONE_HEAD = 34;
+const TREE_GAP = 8;
+const TREE_PAD = 8;
+const TREE_INDENT = 12;
+/** Room between the chief and the columns for the line that joins them. */
+const TREE_DROP = 40;
+const TREE_MIN_WIDTH = 180;
 
-export function layoutGraph(graph: AgentGraph): GraphLayout {
+/**
+ * The chief on top and a column for each sidebar section below, side by side. A captain's threads
+ * fold into its card, and open by themselves while one of them is at work or needs the user.
+ */
+export function layoutGraph(
+  graph: AgentGraph,
+  options: {
+    readonly width?: number;
+    /** The folds the user set by hand. */
+    readonly folds?: ReadonlyMap<string, boolean>;
+    /** Its fold opens, so the selected card is there to look at. */
+    readonly selected?: string | null;
+  } = {},
+): GraphLayout {
+  const nodes = new Map(graph.nodes.map((node) => [node.key, node]));
   const children = new Map<string, string[]>();
   const hasParent = new Set<string>();
   for (const edge of graph.edges) {
     children.set(edge.from, [...(children.get(edge.from) ?? []), edge.to]);
     hasParent.add(edge.to);
   }
-  const kindOf = new Map(
-    graph.nodes.map((node) => [node.key, node.type === "group" ? "group" : node.kind]),
-  );
-  const columnOf = (key: string) => {
-    const kind = kindOf.get(key);
-    // A group is no captain. Beside the crews, its lines also do not cross the captains' column.
-    return kind === "chief" ? 0 : kind === "captain" ? 1 : 2;
+  const kindOf = (key: string) => {
+    const node = nodes.get(key);
+    return node?.type === "agent" ? node.kind : "group";
   };
-  const next = new Map<number, number>();
-  const places = new Map<string, Box>();
-  const size = { width: NODE_WIDTH, height: NODE_HEIGHT };
-  const sectionOf = new Map<string, string>();
-  for (const node of graph.nodes) {
-    if (node.type !== "agent" || (node.kind !== "chief" && node.kind !== "captain")) continue;
-    const name = teamNameOf(node);
-    if (name !== "Captain") sectionOf.set(node.key, name);
-  }
-  /** The captains of a sidebar section and their crews, to draw one box around. */
-  const sections = new Map<string, { keys: string[]; count: number }>();
-  let open: string | undefined;
-  let held: string[] | undefined;
-  /** Nothing after this goes beside the box above. */
-  const closeSection = () => {
-    if (open === undefined) return;
-    const floor = Math.max(...next.values()) + ZONE_GAP;
-    for (const column of [0, 1, 2]) next.set(column, floor);
-    open = undefined;
-  };
-  const place = (key: string, column: number) => {
-    const section = sectionOf.get(key);
-    if (section !== undefined && section !== open) {
-      closeSection();
-      const floor = Math.max(0, ...next.values()) + ZONE_HEAD;
-      for (const each of [0, 1, 2]) next.set(each, floor);
-      open = section;
-    }
-    let zone = section === undefined ? undefined : sections.get(section);
-    if (section !== undefined && !zone) sections.set(section, (zone = { keys: [], count: 0 }));
-    if (zone) zone.count++;
-    const outer = held;
-    held = zone?.keys ?? outer;
-    held?.push(key);
-    // One section after another, captains without one first. Then crews first: a captain without
-    // one fits anywhere in its column.
-    const below = (children.get(key) ?? []).toSorted(
-      (a, b) =>
-        (sectionOf.get(a) ?? "").localeCompare(sectionOf.get(b) ?? "") ||
-        Number(children.has(b)) - Number(children.has(a)),
-    );
-    for (const child of below) place(child, Math.max(column + 1, columnOf(child)));
-    held = outer;
-    const rows = below.map((child) => places.get(child)!.y);
-    const middle = rows.length > 0 ? (rows[0]! + rows.at(-1)!) / 2 : 0;
-    const y = Math.max(next.get(column) ?? 0, middle);
-    next.set(column, y + NODE_HEIGHT + ROW_GAP);
-    places.set(key, { x: column * (NODE_WIDTH + COLUMN_GAP), y, ...size });
-  };
-  for (const node of graph.nodes)
-    if (!hasParent.has(node.key)) {
-      if (!sectionOf.has(node.key)) closeSection();
-      place(node.key, columnOf(node.key));
-    }
+  const roots = graph.nodes.map((node) => node.key).filter((key) => !hasParent.has(key));
+  const chief = roots.find((key) => kindOf(key) === "chief");
+  const under = chief === undefined ? [] : (children.get(chief) ?? []);
+  const heads = [
+    ...under.filter((key) => kindOf(key) === "captain"),
+    ...roots.filter((key) => key !== chief),
+  ];
 
-  // Without a chief there is no first column.
-  const boxed = [...sections].map(([name, { keys, count }]): Zone => {
-    const cards = keys.map((key) => places.get(key)!);
-    const x = Math.min(...cards.map((card) => card.x)) - ZONE_PAD;
-    const y = Math.min(...cards.map((card) => card.y)) - ZONE_HEAD;
-    return {
-      key: `section:${name}`,
-      name,
-      count,
-      x,
-      y,
-      width: Math.max(...cards.map((card) => card.x + card.width)) + ZONE_PAD - x,
-      height: Math.max(...cards.map((card) => card.y + card.height)) + ZONE_PAD - y,
-    };
-  });
-  const left = Math.min(...[...places.values(), ...boxed].map((box) => box.x));
-  const shift = places.size > 0 ? left : 0;
-  if (shift !== 0)
-    for (const [key, point] of places) places.set(key, { ...point, x: point.x - shift });
-  const zones = boxed.map((zone) => ({ ...zone, x: zone.x - shift }));
-  const boxes = [...places.values(), ...zones];
-  return {
-    places,
-    zones,
-    width: Math.max(0, ...boxes.map((box) => box.x + box.width)),
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
+  /** Everyone below a card, however deep. */
+  const crewOf = (key: string, depth = 1): { key: string; depth: number }[] =>
+    (children.get(key) ?? [])
+      .filter((child) => kindOf(child) !== "captain")
+      .flatMap((child) => [{ key: child, depth }, ...crewOf(child, depth + 1)]);
+
+  const columns = new Map<string, { section: string | null; heads: string[] }>();
+  const addHead = (column: string, section: string | null, head: string) => {
+    const at = columns.get(column) ?? { section, heads: [] };
+    at.heads.push(head);
+    columns.set(column, at);
   };
+  // Captains without a section and the chief's own threads come first.
+  if (chief !== undefined && crewOf(chief).length > 0)
+    columns.set("", { section: null, heads: [] });
+  const bySection: [string, string][] = [];
+  for (const key of heads) {
+    const node = nodes.get(key)!;
+    if (node.type === "group") addHead(key, null, key);
+    else if (node.kind !== "captain") addHead("", null, key);
+    else {
+      const name = teamNameOf(node);
+      if (name === "Captain") addHead("", null, key);
+      else bySection.push([name, key]);
+    }
+  }
+  for (const [name, key] of bySection.toSorted((a, b) => a[0].localeCompare(b[0])))
+    addHead(`section:${name}`, name, key);
+  const ordered = [...columns].toSorted(
+    ([a], [b]) =>
+      Number(a !== "") - Number(b !== "") ||
+      Number(a.startsWith("group:")) - Number(b.startsWith("group:")),
+  );
+
+  const count = Math.max(1, ordered.length);
+  const room = ((options.width ?? 0) - (count - 1) * TREE_GAP) / count - TREE_PAD * 2;
+  const cardWidth = Math.min(NODE_WIDTH, Math.max(TREE_MIN_WIDTH, room));
+  const columnWidth = cardWidth + TREE_PAD * 2;
+  const width = count * columnWidth + (count - 1) * TREE_GAP;
+  const places = new Map<string, Box>();
+  const folds = new Map<string, Fold>();
+  const top = chief === undefined ? 0 : NODE_HEIGHT + TREE_DROP;
+  const foldOf = (head: string) => {
+    const crew = crewOf(head);
+    if (crew.length === 0) return [];
+    const isOpen =
+      options.folds?.get(head) ??
+      crew.some(({ key }) => {
+        const node = nodes.get(key)!;
+        return key === options.selected || (node.type === "agent" && isActive(node.status));
+      });
+    folds.set(head, { count: crew.length, isOpen });
+    return isOpen ? crew : [];
+  };
+
+  const chiefCrew = chief === undefined ? [] : foldOf(chief);
+  if (chief !== undefined)
+    places.set(chief, {
+      x: (width - cardWidth) / 2,
+      y: 0,
+      width: cardWidth,
+      height: NODE_HEIGHT,
+    });
+  const zones: Zone[] = [];
+  const middles: number[] = [];
+  let height = chief === undefined ? 0 : NODE_HEIGHT;
+  let index = 0;
+  for (const [key, column] of ordered) {
+    // A closed fold of the chief leaves its column with nothing in it.
+    if (key === "" && column.heads.length === 0 && chiefCrew.length === 0) continue;
+    const left = index++ * (columnWidth + TREE_GAP);
+    let y = top + (column.section === null ? 0 : ZONE_HEAD);
+    const put = (card: string, depth: number) => {
+      const inset = Math.min(depth, 3) * TREE_INDENT;
+      places.set(card, {
+        x: left + TREE_PAD + inset,
+        y,
+        width: cardWidth - inset,
+        height: NODE_HEIGHT,
+      });
+      y += NODE_HEIGHT + TREE_GAP;
+    };
+    if (key === "") for (const one of chiefCrew) put(one.key, one.depth);
+    for (const head of column.heads) {
+      put(head, 0);
+      for (const one of foldOf(head)) put(one.key, one.depth);
+    }
+    const bottom = y - TREE_GAP + (column.section === null ? 0 : TREE_PAD);
+    if (column.section !== null)
+      zones.push({
+        key,
+        name: column.section,
+        count: column.heads.length,
+        x: left,
+        y: top,
+        width: columnWidth,
+        height: bottom - top,
+      });
+    middles.push(left + columnWidth / 2);
+    height = Math.max(height, bottom);
+  }
+  const used = index === 0 ? cardWidth : index * columnWidth + (index - 1) * TREE_GAP;
+  const links: string[] = [];
+  if (chief !== undefined) {
+    const x = used / 2;
+    places.set(chief, { ...places.get(chief)!, x: x - cardWidth / 2 });
+    const bar = NODE_HEIGHT + TREE_DROP / 2;
+    for (const middle of middles) links.push(`M${x} ${NODE_HEIGHT}V${bar}H${middle}V${top}`);
+  }
+  return { places, zones, folds, links, width: used, height };
 }
 
 const CARD_GAP = 10;
