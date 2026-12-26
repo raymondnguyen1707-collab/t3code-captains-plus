@@ -313,6 +313,10 @@ export interface GraphLayout {
  * Columns left to right, parents beside the middle of their children. Each column packs on its
  * own, so captains without a crew do not push the crews of others apart.
  */
+const ZONE_GAP = 14;
+const ZONE_PAD = 12;
+const ZONE_HEAD = 34;
+
 export function layoutGraph(graph: AgentGraph): GraphLayout {
   const children = new Map<string, string[]>();
   const hasParent = new Set<string>();
@@ -331,36 +335,87 @@ export function layoutGraph(graph: AgentGraph): GraphLayout {
   const next = new Map<number, number>();
   const places = new Map<string, Box>();
   const size = { width: NODE_WIDTH, height: NODE_HEIGHT };
+  const sectionOf = new Map<string, string>();
+  for (const node of graph.nodes) {
+    if (node.type !== "agent" || (node.kind !== "chief" && node.kind !== "captain")) continue;
+    const name = teamNameOf(node);
+    if (name !== "Captain") sectionOf.set(node.key, name);
+  }
+  /** The captains of a sidebar section and their crews, to draw one box around. */
+  const sections = new Map<string, { keys: string[]; count: number }>();
+  let open: string | undefined;
+  let held: string[] | undefined;
+  /** Nothing after this goes beside the box above. */
+  const closeSection = () => {
+    if (open === undefined) return;
+    const floor = Math.max(...next.values()) + ZONE_GAP;
+    for (const column of [0, 1, 2]) next.set(column, floor);
+    open = undefined;
+  };
   const place = (key: string, column: number) => {
-    // Crews first: a captain without one fits anywhere in its column.
+    const section = sectionOf.get(key);
+    if (section !== undefined && section !== open) {
+      closeSection();
+      const floor = Math.max(0, ...next.values()) + ZONE_HEAD;
+      for (const each of [0, 1, 2]) next.set(each, floor);
+      open = section;
+    }
+    let zone = section === undefined ? undefined : sections.get(section);
+    if (section !== undefined && !zone) sections.set(section, (zone = { keys: [], count: 0 }));
+    if (zone) zone.count++;
+    const outer = held;
+    held = zone?.keys ?? outer;
+    held?.push(key);
+    // One section after another, captains without one first. Then crews first: a captain without
+    // one fits anywhere in its column.
     const below = (children.get(key) ?? []).toSorted(
-      (a, b) => Number(children.has(b)) - Number(children.has(a)),
+      (a, b) =>
+        (sectionOf.get(a) ?? "").localeCompare(sectionOf.get(b) ?? "") ||
+        Number(children.has(b)) - Number(children.has(a)),
     );
     for (const child of below) place(child, Math.max(column + 1, columnOf(child)));
+    held = outer;
     const rows = below.map((child) => places.get(child)!.y);
     const middle = rows.length > 0 ? (rows[0]! + rows.at(-1)!) / 2 : 0;
     const y = Math.max(next.get(column) ?? 0, middle);
     next.set(column, y + NODE_HEIGHT + ROW_GAP);
     places.set(key, { x: column * (NODE_WIDTH + COLUMN_GAP), y, ...size });
   };
-  for (const node of graph.nodes) if (!hasParent.has(node.key)) place(node.key, columnOf(node.key));
+  for (const node of graph.nodes)
+    if (!hasParent.has(node.key)) {
+      if (!sectionOf.has(node.key)) closeSection();
+      place(node.key, columnOf(node.key));
+    }
 
   // Without a chief there is no first column.
-  const left = Math.min(...[...places.values()].map((point) => point.x));
-  if (places.size > 0 && left > 0)
-    for (const [key, point] of places) places.set(key, { ...point, x: point.x - left });
-  const points = [...places.values()];
+  const boxed = [...sections].map(([name, { keys, count }]): Zone => {
+    const cards = keys.map((key) => places.get(key)!);
+    const x = Math.min(...cards.map((card) => card.x)) - ZONE_PAD;
+    const y = Math.min(...cards.map((card) => card.y)) - ZONE_HEAD;
+    return {
+      key: `section:${name}`,
+      name,
+      count,
+      x,
+      y,
+      width: Math.max(...cards.map((card) => card.x + card.width)) + ZONE_PAD - x,
+      height: Math.max(...cards.map((card) => card.y + card.height)) + ZONE_PAD - y,
+    };
+  });
+  const left = Math.min(...[...places.values(), ...boxed].map((box) => box.x));
+  const shift = places.size > 0 ? left : 0;
+  if (shift !== 0)
+    for (const [key, point] of places) places.set(key, { ...point, x: point.x - shift });
+  const zones = boxed.map((zone) => ({ ...zone, x: zone.x - shift }));
+  const boxes = [...places.values(), ...zones];
   return {
     places,
-    zones: [],
-    width: Math.max(0, ...points.map((point) => point.x + NODE_WIDTH)),
-    height: Math.max(0, ...points.map((point) => point.y + NODE_HEIGHT)),
+    zones,
+    width: Math.max(0, ...boxes.map((box) => box.x + box.width)),
+    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
   };
 }
 
-const ZONE_GAP = 14;
-const ZONE_PAD = 12;
-const ZONE_HEAD = 34;
 const CARD_GAP = 10;
 /** A subagent is only its avatar, in a row at the foot of the card of the agent it works for. */
 export const SUBAGENT_SIZE = 28;

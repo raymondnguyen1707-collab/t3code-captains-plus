@@ -139,6 +139,55 @@ describe("buildGraph", () => {
         expect(a.x !== b.x || Math.abs(a.y - b.y) > NODE_HEIGHT).toBe(true);
   });
 
+  it("draws one box around the captains of a section and their crews", () => {
+    const filed = (id: string, section: string) =>
+      thread(id, {
+        group: captainGroup(ThreadId.make(id), {
+          name: id,
+          role: "Job",
+          look: { name: "bot", color: "blue" },
+          section,
+        }),
+      });
+    const teams = [
+      captain("chief"),
+      filed("qa", "Creative"),
+      filed("keeper", "Ops"),
+      filed("intel", "Creative"),
+      captain("loose"),
+      worker("video", "keeper"),
+      thread("studio", { group: { id: "g", name: "Studio" } }),
+    ];
+    const { places, zones } = layoutGraph(buildGraph(teams, { now: NOW }));
+    const inside = (key: string) =>
+      zones
+        .filter((zone) => {
+          const card = places.get(`mac:${key}`)!;
+          return (
+            card.x >= zone.x &&
+            card.y >= zone.y &&
+            card.x + card.width <= zone.x + zone.width &&
+            card.y + card.height <= zone.y + zone.height
+          );
+        })
+        .map((zone) => zone.name);
+    expect(zones.map((zone) => [zone.name, zone.count]).toSorted()).toEqual([
+      ["Creative", 2],
+      ["Ops", 1],
+    ]);
+    expect(["qa", "intel", "keeper", "video", "chief", "loose", "studio"].map(inside)).toEqual([
+      ["Creative"],
+      ["Creative"],
+      ["Ops"],
+      ["Ops"],
+      [],
+      [],
+      [],
+    ]);
+    const [first, second] = zones.toSorted((a, b) => a.y - b.y);
+    expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+  });
+
   it("filters by state without the leaders, but never leaves a subagent without its card", () => {
     const busy = [captain("ugc"), worker("video", "ugc"), subagent("cut", "video", running)];
     const graph = buildGraph(busy, { now: NOW, tones: new Set(["working"] as const) });
