@@ -69,7 +69,7 @@ func play(t *testing.T, most int, blind bool, user []string, made func(*Loop), g
 	src := model.Gateway(srv.URL, "claude-test", func() string { return "k" })
 	env := &command.Env{Scale: 1, Overlay: &overlay.Overlay{}, Ask: func(string) bool { return false },
 		Guard: func(c command.Cmd, _ [][2]float64) error {
-			if c.Verb == "ask" || c.Verb == "finish" {
+			if c.Verb == "ask" || c.Verb == "finish" || c.Verb == "fail" {
 				return nil
 			}
 			return guard()
@@ -109,7 +109,7 @@ func play(t *testing.T, most int, blind bool, user []string, made func(*Loop), g
 
 func TestRun(t *testing.T) {
 	bodies, ok, text := run(t, 9, false, "click 5,5\n", "ask Gửi?\n", "finish Xong rồi.\n")
-	if !ok || text != "Xong rồi." {
+	if ok || !strings.HasSuffix(text, "Xong rồi.") { // he answered no, so the run is not done
 		t.Fatal(ok, text)
 	}
 	if !strings.Contains(bodies[0], "typed: mở trang") || strings.Count(bodies[0], "image/jpeg") != 1 {

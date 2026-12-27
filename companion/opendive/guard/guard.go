@@ -75,7 +75,7 @@ func (d *Desk) Blind() bool { return in(Private, d.Front()) }
 func (d *Desk) Check(c command.Cmd, points [][2]float64) error {
 	refuse := func(id string) error {
 		if in(Private, id) || in(Powerful, id) {
-			return fmt.Errorf("refused: %s takes no input from you; use another app, or finish and say so", id)
+			return fmt.Errorf("refused: %s takes no input from you; use another app, or fail and say so", id)
 		}
 		return nil
 	}
@@ -113,7 +113,7 @@ func (d *Desk) Check(c command.Cmd, points [][2]float64) error {
 	if d.typed != "" {
 		text += "\n\nChữ em vừa gõ: " + clip(d.typed, 300)
 	}
-	no := fmt.Errorf("%w: the user said no: do not try it another way; finish and say what is left", command.ErrRefused)
+	no := fmt.Errorf("%w: do not try it another way; fail and say what is left", command.ErrSaidNo)
 	if slices.Contains(d.no, q) {
 		return no // not asked twice in a run
 	}

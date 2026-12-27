@@ -58,6 +58,7 @@ type Loop struct {
 	cut     chan struct{} // closed at the user's next input
 	skip    *bool         // set to skip the rest of the reply in flight
 	stopped bool          // the user pressed stop: nothing more runs, not even finish
+	refused bool          // the user said no to something: the run cannot end as done
 	acting  bool          // a reply streams or its lines run
 	busy    int           // lines queued or running
 	motion  motion        // what the screen does
@@ -520,17 +521,21 @@ func (l *Loop) recap() []string {
 	return r
 }
 
+// errUnseen holds back a finish that came with the actions it reports on.
+var errUnseen = errors.New("not run: you have not seen the screen since your actions. Do not repeat them: look at the newest frame, then reply with finish or fail alone")
+
 // runner runs reply lines one at a time, in order.
 func (l *Loop) runner() {
 	for ln := range l.lines {
 		c, perr := command.Parse(ln.cmd)
 		l.mu.Lock()
 		skip := *ln.skip
-		// finish touches nothing on the screen, so the user's own click or key
-		// does not cancel it, unless it reports on a line that was cancelled.
-		if c.Verb == "finish" && !*ln.lost && !l.stopped {
+		// finish and fail touch nothing on the screen, so the user's own click or
+		// key does not cancel them, unless they report on a line that was cancelled.
+		if (c.Verb == "finish" || c.Verb == "fail") && !*ln.lost && !l.stopped {
 			skip = false
 		}
+		unseen := c.Verb == "finish" && l.actor == ln.skip // this reply acted
 		l.mu.Unlock()
 		if perr == nil && !skip && touches(c.Verb) {
 			l.mu.Lock()
@@ -547,12 +552,15 @@ func (l *Loop) runner() {
 			err, *ln.lost = fmt.Errorf("skipped"), true
 		} else if perr != nil {
 			err = perr
+		} else if unseen {
+			err = errUnseen
 		} else {
 			err = command.Run(c, l.Env)
 		}
 		ln.rec.Ran = l.Log.Ms(time.Now())
 		l.mu.Lock()
 		cut := *ln.skip
+		l.refused = l.refused || errors.Is(err, command.ErrSaidNo)
 		l.mu.Unlock()
 		shown := ln.cmd
 		if n := strings.Count(shown, "\n"); n > 0 { // a sh block
@@ -581,7 +589,7 @@ func (l *Loop) runner() {
 
 // touches is a verb that can change the screen.
 func touches(verb string) bool {
-	return !slices.Contains([]string{"task", "note", "done", "dismiss", "memorize", "newcontext", "search", "finish", "wait", "sleep", "say"}, verb)
+	return !slices.Contains([]string{"task", "note", "done", "dismiss", "memorize", "newcontext", "search", "finish", "fail", "wait", "sleep", "say"}, verb)
 }
 
 // failedLine tells the model that a line failed. Prose instead of a command
@@ -630,8 +638,19 @@ func (l *Loop) StopTasks() {
 
 // memoryVerb runs the commands that change the loop's own state.
 func (l *Loop) memoryVerb(c command.Cmd) error {
-	if c.Verb == "finish" {
-		l.Finish(true, c.Text)
+	switch c.Verb {
+	case "finish":
+		l.mu.Lock()
+		refused := l.refused
+		l.mu.Unlock()
+		if refused {
+			l.Finish(false, "Chưa xong vì anh không đồng ý ạ. "+c.Text)
+		} else {
+			l.Finish(true, c.Text)
+		}
+		return nil
+	case "fail":
+		l.Finish(false, c.Text)
 		return nil
 	}
 	l.mu.Lock()
