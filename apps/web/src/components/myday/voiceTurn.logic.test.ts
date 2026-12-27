@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { answerTo, saidSince, writtenAfter } from "./voiceTurn.logic";
+import { answerTo, noteWithoutAnswer, saidSince, writtenAfter } from "./voiceTurn.logic";
 
 type Items = Parameters<typeof answerTo>[0];
 const user = (messageId: string) => ({ item: { type: "user_message", messageId, text: "?" } });
@@ -38,5 +38,15 @@ describe("a spoken turn", () => {
     ];
     expect(writtenAfter(items(...sofar), "a")).toBe("Dạ có ạ.\nLúc ba");
     expect(writtenAfter(items(...sofar), "b")).toBe("");
+  });
+
+  it("says done only of a run that completed, after progress notes or a bare command", () => {
+    const stopped = "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
+    expect(noteWithoutAnswer("completed", ["Để em xem"])).toBe("Xong rồi ạ.");
+    expect(noteWithoutAnswer("completed", [])).toBe(stopped);
+    expect(noteWithoutAnswer("failed", [])).toBe(stopped);
+    // Failed, stopped by him or cancelled after it began to say what it was doing.
+    for (const status of ["failed", "interrupted", "cancelled", "rolled_back", "waiting"])
+      expect(noteWithoutAnswer(status, ["Để em xem"])).toBe(stopped);
   });
 });

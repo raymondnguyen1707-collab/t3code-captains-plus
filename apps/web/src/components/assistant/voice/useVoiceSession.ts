@@ -33,6 +33,7 @@ import {
 import {
   answerTo,
   askMessage,
+  noteWithoutAnswer,
   saidSince,
   workAfter,
   writtenAfter,
@@ -398,9 +399,7 @@ export function useVoiceSession(
         : needsUser
           ? "Em cần anh duyệt một bước, anh mở thread xem giúp em ạ."
           : isSilent
-            ? said.length > 0
-              ? "Xong rồi ạ."
-              : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ."
+            ? noteWithoutAnswer(run?.status, said)
             : note),
     voiceId: chosenVoice,
     setVoice: (id: string) => {

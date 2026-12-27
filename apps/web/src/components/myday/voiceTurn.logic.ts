@@ -28,6 +28,15 @@ export function answerTo(items: ReadonlyArray<Item>, messageId: string): string 
   return answer;
 }
 
+/**
+ * What to say of a run that ended with no answer to read. A run that failed or was stopped ends
+ * too, with its progress notes behind it, so only a completed one is done.
+ */
+export const noteWithoutAnswer = (status: string | undefined, said: ReadonlyArray<string>) =>
+  status === "completed" && said.length > 0
+    ? "Xong rồi ạ."
+    : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
+
 /** Every finished message since the question, progress notes too. Screens open from these at once. */
 export function saidSince(items: ReadonlyArray<Item>, messageId: string): ReadonlyArray<string> {
   const asked = items.findIndex(
