@@ -35,12 +35,14 @@ import {
 import {
   answerTo,
   askMessage,
+  isRetrying,
   noteWithoutAnswer,
   saidSince,
   workAfter,
   writtenAfter,
 } from "../../myday/voiceTurn.logic";
 import {
+  actionsIn,
   appNamed,
   appToQuit,
   asksToKnow,
@@ -53,6 +55,7 @@ import {
   isWholeCommand,
   isWrong,
   lessonIn,
+  pageByHand,
   withoutCommands,
 } from "../assistant.logic";
 import { forgetLesson, forgetRecent, learn, recall } from "../lessons";
@@ -507,8 +510,14 @@ export function useVoiceSession(
   const keepLesson = useEffectEvent(() => {
     if (lesson) learn(lesson);
   });
+  // What the hands were given is kept by `byHand`, once they are done.
+  const isHandedOver = said
+    .flatMap(actionsIn)
+    .some((action) => action.do === "hands" && pageByHand(action.request) === null);
   const learnedId =
-    lesson !== null && isEnded && run?.status === "completed" ? (asked?.id ?? null) : null;
+    lesson !== null && !isHandedOver && isEnded && run?.status === "completed"
+      ? (asked?.id ?? null)
+      : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the turn ends on the server, and only a finished one is worth keeping
   useEffect(() => {
     if (learnedId !== null) keepLesson();
@@ -536,9 +545,11 @@ export function useVoiceSession(
         ? "Chưa chọn nơi chuyển lời nói. Mở Settings, mục Voice ạ."
         : needsUser
           ? "Em cần anh duyệt một bước, anh mở thread xem giúp em ạ."
-          : isUnanswered
-            ? noteWithoutAnswer(run?.status, said)
-            : note),
+          : isWorking && !isByHand && isRetrying(items, asked.id)
+            ? "Máy chủ AI đang lỗi, em đang tự thử lại. Anh chờ em chút ạ."
+            : isUnanswered
+              ? noteWithoutAnswer(run?.status, said)
+              : note),
     voiceId: chosenVoice,
     setVoice: (id: string) => {
       setVoice(id);

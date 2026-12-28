@@ -395,6 +395,9 @@ export const lessonKey = (words: string) => withoutTail(bare(words));
 /** Points at something only the moment tells, so the same words mean another thing next time. */
 const OF_THE_MOMENT =
   /(^| )(này|kia|đó|đấy|ấy|nó|khác|tiếp|nữa|nãy|vừa|hôm nay|hôm qua|ngày mai)(?= |$)/u;
+/** Making a picture or a video uses up credits, and the assistant says so in what it hands over. */
+const COSTS =
+  /(^|[^\p{L}])(credits?|tín dụng|tốn|mất phí|trả phí|tính phí|(tạo|làm|dựng|gen|generate|render) (\p{L}+ )?(video|clip|ảnh|hình|nhạc|image))(?![\p{L}])/iu;
 const MEMO = /^[ \t]*\[nhớ:[ \t]*(.+?)\][ \t]*$/imu;
 
 /**
@@ -404,7 +407,8 @@ const MEMO = /^[ \t]*\[nhớ:[ \t]*(.+?)\][ \t]*$/imu;
 export function lessonIn(words: string, answer: string): Lesson | null {
   const command = MEMO.exec(answer.normalize("NFC"))?.[1]?.trim();
   const said = lessonKey(words);
-  if (!command || !said.includes(" ")) return null;
+  if (!command || !said.includes(" ") || COSTS.test(said) || COSTS.test(answer.normalize("NFC")))
+    return null;
   const isUnfit = [said, bare(command)].some(
     (text) =>
       asksFirst(text) ||

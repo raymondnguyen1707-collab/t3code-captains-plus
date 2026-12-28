@@ -49,6 +49,17 @@ export const noteWithoutAnswer = (status: string | undefined, said: ReadonlyArra
       ? "Xong rồi ạ."
       : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
 
+/** The model did not answer and T3 is asking it again, which can take a minute. */
+export function isRetrying(items: ReadonlyArray<Item>, messageId: string): boolean {
+  const asked = items.findIndex(
+    ({ item }) => item.type === "user_message" && item.messageId === messageId,
+  );
+  return (
+    asked !== -1 &&
+    items.slice(asked + 1).some(({ item }) => item.type === "error" && item.status === "running")
+  );
+}
+
 /** Every finished message since the question, progress notes too. Screens open from these at once. */
 export function saidSince(items: ReadonlyArray<Item>, messageId: string): ReadonlyArray<string> {
   const asked = items.findIndex(
