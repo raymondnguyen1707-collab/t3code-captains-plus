@@ -50,6 +50,7 @@ import {
   heardAs,
   isAnyBrowser,
   isForHands,
+  isForHer,
   isImpatient,
   isToForget,
   isWholeCommand,
@@ -337,8 +338,15 @@ export function useVoiceSession(
     const text = words.trim();
     if (text === "") return;
     // Asking why it takes so long must not stop the work and start it over.
-    if ((isWorking || hands.workingOn !== null || hands.isInSkill) && isImpatient(text)) {
+    const isBusy = isWorking || hands.workingOn !== null || hands.isInSkill;
+    if (isBusy && isImpatient(text)) {
       if (isSpoken) voice.answer(newMessageId(), ["Dạ, em vẫn đang làm ạ."], false);
+      return;
+    }
+    const isTalk = isSpoken && learnedAs === undefined && !isForHer(text, isBusy, answer);
+    // Talk in the room must not stop the work. The engine goes on waiting for its answer.
+    if (isTalk && isBusy) {
+      setNote(`Em đang làm nên bỏ qua “${text}”. Nếu anh nói với em, anh thêm “em ơi” ở đầu ạ.`);
       return;
     }
     setNote(null);
@@ -424,6 +432,13 @@ export function useVoiceSession(
       const isDone = await workByHand(text, isSpoken);
       // It no longer works that way: the assistant works it out again next time.
       if (isDone === false && learnedAs !== undefined) forgetLesson(learnedAs);
+      return;
+    }
+    // No skill, app or learned sentence is called that either.
+    if (isTalk) {
+      setAsked(asked);
+      voice.settle();
+      setNote(`Em bỏ qua “${text}”. Nếu anh nói với em, anh thêm “em ơi” ở đầu ạ.`);
       return;
     }
     if (thread === null) {

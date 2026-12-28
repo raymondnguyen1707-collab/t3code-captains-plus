@@ -102,7 +102,7 @@ const open = (screen: Screen, detail: string | null = null): ScreenAction => ({
 const NAMES: ReadonlyArray<readonly [RegExp, ScreenAction]> = [
   [/^(inbox|hop thu|viec can anh|can anh)$/, open("inbox")],
   [/^(active|active work|viec dang (chay|lam))$/, open("active")],
-  [/^(calendar|lich|lich chay|lich tu dong)$/, open("calendar")],
+  [/^(calendar|lich|lich chay|lich( chay)? tu dong)$/, open("calendar")],
   [/^(news|new|niu|tin|tin tuc|tin moi)$/, open("news")],
   [/^(news|tin tuc|tin) (ve )?ai$/, open("news", "ai")],
   [/^(news|tin tuc|tin) (ve )?(ecommerce|ecom|e com|thuong mai dien tu)$/, open("news", "ecom")],
@@ -123,7 +123,13 @@ const NAMES: ReadonlyArray<readonly [RegExp, ScreenAction]> = [
   [/^(usage|chi phi|token)$/, open("usage")],
   [/^(settings|setting|cai dat)$/, open("settings")],
   [/^cai dat (voice|giong noi|micro)$/, open("settings", "voice")],
-  [/^(dong|tat|thoat)( lai)?$/, { do: "close" }],
+  // "Tắt đi" is also written down as "tắt đầy".
+  [/^(dong|tat|thoat)( lai| day)?$/, { do: "close" }],
+  // A screen of this window has nothing to close: leaving it is going back to the first one.
+  [
+    /^(dong|tat|thoat) (workspace|brain|bo nao|news|tin tuc|observatory|usage|settings?|cai dat)$/,
+    open("inbox"),
+  ],
 ];
 
 interface Site {
@@ -147,6 +153,8 @@ const SITES: ReadonlyArray<Site> = [
   { name: /^netflix$/, site: "Netflix", url: "https://www.netflix.com/" },
   { name: /^google$/, site: "Google", url: "https://www.google.com/" },
   { name: /^g ?mail$/, site: "Gmail", url: "https://mail.google.com/" },
+  { name: /^google flow$/, site: "Google Flow", url: "https://labs.google/fx/tools/flow" },
+  { name: /^linear$/, site: "Linear", url: "https://linear.app/" },
   { name: /^git ?hub$/, site: "GitHub", url: "https://github.com/" },
   { name: /^(google )?drive$/, site: "Google Drive", url: "https://drive.google.com/" },
   { name: /^(google )?docs$/, site: "Google Docs", url: "https://docs.google.com/document/" },
@@ -341,14 +349,58 @@ export function isForHands(words: string, isWorking = false, isOnPage = false): 
 export const asksToKnow = (words: string) =>
   /(^| )(gì|nào|bao nhiêu|mấy|đâu|chưa|không|cho anh biết|đọc)( |$)/u.test(bare(words));
 
+/** He calls the assistant by its name, or says who it is for. */
+const CALLS_HER =
+  /^((ờ|ok|okay|oke|này|à|rồi|thôi) )*(em ơi|này em|trợ lý|a ?lo|(giúp|cho) anh|anh (muốn|cần|nhờ|hỏi)|làm ơn|hãy)( |$)/u;
+/** How a request starts. "Em dùng con này" tells somebody about it, so "em" only goes before a few. */
+const REQUEST =
+  /^((ờ|ừ|à|ok|okay|oke|rồi|thôi|được rồi|đúng rồi|cứ|giờ) )*((em )?(mở|đóng|tắt|bật|tìm|tạo|xem|đọc|gửi|viết|kiểm tra|tóm tắt)|vào|sang|qua|chuyển|về lại|quay lại|trở lại|thoát|dừng|chạy|làm|dùng|đổi|sửa|thêm|bớt|xóa|xoá|bỏ|lưu|ghi|note|nhớ|quên|nhắc|nhắn|gọi|trả lời|duyệt|đăng|đặt|hủy|huỷ|mua|tăng|giảm|bấm|nhấn|click|chọn|gõ|điền|nhập|dán|sao chép|copy|cuộn|kéo|phóng|thu nhỏ|chụp|phát|tải|dịch|tính|so sánh|phân tích|liệt kê|lập|lên|kể|giải thích|giao|thử|hỏi|tra|coi|lấy|đưa|bỏ qua)( |$)/u;
+const QUESTION =
+  /(^(tại sao|vì sao|sao|bao giờ|khi nào|mấy|có phải) .+|(^| )(gì|nào|ai|đâu|sao|mấy|bao nhiêu|bao lâu|bao giờ|khi nào|mấy giờ|thế nào|chưa|không))( (rồi|vậy|thế|nhỉ|ạ|em|hả|đấy|ta))*$/u;
+/** Words he never uses to the assistant: somebody else is talking, or is talked to. */
+const TO_OTHERS = /(^| )(mày|tao|thằng|quý vị|mọi người|các bạn|chị|con (này|kia|nào|đó))( |$)/u;
+
+/**
+ * Whether spoken words are for the assistant and not talk in the room. While it works only a request
+ * or its name counts, because what gets through stops that work.
+ */
+export function isForHer(words: string, isBusy: boolean, lastAnswer: string | null): boolean {
+  const said = words
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  if (CALLS_HER.test(said) || REQUEST.test(said) || CORRECTION.test(said)) return true;
+  if (commandOf(words) !== null || heardAs(words) !== null) return true;
+  if (isBusy) return isForHands(words, true);
+  return (
+    /\?\s*$/.test(lastAnswer ?? "") ||
+    askedNow(words) !== null ||
+    (QUESTION.test(said) && !TO_OTHERS.test(said))
+  );
+}
+
 /** The name in "mở Safari giúp anh", which may be an app on this Mac, or null. */
 export function appNamed(words: string): string | null {
-  return nameIn(/^(?:mở|bật)(?: (?:app|ứng dụng|phần mềm))? (.+)$/u, words);
+  return nameIn(
+    /^(?:mở|bật|vào|(?:chuyển )?(?:sang|qua))(?: (?:app|ứng dụng|phần mềm))? (.+)$/u,
+    words,
+  );
 }
+
+/** What he calls an app whose file has another name. */
+const CALLED = new Map([
+  ["lark", "larksuite"],
+  ["máy tính", "calculator"],
+  ["cài đặt máy", "system settings"],
+  ["ảnh", "photos"],
+]);
 
 function nameIn(shape: RegExp, words: string): string | null {
   const name = shape.exec(withoutTail(bare(words)))?.[1];
-  return name && name.split(" ").length <= 4 && !/ (rồi|và|để) /u.test(name) ? name : null;
+  return name && name.split(" ").length <= 4 && !/ (rồi|và|để) /u.test(name)
+    ? (CALLED.get(name) ?? name)
+    : null;
 }
 
 /** The name in "ok đóng Safari đi", or null. Closing a terminal ends what runs in it: the assistant asks. */
@@ -375,12 +427,12 @@ const MISHEARD: ReadonlyArray<readonly [name: string, written: RegExp]> = [
 export function heardAs(words: string): string | null {
   const said = withoutTail(bare(words));
   const [, verb, name] =
-    /^(mở|bật|vào|đóng|tắt|tác|tắc|thoát)(?: (?:app|ứng dụng|phần mềm))? (.+)$/u.exec(said) ?? [];
+    /^(mở|ở|bật|vào|đóng|tắt|tác|tắc|thoát)(?: (?:app|ứng dụng|phần mềm))? (.+)$/u.exec(said) ?? [];
   if (!verb || !name) return null;
   const written = plain(name).replace(/^trinh (?:diet|duyec|duyet) (?=.)/, "");
   const meant = MISHEARD.find(([, shape]) => shape.test(written))?.[0];
   if (meant === undefined) return null;
-  const command = `${/^(?:mở|bật|vào)$/u.test(verb) ? "mở" : "đóng"} ${meant}`;
+  const command = `${/^(?:mở|ở|bật|vào)$/u.test(verb) ? "mở" : "đóng"} ${meant}`;
   return command === said ? null : command;
 }
 

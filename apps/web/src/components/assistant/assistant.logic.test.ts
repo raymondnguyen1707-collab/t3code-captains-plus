@@ -12,6 +12,7 @@ import {
   handsNote,
   heardAs,
   isForHands,
+  isForHer,
   isGoodbye,
   isImpatient,
   isWholeCommand,
@@ -289,6 +290,30 @@ describe("a name the speech model wrote wrongly", () => {
       "tắt nhạc",
     ])
       expect(heardAs(words), words).toBeNull();
+  });
+});
+
+describe("talk in the room", () => {
+  const isHeard = (words: string, isBusy = false, lastAnswer: string | null = null) =>
+    isForHer(words, isBusy, lastAnswer);
+
+  it("is not for the assistant", () => {
+    for (const words of ["quý vị ạ", "chị hồng", "thế con này là em dùng con nào", "mọi người ạ"])
+      expect(isHeard(words), words).toBe(false);
+  });
+
+  it("stops no work, and neither does a question", () => {
+    for (const words of ["cao", "em dùng con đó", "tuần này doanh thu thế nào"])
+      expect(isHeard(words, true), words).toBe(false);
+    for (const words of ["mở youtube", "không phải, tab kia", "em ơi doanh thu thế nào"])
+      expect(isHeard(words, true), words).toBe(true);
+  });
+
+  it("leaves what he asks and what he answers", () => {
+    for (const words of ["Tuần này doanh thu thế nào?", "em ơi anh mệt quá", "nhắc anh gọi khách"])
+      expect(isHeard(words), words).toBe(true);
+    expect(isHeard("cái màu xanh")).toBe(false);
+    expect(isHeard("cái màu xanh", false, "Anh chọn cái nào ạ?")).toBe(true);
   });
 });
 
