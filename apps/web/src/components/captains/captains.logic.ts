@@ -80,8 +80,6 @@ export function captainTitle(icon: string, alias: string) {
   return character ? cleanLabel(character + " - " + suffix, 80) : suffix;
 }
 
-export { captainGroupId, lookOf };
-
 /** Reads "title: subtitle @ section". Agents write this too, so every part is optional. */
 export function parseCaptainGroupName(name: string) {
   const at = name.lastIndexOf(" @ ");
@@ -114,7 +112,7 @@ export function captainGroup(
   };
 }
 
-export const leadsOwnGroup = (thread: Pick<Thread, "id" | "group">) =>
+const leadsOwnGroup = (thread: Pick<Thread, "id" | "group">) =>
   thread.group?.id === captainGroupId(thread.id);
 
 const isOwnRow = (thread: Thread) =>

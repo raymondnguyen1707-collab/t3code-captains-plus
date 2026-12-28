@@ -3,10 +3,10 @@
  * microphone stands in while it cannot be reached.
  */
 
-export const SAMPLE_RATE = 16_000;
+const SAMPLE_RATE = 16_000;
 /** Loudness is measured over frames of 20 ms. */
-export const FRAME_SAMPLES = 320;
 export const FRAME_MS = 20;
+export const FRAME_SAMPLES = (SAMPLE_RATE * FRAME_MS) / 1000;
 
 /** The quietest speech that counts, as RMS. A silent room sits far below it. */
 const LEAST_SPEECH = 0.012;
@@ -40,7 +40,7 @@ export function listenToRoom(room: Room, rms: number, hasVoice: boolean): Room {
   return { noise: rms < room.noise ? rms : room.noise + (rms - room.noise) * 0.02 };
 }
 
-export const plain = (text: string) =>
+const plain = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -56,7 +56,7 @@ const OPEN =
 
 export const PAUSE_MS = { command: 400, closed: 550, usual: 800, open: 1_400 } as const;
 /** The longest wait while Pipecat listens but has not called the sentence finished. */
-export const LONGEST_PAUSE_MS = 2_000;
+const LONGEST_PAUSE_MS = 2_000;
 
 const lowered = (heard: string) => heard.trim().toLowerCase();
 /** How long he must be quiet before the turn is his no longer, going by the words alone. */

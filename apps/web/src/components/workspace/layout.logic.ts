@@ -26,7 +26,7 @@ export interface Divider {
 }
 
 export const MAX_PANELS = 6;
-export const TEMPLATES = ["grid", "columns", "main"] as const;
+const TEMPLATES = ["grid", "columns", "main"] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 const WHOLE: Rect = { x: 0, y: 0, width: 1, height: 1 };

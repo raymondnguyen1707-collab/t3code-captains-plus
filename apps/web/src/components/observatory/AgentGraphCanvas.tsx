@@ -138,7 +138,7 @@ const buttonProps = ({ node, at, isSelected, onSelect, onHover }: CardProps) =>
   }) as const;
 
 const CARD_CLASS =
-  "absolute cursor-pointer border bg-card text-card-foreground outline-none transition-[opacity,border-color] hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "absolute cursor-pointer border bg-card text-card-foreground outline-none transition-[opacity,border-color] hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-inset";
 
 function AgentCard(props: CardProps & { readonly isTeam: boolean; readonly hasFold: boolean }) {
   const { node } = props;
@@ -193,7 +193,7 @@ function FoldToggle(props: { name: string; fold: Fold; at: Box; onToggle: () => 
       aria-label={`${props.fold.count} thread của ${props.name}`}
       onClick={props.onToggle}
       style={{ left: props.at.x + props.at.width - 38, top: props.at.y + props.at.height / 2 - 14 }}
-      className="absolute flex h-7 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground text-xs tabular-nums outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute flex h-7 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground text-xs tabular-nums outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {props.fold.count}
       <Glyph aria-hidden className="size-3" />

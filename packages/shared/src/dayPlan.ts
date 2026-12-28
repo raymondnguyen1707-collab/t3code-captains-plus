@@ -62,13 +62,13 @@ export interface Entry {
   readonly link: string | null;
 }
 
-export const minutesOf = (clock: string) => {
+const minutesOf = (clock: string) => {
   const [hours, minutes] = clock.split(":").map(Number);
   return hours! * 60 + minutes!;
 };
 export const clockText = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-export const weekdayOf = (date: Date) => ((date.getDay() + 6) % 7) + 1;
+const weekdayOf = (date: Date) => ((date.getDay() + 6) % 7) + 1;
 const DAY_MINUTES = 24 * 60;
 
 /** Minutes of `day` at which an instant falls, clamped to that day. */

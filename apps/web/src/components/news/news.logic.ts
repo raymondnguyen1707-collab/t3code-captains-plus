@@ -64,7 +64,7 @@ interface CategoryRule {
 }
 
 /** First match wins, so the narrow ones come first. */
-export const CATEGORIES = [
+const CATEGORIES = [
   {
     id: "ai-safety",
     topic: "ai",
@@ -204,7 +204,7 @@ const sameStory = (item: NewsItem) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-export function dedupe(items: ReadonlyArray<NewsItem>): ReadonlyArray<NewsItem> {
+function dedupe(items: ReadonlyArray<NewsItem>): ReadonlyArray<NewsItem> {
   const seen = new Set<string>();
   return items.filter((item) => {
     const keys = [item.url, sameStory(item)];

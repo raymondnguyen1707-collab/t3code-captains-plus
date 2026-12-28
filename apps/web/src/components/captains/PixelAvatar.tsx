@@ -37,8 +37,6 @@ const PATHS = new Map(
   ]),
 );
 
-export { spriteFor };
-
 export type Mood = "awake" | "working" | "attention" | "asleep";
 
 export function PixelAvatar(props: {

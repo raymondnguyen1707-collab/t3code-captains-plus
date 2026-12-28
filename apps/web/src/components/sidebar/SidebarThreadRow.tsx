@@ -2243,17 +2243,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
         >
-          {bot ? (
-            <span className="absolute inset-y-0 start-(--sidebar-row-content-inset) flex items-center">
-              {bot}
-            </span>
-          ) : null}
           <div
             className={cn(
               "flex min-w-0 gap-1.5",
               titleWraps && titleLine === "top" ? "h-10 items-start" : "h-5 items-center",
             )}
           >
+            {bot ? (
+              <span className="absolute inset-y-0 start-(--sidebar-row-content-inset) flex items-center">
+                {bot}
+              </span>
+            ) : null}
             {/* Clipped, so a crowded line cannot push the status slot and its hover controls out of
                 the card. */}
             <div

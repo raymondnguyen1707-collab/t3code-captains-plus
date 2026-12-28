@@ -293,7 +293,7 @@ function describeTool(item: Extract<Item, { type: "dynamic_tool" }>, nameOf: Nam
 }
 
 /** One item in Vietnamese, or null for bookkeeping that says nothing about the work. */
-export function describeItem(item: Item, nameOf: NameOf): Described | null {
+function describeItem(item: Item, nameOf: NameOf): Described | null {
   switch (item.type) {
     case "user_message": {
       const sender = item.senderThreadId ? nameOf(item.senderThreadId) : null;

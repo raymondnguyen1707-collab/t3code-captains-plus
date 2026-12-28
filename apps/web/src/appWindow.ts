@@ -15,7 +15,7 @@ const OWN_KEY = /@(window-\d+)$/;
 /** Where this window keeps a layout of its own. The first window keeps the plain key. */
 export const windowKey = (key: string): string => (OWN_ID === "main" ? key : `${key}@${OWN_ID}`);
 
-export function forgetClosedWindows(storage: Storage, knownIds: ReadonlyArray<string>): void {
+function forgetClosedWindows(storage: Storage, knownIds: ReadonlyArray<string>): void {
   for (const key of Object.keys(storage)) {
     const id = OWN_KEY.exec(key)?.[1];
     if (id !== undefined && !knownIds.includes(id)) storage.removeItem(key);

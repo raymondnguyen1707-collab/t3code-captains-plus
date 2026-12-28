@@ -9,7 +9,7 @@ export const LAYERS: ReadonlyArray<{ readonly value: Layer; readonly label: stri
 ];
 
 const STEP_VERBS = { open: "Mở", page: "Mở trang", quit: "Đóng" } as const;
-export const stepText = ({ kind, target }: Step) =>
+const stepText = ({ kind, target }: Step) =>
   `${STEP_VERBS[kind]} ${kind === "page" ? target.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "") : target}`;
 export const stepsText = (steps: ReadonlyArray<Step>) =>
   steps

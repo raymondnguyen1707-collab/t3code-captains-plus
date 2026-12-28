@@ -271,7 +271,7 @@ export function buildGraph(
 }
 
 /** The key of another thread on the same machine as `thread`. */
-export const keyFor = (thread: Pick<Thread, "environmentId">, id: ThreadId | string) =>
+const keyFor = (thread: Pick<Thread, "environmentId">, id: ThreadId | string) =>
   threadKeyOf({ environmentId: thread.environmentId, id: id as ThreadId });
 
 export const isActive = (value: AgentStatus) =>
@@ -285,7 +285,7 @@ export function teamNameOf({ kind, thread }: AgentNode): string {
   return (thread.group && parseCaptainGroupName(thread.group.name).section) ?? KIND_LABEL.captain;
 }
 
-export const NODE_WIDTH = 220;
+const NODE_WIDTH = 220;
 export const NODE_HEIGHT = 74;
 
 export interface Point {
@@ -486,7 +486,7 @@ export function layoutGraph(
 
 const CARD_GAP = 10;
 /** A subagent is only its avatar, in a row at the foot of the card of the agent it works for. */
-export const SUBAGENT_SIZE = 28;
+const SUBAGENT_SIZE = 28;
 const SUBAGENT_GAP = 6;
 const CARD_PAD = 12;
 
@@ -625,30 +625,9 @@ export interface Viewport extends Point {
   readonly scale: number;
 }
 
-export const MIN_SCALE = 0.3;
-export const MAX_SCALE = 1.6;
+const MIN_SCALE = 0.3;
+const MAX_SCALE = 1.6;
 const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-
-export function fitViewport(
-  layout: Pick<GraphLayout, "width" | "height">,
-  frame: { readonly width: number; readonly height: number },
-): Viewport {
-  const margin = 32;
-  const scale = Math.min(
-    1,
-    clampScale(
-      Math.min(
-        (frame.width - margin * 2) / Math.max(1, layout.width),
-        (frame.height - margin * 2) / Math.max(1, layout.height),
-      ),
-    ),
-  );
-  return {
-    scale,
-    x: Math.max(margin, (frame.width - layout.width * scale) / 2),
-    y: Math.max(margin, (frame.height - layout.height * scale) / 2),
-  };
-}
 
 /** The team fills the width, so it only shrinks a little to fit the height. The rest scrolls. */
 export function fitTeam(
@@ -682,7 +661,7 @@ export function zoomAt(view: Viewport, at: Point, factor: number): Viewport {
 }
 
 /** Which threads to stream. The server sends each one's items, so this stays bounded. */
-export const MAX_STREAMS = 24;
+const MAX_STREAMS = 24;
 export function streamedKeys(graph: AgentGraph, selected: string | null): string[] {
   const agents = graph.nodes.filter((node) => node.type === "agent");
   const rank = (node: AgentNode) =>

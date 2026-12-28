@@ -13,7 +13,6 @@ import {
   readLayout,
   removePanel,
   replacePanel,
-  type Side,
   swapPanels,
   type Template,
 } from "./layout.logic";
@@ -125,13 +124,13 @@ export const NO_WORKSPACE: Workspace = {
 /** Where a new panel goes. Without a place, the largest panel is split. */
 export type Place = Drop | { readonly kind: "anywhere"; readonly aspect: number };
 
-export const isFull = ({ layout }: Workspace) => idsOf(layout).length >= MAX_PANELS;
+const isFull = ({ layout }: Workspace) => idsOf(layout).length >= MAX_PANELS;
 export const focusedOf = ({ recent, layout, maximized }: Workspace): string | null => {
   const shown = idsOf(layout);
   return maximized ?? recent.find((id) => shown.includes(id)) ?? null;
 };
 
-export const sameView = (a: View, b: View): boolean => {
+const sameView = (a: View, b: View): boolean => {
   if (a.kind === "app") return b.kind === "app" && a.app === b.app;
   if (a.kind === "page") return b.kind === "page" && a.page === b.page;
   if (a.kind === "thread")
@@ -241,11 +240,6 @@ export const arrangePanels = (workspace: Workspace, template: Template): Workspa
     template === "main" && focused ? [focused, ...ids.filter((id) => id !== focused)] : ids;
   return { ...workspace, layout: arrange(ordered, template), maximized: null };
 };
-
-export const SPLIT_SIDES = {
-  right: "Chia sang phải",
-  bottom: "Chia xuống dưới",
-} as const satisfies Partial<Record<Side, string>>;
 
 /** `text` as a web address, or null. An address without a scheme gets https. */
 export function webUrlOf(text: string): string | null {

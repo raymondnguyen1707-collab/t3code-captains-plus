@@ -2138,7 +2138,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:observatory",
     searchTerms: ["observatory", "agents", "graph", "captains", "activity", "live", "hoạt động"],
-    title: "Open observatory",
+    title: gt`Open observatory`,
     icon: <NetworkIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/observatory" });

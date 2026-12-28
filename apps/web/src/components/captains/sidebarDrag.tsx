@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { type ReactNode, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
@@ -271,7 +272,7 @@ export function startSidebarDrag(
     const bounds = viewport()?.getBoundingClientRect();
     return bounds !== undefined && (point.x < bounds.left || point.x > bounds.right);
   };
-  new SidebarPointerSensor({
+  void new SidebarPointerSensor({
     active: "sidebar",
     event,
     options: {
@@ -321,6 +322,7 @@ export function SidebarDragGhost(props: {
   readonly draw: (item: Dragged) => { readonly icon: ReactNode; readonly title: string };
   readonly describe: (item: Dragged, target: DropTarget) => string;
 }) {
+  const gt = useGT();
   const { item, target, point } = useSidebarDrag();
   if (item === null) return null;
   const { icon, title } = props.draw(item);
@@ -334,7 +336,10 @@ export function SidebarDragGhost(props: {
       {count > 1 ? (
         <div className="absolute inset-x-2 -bottom-1.5 h-full rounded-xl border bg-popover opacity-70" />
       ) : null}
-      <div className="captain-ghost relative flex items-center gap-2.5 rounded-xl border bg-popover px-3 py-2 text-popover-foreground shadow-xl">
+      <div
+        data-captain-ghost=""
+        className="relative flex items-center gap-2.5 rounded-xl border bg-popover px-3 py-2 text-popover-foreground shadow-xl"
+      >
         {icon}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-sm" dir="auto">
@@ -346,7 +351,7 @@ export function SidebarDragGhost(props: {
             }
             dir="auto"
           >
-            {target ? props.describe(item, target) : "Drop on a section or captain"}
+            {target ? props.describe(item, target) : gt`Drop on a section or captain`}
           </span>
         </span>
       </div>

@@ -1,11 +1,11 @@
 import * as Schema from "effect/Schema";
 
-export const BIN_MINUTES = 15;
+const BIN_MINUTES = 15;
 export const BINS_PER_DAY = (24 * 60) / BIN_MINUTES;
 export const BIN_SECONDS = BIN_MINUTES * 60;
 export const TICK_MS = 10_000;
 /** With no key, pointer or scroll for this long, the user has likely walked away. */
-export const IDLE_MS = 5 * 60_000;
+const IDLE_MS = 5 * 60_000;
 const KEPT_DAYS = 90;
 
 /** Seconds of use by quarter hour of the local day ("0" to "95"), by local date. Empty bins are left out. */

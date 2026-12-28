@@ -39,7 +39,7 @@
     animation: captain-breathe 4.8s step-end infinite;
   }
 
-  .captain-ghost {
+  [data-captain-ghost] {
     animation: captain-lift 0.16s ease-out both;
   }
 

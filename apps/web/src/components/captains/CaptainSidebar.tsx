@@ -1,4 +1,4 @@
-import { useGT, T } from "gt-react";
+import { useGT, useMessages, T } from "gt-react";
 import { threadBotStatus } from "@t3tools/client-runtime/state/thread-status";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type {
@@ -192,6 +192,7 @@ export function SidebarNav(props: {
 }) {
   const { inbox, active } = useThreadViews(props.threads, props.partition);
   const gt = useGT();
+  const m = useMessages();
   const { options } = useSidebarOptions();
   const router = useRouter();
   const navigate = useNavigate();
@@ -245,7 +246,8 @@ export function SidebarNav(props: {
     <div className="@container flex flex-col gap-1.5 pb-1.5">
       <nav aria-label={gt`Views`} className="flex gap-0.5">
         {row.map((view) => {
-          const { value, label } = view;
+          const { value } = view;
+          const label = m(view.label);
           const Icon = VIEW_ICONS[value];
           const isList = value === "inbox" || value === "active";
           const isOpen = isList ? props.view === value : pathname === `/${value}`;
@@ -317,7 +319,8 @@ export function SidebarNav(props: {
           <MoreButton
             label={gt`Trang khác`}
             items={more.flatMap((view) => {
-              const { value, label } = view;
+              const { value } = view;
+              const label = m(view.label);
               // Lists are always kept in the row: opening one is not going to a page.
               if (value === "inbox" || value === "active") return [];
               const Icon = VIEW_ICONS[value];
@@ -422,6 +425,7 @@ const lucideOf = (icon: ThreadGroup["icon"]): CaptainLook | undefined =>
 /** A view (Inbox, Active work, Calendar), or the captains and sections that sit above Chats. */
 export function CaptainSidebar(props: CaptainSidebarProps) {
   const gt = useGT();
+  const m = useMessages();
   const lead = useAvengersLook();
   const { partition, arranged, routeThreadKey } = props;
   const { captains } = partition;
@@ -557,7 +561,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           { id: "rows:", label: gt`Same as sidebar`, checked: prefs.rows === undefined },
           ...ROW_STYLES.map(({ value, label }, position) => ({
             id: `rows:${value}`,
-            label,
+            label: m(label),
             checked: prefs.rows === value,
             separatorBefore: position === 0,
           })),
@@ -570,7 +574,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           { id: "sort:", label: gt`Same as sidebar`, checked: prefs.sort === undefined },
           ...SORTS.map(({ value, label }, position) => ({
             id: `sort:${value}`,
-            label,
+            label: m(label),
             checked: prefs.sort === value,
             separatorBefore: position === 0,
           })),
@@ -989,6 +993,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
     readonly key: string;
     readonly name: string;
     readonly closed: ReactNode;
+    readonly groupId?: string | undefined;
     readonly color: string | null;
     readonly icon?: ReactNode;
     readonly onAdd?: () => void;
@@ -1003,6 +1008,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       >
         <button
           type="button"
+          data-sidebar-row={heading.groupId ? `group:active:${heading.groupId}` : undefined}
           aria-expanded={!isCollapsed}
           aria-label={
             heading.key === WORKING_KEY ? `${heading.name} ${arranged.working.length}` : undefined
@@ -1219,7 +1225,6 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                 </MenuPopup>
               </Menu>
               <CustomizePanel
-                triggerClassName={ICON_BUTTON_CLASS}
                 environments={props.environments}
                 excludedEnvironmentIds={props.excludedEnvironmentIds}
                 onChangeEnvironmentFilter={props.onChangeEnvironmentFilter}
@@ -1345,6 +1350,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               {heading({
                 key,
                 name: section.name,
+                groupId: section.group?.id,
                 color,
                 icon:
                   options.icons && icon ? (

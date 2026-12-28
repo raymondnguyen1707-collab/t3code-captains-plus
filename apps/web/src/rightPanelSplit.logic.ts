@@ -12,7 +12,7 @@ import {
 /** The most tabs the right panel shows at once. It is much narrower than the workspace. */
 export const MAX_PANES = 3;
 const SLOTS = ["a", "b", "c"] as const;
-export const FIRST_SLOT = SLOTS[0];
+const FIRST_SLOT = SLOTS[0];
 
 /**
  * How the right panel is divided. The layout names slots rather than tabs, so a slot that shows

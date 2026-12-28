@@ -81,7 +81,7 @@ export function removeGroup(state: AppGroups, id: string): AppGroups {
   }));
   return { ...moved, groups: moved.groups.filter((group) => group.id !== id) };
 }
-export const toggleHidden = (state: AppGroups, app: string): AppGroups => ({
+const toggleHidden = (state: AppGroups, app: string): AppGroups => ({
   ...state,
   hidden: state.hidden.includes(app)
     ? state.hidden.filter((hidden) => hidden !== app)

@@ -34,7 +34,7 @@ const Options = Schema.Struct({
   hiddenViews: Names.pipe(Schema.withDecodingDefault(Effect.succeed(NO_NAMES))),
 });
 export type SidebarOptions = typeof Options.Type;
-export const DEFAULT_OPTIONS: SidebarOptions = {
+const DEFAULT_OPTIONS: SidebarOptions = {
   sort: "recent",
   crews: false,
   icons: true,

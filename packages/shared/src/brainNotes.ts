@@ -246,7 +246,7 @@ export function openLink(
   return match ? { at: cursor - match[1]!.length, query: match[1]! } : null;
 }
 
-export const foldText = (text: string) =>
+const foldText = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/gu, "d");
 
 export function suggestNotes(brain: Brain, query: string, limit = 8): ReadonlyArray<Note> {

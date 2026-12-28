@@ -14,7 +14,7 @@ import type {
   ThreadGroup,
   ThreadId,
 } from "@t3tools/contracts";
-import { useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 
 import { newMessageId, newThreadId, randomUUID } from "../../lib/utils";
 import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../../state/entities";
@@ -56,6 +56,7 @@ const membersOf = (groupId: string) =>
   readThreadShells().filter((thread) => thread.group?.id === groupId);
 
 export function useCaptainActions() {
+  const gt = useGT();
   const m = useMessages();
   const setGroup = useOrchestrationCommand(threadEnvironment.setGroup, QUIET);
   const setAutoSettle = useOrchestrationCommand(threadEnvironment.setAutoSettle, QUIET);
@@ -80,7 +81,7 @@ export function useCaptainActions() {
           title,
           description:
             thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-            "Check the connection to that machine and try again.",
+            gt`Check the connection to that machine and try again.`,
         }),
       );
     }
