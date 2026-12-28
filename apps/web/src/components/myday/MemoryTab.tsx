@@ -11,6 +11,7 @@ import {
   type Memory,
   type MemoryItem,
 } from "../companion/memory";
+import { forgetLesson, useLessons } from "../assistant/lessons";
 import { PageEmptyState } from "../PageEmptyState";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -280,6 +281,39 @@ function MeasureSection({ measures }: { readonly measures: Measures }) {
   );
 }
 
+/** Sentences done at once, without the assistant. The newest is first. */
+function LessonSection() {
+  const lessons = useLessons();
+  return (
+    <Section
+      title={`Câu đã quen (${lessons.length})`}
+      note="Trợ lý tự nhớ sau lần đầu làm xong, lần sau làm luôn. Nói “quên câu đó đi” ngay sau khi nó làm sai, hoặc xóa ở đây. Chỉ lưu trên máy này."
+    >
+      {lessons.length === 0 ? (
+        <p className="text-muted-foreground">Chưa có câu nào. Cứ nói tự nhiên, trợ lý tự nhớ.</p>
+      ) : (
+        <ul className="grid max-h-96 gap-1 overflow-y-auto">
+          {lessons.toReversed().map(({ said, command }) => (
+            <li key={said} className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 break-words">
+                “{said}” <span className="text-muted-foreground">→ {command}</span>
+              </p>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Quên câu: ${said}`}
+                onClick={() => forgetLesson(said)}
+              >
+                <Trash2Icon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 /** Everything the assistant keeps about him, to read, correct and delete. */
 export function MemoryTab() {
   const memory = useMemory((state) => state.memory);
@@ -316,6 +350,7 @@ export function MemoryTab() {
         </p>
       ) : null}
       <MemorySection items={memory.items} />
+      <LessonSection />
       <SkillSection skills={memory.skills} suggestions={memory.suggestions} />
       <NoticedSection memory={memory} />
       <WatchSection watching={watching} />

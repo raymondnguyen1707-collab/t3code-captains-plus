@@ -49,7 +49,7 @@ export type Action =
   /** With the mouse and keyboard of this Mac. */
   | { readonly do: "hands"; readonly request: string };
 
-const COMMAND = /^[ \t]*\[(mở|tìm|xong|chưa xong|đóng|máy)(?::[ \t]*(.+?))?\][ \t]*$/gimu;
+const COMMAND = /^[ \t]*\[(mở|tìm|xong|chưa xong|đóng|máy|nhớ)(?::[ \t]*(.+?))?\][ \t]*$/gimu;
 
 function actionOf(name: string, rest: string): Action | null {
   switch (name) {
@@ -158,7 +158,7 @@ const SITES: ReadonlyArray<Site> = [
   { name: /^(google maps?|maps)$/, site: "Google Maps", url: "https://www.google.com/maps" },
   { name: /^google (dich|translate)$/, site: "Google Dịch", url: "https://translate.google.com/" },
 ];
-const pageOf = ({ site, url }: Site): ScreenAction => ({
+const pageOf = ({ site, url }: Omit<Site, "name">): ScreenAction => ({
   do: "page",
   site,
   url,
@@ -220,6 +220,9 @@ export const isImpatient = (words: string) =>
  * Only whole sentences count. "Mở news rồi tóm tắt" is null and goes to the assistant.
  */
 export function commandOf(words: string): ScreenAction | null {
+  // The assistant teaches a page by its address.
+  const url = /^\s*mở (https:\/\/\S+)\s*$/iu.exec(words.normalize("NFC"))?.[1];
+  if (url && URL.canParse(url)) return pageOf({ site: new URL(url).hostname, url });
   const search =
     /^\s*tìm\s+(?:note\s+|ghi chú\s+)?(.+?)\s+trong\s+(?:brain|bộ não|vault)[\s.!]*$/iu.exec(
       words.normalize("NFC"),
@@ -256,9 +259,13 @@ export function commandOf(words: string): ScreenAction | null {
   }
 }
 
-/** What he may want done before he was asked, is private, is known to the assistant only, or distracts. */
-const NOT_BY_HAND =
-  /(^| )(gửi|nhắn|đăng|đăng ký|đăng nhập|xóa|xoá|mua|bán|đặt|thanh toán|chuyển khoản|chuyển tiền|trả tiền|hủy|huỷ|mời|duyệt|xuất bản|cài|cài đặt|gỡ|quyền|mật khẩu|quảng cáo|ads|publish|submit|merge|push|deploy|delete|send|post|buy|pay|lark|zalo|telegram|whatsapp|slack|messenger|mail|email|gmail|outlook|youtube|facebook|tiktok|instagram|netflix|thread|agent|brain|note|ticket|linear|terminal)(?= |$)/u;
+/** What he may want done before he was asked, is private, or is known to the assistant only. */
+const ASK_FIRST =
+  /(^| )(gửi|nhắn|đăng|đăng ký|đăng nhập|xóa|xoá|mua|bán|đặt|thanh toán|chuyển khoản|chuyển tiền|trả tiền|hủy|huỷ|mời|duyệt|xuất bản|cài|cài đặt|gỡ|quyền|mật khẩu|quảng cáo|ads|publish|submit|merge|push|deploy|delete|send|post|buy|pay|lark|zalo|telegram|whatsapp|slack|messenger|mail|email|gmail|outlook|thread|agent|ticket|linear|terminal)(?= |$)/u;
+/** Opened by this window itself, or the assistant's to read. */
+const NOT_BY_HAND = /(^| )(youtube|facebook|tiktok|instagram|netflix|brain|note)(?= |$)/u;
+/** "Trình duyệt" is a browser, and "duyệt" alone is to approve. */
+const asksFirst = (said: string) => ASK_FIRST.test(said.replaceAll("trình duyệt", "browser"));
 const LEAD_IN =
   /^(em ơi|này em|ơi|ờ|ok|okay|oke|thôi|đúng rồi|được rồi|em|giúp anh|cho anh|anh muốn|anh cần|làm ơn|hãy|rồi|dạ|ừ|à) (?=.)/u;
 /** "Xem dạng danh sách", "ẩn thanh bên", "lưu": names of controls, said whole. */
@@ -317,11 +324,7 @@ const withoutTail = (said: string) => {
  */
 export function isForHands(words: string, isWorking = false, isOnPage = false): boolean {
   const said = bare(words);
-  // "Trình duyệt" is a browser, and "duyệt" alone is to approve.
-  if (
-    NOT_BY_HAND.test(said.replaceAll("trình duyệt", "browser")) ||
-    said.split(" ").length > LONGEST_BY_HAND
-  )
+  if (asksFirst(said) || NOT_BY_HAND.test(said) || said.split(" ").length > LONGEST_BY_HAND)
     return false;
   return (
     BY_HAND.some((shape) => shape.test(said)) ||
@@ -380,6 +383,43 @@ export function heardAs(words: string): string | null {
   const command = `${/^(?:mở|bật|vào)$/u.test(verb) ? "mở" : "đóng"} ${meant}`;
   return command === said ? null : command;
 }
+
+/** A sentence the assistant once had to work out, and the plain command it stood for. */
+export interface Lesson {
+  readonly said: string;
+  readonly command: string;
+}
+/** His words without what changes from one time to the next, so "ok mở nhạc đi em" is "mở nhạc". */
+export const lessonKey = (words: string) => withoutTail(bare(words));
+
+/** Points at something only the moment tells, so the same words mean another thing next time. */
+const OF_THE_MOMENT =
+  /(^| )(này|kia|đó|đấy|ấy|nó|khác|tiếp|nữa|nãy|vừa|hôm nay|hôm qua|ngày mai)(?= |$)/u;
+const MEMO = /^[ \t]*\[nhớ:[ \t]*(.+?)\][ \t]*$/imu;
+
+/**
+ * What to remember from an answer with `[nhớ: mở Safari]` in it. The assistant proposes; words that
+ * need his yes, that ask, or that point at the moment are never kept, whatever it wrote.
+ */
+export function lessonIn(words: string, answer: string): Lesson | null {
+  const command = MEMO.exec(answer.normalize("NFC"))?.[1]?.trim();
+  const said = lessonKey(words);
+  if (!command || !said.includes(" ")) return null;
+  const isUnfit = [said, bare(command)].some(
+    (text) =>
+      asksFirst(text) ||
+      OF_THE_MOMENT.test(text) ||
+      asksToKnow(text) ||
+      text.split(" ").length > LONGEST_BY_HAND,
+  );
+  return isUnfit ? null : { said, command };
+}
+
+/** "Không phải", "sai rồi": what was just done from memory was not what he meant. */
+export const isWrong = (words: string) => /^(không phải|ý anh là|nhầm|sai)( |$)/u.test(bare(words));
+/** "Quên câu đó đi". */
+export const isToForget = (words: string) =>
+  /^quên (cái )?(câu|lệnh)( (đó|này|ấy|vừa rồi|vừa nãy|hồi nãy))?$/u.test(lessonKey(words));
 
 const KNOWN_APP =
   /^(safari|chrome|google chrome|finder|textedit|numbers|pages|keynote|excel|word|trình duyệt|ego|ego lite|ego browser|notes)$/u;

@@ -10,12 +10,16 @@ const READ_ALOUD = "[đọc to: câu đầu thật ngắn, đứng riêng một 
 const ONLY_DO =
   "[không đọc to: làm luôn, không trả lời, không hỏi lại; không làm được thì viết đúng một dòng ngắn]";
 
+/** So that the same sentence needs no turn the next time. The window keeps it, not the assistant. */
+const TEACH =
+  "[câu này là lệnh mở, đóng hay thao tác trên máy, lần sau nói lại vẫn làm y như vậy: viết thêm một dòng `[nhớ: <lệnh đủ ý>]` trước dòng `[máy: …]` nếu có. App ghi đúng tên: `[nhớ: mở Safari]`. Trang web ghi địa chỉ: `[nhớ: mở https://claude.ai]`. Tên bị chép sai mà em hiểu ra và làm theo thì vẫn viết, với tên đúng. Câu hỏi, câu phụ thuộc câu trước hay trang đang mở thì không viết]";
+
 /** His words, how they came, and what is on screen, so "note này" means something to the assistant. */
 export const askMessage = (words: string, isSpoken: boolean, context: string, isRead = true) =>
   [
     `[${isSpoken ? "nói" : "gõ"}] ${words}`,
     context,
-    ...(isSpoken ? [isRead ? READ_ALOUD : ONLY_DO] : []),
+    ...(isSpoken ? [isRead ? READ_ALOUD : ONLY_DO, TEACH] : []),
   ].join("\n");
 
 type Item = Pick<OrchestrationV2ProjectedTurnItem, "item">;

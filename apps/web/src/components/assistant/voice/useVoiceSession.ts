@@ -49,9 +49,13 @@ import {
   isAnyBrowser,
   isForHands,
   isImpatient,
+  isToForget,
   isWholeCommand,
+  isWrong,
+  lessonIn,
   withoutCommands,
 } from "../assistant.logic";
+import { forgetLesson, forgetRecent, learn, recall } from "../lessons";
 import {
   chime,
   DEFAULT_VOICE,
@@ -280,14 +284,17 @@ export function useVoiceSession(
     });
   };
 
-  /** Does it on the Mac and tells how it went, without a turn of the assistant. */
+  /**
+   * Does it on the Mac and tells how it went, without a turn of the assistant. Gives back whether
+   * it is done, or null when it was stopped or added to a run.
+   */
   const workByHand = async (words: string, isSpoken: boolean, isFromAssistant = false) => {
     if (hands.workingOn !== null) {
       // A run is on: the words go into it, and its own answer still comes.
       await workOnMac(words).catch(() =>
         setNote("Em chưa thêm được câu đó. Anh nói lại giúp em ạ."),
       );
-      return;
+      return null;
     }
     const id = newMessageId();
     hands.workingOn = id;
@@ -297,7 +304,7 @@ export function useVoiceSession(
     const request = await withPlace(words);
     if (hands.workingOn !== id) {
       setAsked((now) => (now?.id === id ? { ...now, reply: "Em dừng rồi ạ." } : now));
-      return;
+      return null;
     }
     const { isDone, text } = await workOnMac(request).catch(() => ({
       isDone: false,
@@ -306,7 +313,7 @@ export function useVoiceSession(
     hands.untold = handsNote(words, `${isDone ? "xong" : "chưa xong"}: ${text}`);
     if (hands.workingOn !== id) {
       setAsked((now) => (now?.id === id ? { ...now, reply: "Em dừng rồi ạ." } : now));
-      return;
+      return null;
     }
     hands.workingOn = null;
     const reply = isDone ? text || "Xong rồi ạ." : `Chưa xong: ${text || "em chưa làm được ạ."}`;
@@ -315,10 +322,14 @@ export function useVoiceSession(
     // An answer of its own: what he says during the run silences the one before.
     if (isSpoken) voice.answer(newMessageId(), sentencesOf(reply, true), true);
     else voice.settle();
+    return isDone;
   };
 
-  /** Gives back other words to try, when these are a name that was written down wrongly. */
-  const attempt = useEffectEvent(async (words: string, isSpoken: boolean) => {
+  /**
+   * Gives back other words to try, when these are a name that was written down wrongly or a sentence
+   * learned before. `learnedAs` is that sentence on the second try, whose words are a command.
+   */
+  const attempt = useEffectEvent(async (words: string, isSpoken: boolean, learnedAs?: string) => {
     const text = words.trim();
     if (text === "") return;
     // Asking why it takes so long must not stop the work and start it over.
@@ -331,7 +342,11 @@ export function useVoiceSession(
     const waited = () => Math.round(performance.now() - heardAt);
     const id = newMessageId();
     const runBefore = thread?.latestRun?.runId ?? null;
-    const own = replyHere(text, answer);
+    const forgotten = isToForget(text) || isWrong(text) ? forgetRecent() : null;
+    const own =
+      forgotten !== null && isToForget(text)
+        ? { text: `Em quên câu “${forgotten}” rồi ạ.`, isAloud: true }
+        : replyHere(text, answer);
     setAsked({
       id,
       text,
@@ -397,10 +412,14 @@ export function useVoiceSession(
     }
     // Only now: an app that is really called that goes first.
     const meant = heardAs(text);
-    if (meant !== null) return meant;
-    if (isForHands(text, false, isOnPage())) {
+    if (meant !== null && learnedAs === undefined) return { words: meant };
+    const lesson = learnedAs === undefined ? recall(text) : null;
+    if (lesson) return { words: lesson.command, learnedAs: lesson.said };
+    if (learnedAs !== undefined || isForHands(text, false, isOnPage())) {
       await interrupt();
-      await workByHand(text, isSpoken);
+      const isDone = await workByHand(text, isSpoken);
+      // It no longer works that way: the assistant works it out again next time.
+      if (isDone === false && learnedAs !== undefined) forgetLesson(learnedAs);
       return;
     }
     if (thread === null) {
@@ -436,7 +455,9 @@ export function useVoiceSession(
 
   const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
     const meant = await attempt(words, isSpoken);
-    if (meant !== undefined) await attempt(meant, isSpoken);
+    if (!meant) return;
+    const learned = await attempt(meant.words, isSpoken, meant.learnedAs);
+    if (learned) await attempt(learned.words, isSpoken, learned.learnedAs);
   });
 
   const stop = useEffectEvent(() => void interrupt());
@@ -482,6 +503,17 @@ export function useVoiceSession(
     return () => keepWarm(hearing);
   }, [hearing]);
 
+  const lesson = asked?.isSpoken && asked.text ? lessonIn(asked.text, said.join("\n")) : null;
+  const keepLesson = useEffectEvent(() => {
+    if (lesson) learn(lesson);
+  });
+  const learnedId =
+    lesson !== null && isEnded && run?.status === "completed" ? (asked?.id ?? null) : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the turn ends on the server, and only a finished one is worth keeping
+  useEffect(() => {
+    if (learnedId !== null) keepLesson();
+  }, [learnedId]);
+
   const needsUser =
     isWorking && (thread?.hasPendingApprovals === true || thread?.hasPendingUserInput === true);
   const isUnanswered = isEnded && finalAnswer === null;
@@ -515,7 +547,10 @@ export function useVoiceSession(
       voice.answer(newMessageId(), ["Dạ, em sẽ nói bằng giọng này ạ."], true);
     },
     /** Does what the assistant wrote in `[máy: …]`, and reads the result if he spoke. */
-    byHand: (request: string) => void workByHand(request, asked?.isSpoken ?? false, true),
+    byHand: (request: string) =>
+      void workByHand(request, asked?.isSpoken ?? false, true).then((isDone) => {
+        if (isDone && lesson) learn(lesson);
+      }),
     /** A page the assistant asked for has opened. */
     openedPage: () => sawBrowser(null),
     /** Typed words: the answer shows and is not read. */

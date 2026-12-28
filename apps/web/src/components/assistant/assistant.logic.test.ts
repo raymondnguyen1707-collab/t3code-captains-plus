@@ -15,8 +15,10 @@ import {
   isGoodbye,
   isImpatient,
   isWholeCommand,
-  pageByHand,
+  lessonIn,
+  lessonKey,
   momentOf,
+  pageByHand,
   withoutCommands,
 } from "./assistant.logic";
 
@@ -432,5 +434,30 @@ describe("what needs no assistant", () => {
     expect(commandOf("mở usage trong workspace")).toBeNull();
     expect(isWholeCommand("mấy giờ rồi")).toBe(true);
     expect(isWholeCommand("mở news trong workspace")).toBe(true);
+  });
+});
+
+describe("sentences it learns", () => {
+  it("keeps the command the assistant worked out, whatever is said around it", () => {
+    expect(lessonIn("ờ, mở xe ferrari đi em", "Em mở ngay ạ.\n[nhớ: mở Safari]")).toEqual({
+      said: "mở xe ferrari",
+      command: "mở Safari",
+    });
+    expect(lessonKey("ok mở xe ferrari nhé")).toBe("mở xe ferrari");
+    expect(withoutCommands("Em mở ngay ạ.\n[nhớ: mở Safari]")).toBe("Em mở ngay ạ.");
+  });
+  it("opens a page it learned by its address, and only a safe one", () => {
+    const url = "https://labs.google/fx/tools/flow";
+    expect(commandOf(`mở ${url}`)).toMatchObject({ do: "page", site: "labs.google", url });
+    expect(commandOf("mở http://labs.google")).toBeNull();
+  });
+  it.each([
+    ["gửi báo cáo cho sếp", "gửi báo cáo cho sếp"],
+    ["bấm cái nút xanh", "bấm nút Thanh toán"],
+    ["mở cái đó", "mở Safari"],
+    ["lịch có gì", "mở lịch"],
+    ["ok", "mở Safari"],
+  ])("never keeps %s", (words, command) => {
+    expect(lessonIn(words, `[nhớ: ${command}]`)).toBeNull();
   });
 });
