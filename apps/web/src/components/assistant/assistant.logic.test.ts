@@ -19,6 +19,7 @@ import {
   lessonKey,
   momentOf,
   pageByHand,
+  withCostAsked,
   withoutCommands,
 } from "./assistant.logic";
 
@@ -438,6 +439,10 @@ describe("what needs no assistant", () => {
 });
 
 describe("sentences it learns", () => {
+  it("has OpenDive ask before a job that uses credits", () => {
+    expect(withCostAsked("tạo một video trên Google Flow")).toContain("tính phí");
+    expect(withCostAsked("trong Numbers tạo bảng mới")).toBe("trong Numbers tạo bảng mới");
+  });
   it("keeps the command the assistant worked out, whatever is said around it", () => {
     expect(lessonIn("ờ, mở xe ferrari đi em", "Em mở ngay ạ.\n[nhớ: mở Safari]")).toEqual({
       said: "mở xe ferrari",

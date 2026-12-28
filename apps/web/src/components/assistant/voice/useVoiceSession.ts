@@ -56,6 +56,7 @@ import {
   isWrong,
   lessonIn,
   pageByHand,
+  withCostAsked,
   withoutCommands,
 } from "../assistant.logic";
 import { forgetLesson, forgetRecent, learn, recall } from "../lessons";
@@ -294,7 +295,7 @@ export function useVoiceSession(
   const workByHand = async (words: string, isSpoken: boolean, isFromAssistant = false) => {
     if (hands.workingOn !== null) {
       // A run is on: the words go into it, and its own answer still comes.
-      await workOnMac(words).catch(() =>
+      await workOnMac(withCostAsked(words)).catch(() =>
         setNote("Em chưa thêm được câu đó. Anh nói lại giúp em ạ."),
       );
       return null;
@@ -309,7 +310,7 @@ export function useVoiceSession(
       setAsked((now) => (now?.id === id ? { ...now, reply: "Em dừng rồi ạ." } : now));
       return null;
     }
-    const { isDone, text } = await workOnMac(request).catch(() => ({
+    const { isDone, text } = await workOnMac(withCostAsked(request)).catch(() => ({
       isDone: false,
       text: "Em chưa gọi được phần điều khiển máy.",
     }));

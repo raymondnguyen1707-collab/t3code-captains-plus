@@ -398,6 +398,11 @@ const OF_THE_MOMENT =
 /** Making a picture or a video uses up credits, and the assistant says so in what it hands over. */
 const COSTS =
   /(^|[^\p{L}])(credits?|tín dụng|tốn|mất phí|trả phí|tính phí|(tạo|làm|dựng|gen|generate|render) (\p{L}+ )?(video|clip|ảnh|hình|nhạc|image))(?![\p{L}])/iu;
+/** OpenDive knows money by its words, and "phí" in its question makes it always ask him. */
+export const withCostAsked = (request: string) =>
+  COSTS.test(request)
+    ? `${request} (việc này tính phí: trước khi bấm nút tạo phải hỏi "Việc này tính phí, bấm tạo nhé?", được đồng ý mới bấm)`
+    : request;
 const MEMO = /^[ \t]*\[nhớ:[ \t]*(.+?)\][ \t]*$/imu;
 
 /**
