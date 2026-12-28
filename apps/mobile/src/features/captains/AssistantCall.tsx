@@ -16,10 +16,11 @@ import { scheduleOnRN } from "react-native-worklets";
 import { WindowOverlay } from "../../components/ui/WindowOverlay";
 import { uuidv4 } from "../../lib/uuid";
 import { enqueueThreadOutboxMessage } from "../../state/thread-outbox";
+import { useThreadShell } from "../../state/entities";
 import { environmentThreadDetails } from "../../state/threads";
 import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
 import { createVoiceInputTarget } from "../voice-input/voiceInputSession";
-import { endOf, replyTo } from "./call.logic";
+import { endOf, isUnfinished, replyTo } from "./call.logic";
 import { MOTION } from "./light";
 import { excerptOf } from "./note.logic";
 import { Action, tap, useLight, Words } from "./parts";
@@ -210,10 +211,18 @@ function Sent(props: {
 }) {
   const { thread, text, messageId, ...parts } = props;
   const items = useAtomValue(environmentThreadDetails.quietVisibleTurnItemsAtom(thread));
-  const reply = replyTo(
-    items.map(({ item }) => item),
-    messageId,
-  );
+  const run = useThreadShell(thread)?.latestRun ?? null;
+  const written = items.map(({ item }) => item);
+  if (isUnfinished(written, messageId, run))
+    return (
+      <CallPage
+        {...parts}
+        said={text}
+        title="Chưa xong ạ."
+        detail="Lượt này dừng giữa chừng. Anh mở cuộc trò chuyện xem giúp em."
+      />
+    );
+  const reply = replyTo(written, messageId);
   return reply === null ? (
     <CallPage
       {...parts}

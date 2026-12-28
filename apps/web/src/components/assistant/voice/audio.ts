@@ -22,11 +22,14 @@ export interface VoiceChoice {
   readonly label: string;
   readonly note: string;
 }
+/** Reads nothing: he asks, the Mac does it. */
+export const NO_VOICE = "off";
 /**
- * HoàiMy, then the voices of the local model that read Vietnamese well, with their pitch as measured
+ * No voice, HoàiMy, then the voices of the local model that read Vietnamese well, with their pitch as measured
  * on this Mac.
  */
 export const VOICES: ReadonlyArray<VoiceChoice> = [
+  { id: NO_VOICE, label: "Không đọc", note: "Chỉ làm, không nói" },
   { id: HOAI_MY, label: "Hoài My", note: "Microsoft, cần mạng" },
   { id: "F1", label: "Nữ dễ thương", note: "216 Hz, mềm" },
   { id: "F2", label: "Nữ trong", note: "235 Hz, cao" },
@@ -37,7 +40,7 @@ export const VOICES: ReadonlyArray<VoiceChoice> = [
   { id: "F3", label: "Nữ trầm", note: "190 Hz, rõ" },
   { id: "F5", label: "Nữ ấm", note: "190 Hz" },
 ];
-export const DEFAULT_VOICE: string = HOAI_MY;
+export const DEFAULT_VOICE: string = NO_VOICE;
 /** Reads in place of HoàiMy when Microsoft does not answer. */
 const BACKUP_VOICE = "F1";
 

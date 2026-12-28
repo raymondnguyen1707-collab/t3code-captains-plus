@@ -20,8 +20,27 @@ interface Item {
   readonly type: string;
   readonly status?: string | undefined;
   readonly messageId?: string | null | undefined;
+  readonly runId?: string | null | undefined;
   readonly text?: string | undefined;
 }
+interface Run {
+  readonly runId: string;
+  readonly status: string;
+  readonly completedAt: unknown;
+}
+/**
+ * Whether the run that took his message ended without completing. What it wrote is then progress,
+ * not an answer: Claude does not mark which is which.
+ */
+export const isUnfinished = (items: ReadonlyArray<Item>, messageId: string, run: Run | null) =>
+  run !== null &&
+  run.completedAt !== null &&
+  run.status !== "completed" &&
+  items.some(
+    (item) =>
+      item.type === "user_message" && item.messageId === messageId && item.runId === run.runId,
+  );
+
 /** The latest finished answer that came after his message, or null while there is none. */
 export function replyTo(items: ReadonlyArray<Item>, messageId: string): string | null {
   const asked = items.findIndex(

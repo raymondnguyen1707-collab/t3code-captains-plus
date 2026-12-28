@@ -42,7 +42,6 @@ export type ScreenAction =
       readonly site: string;
       readonly url: string;
       readonly query: string | null;
-      readonly isDistracting: boolean;
     }
   | { readonly do: "close" };
 export type Action =
@@ -131,24 +130,21 @@ interface Site {
   readonly name: RegExp;
   readonly site: string;
   readonly url: string;
-  readonly isDistracting?: boolean;
 }
 const SITES: ReadonlyArray<Site> = [
-  { name: /^you ?tube$/, site: "YouTube", url: "https://www.youtube.com/", isDistracting: true },
+  { name: /^you ?tube$/, site: "YouTube", url: "https://www.youtube.com/" },
   {
     name: /^(facebook|fb)$/,
     site: "Facebook",
     url: "https://www.facebook.com/",
-    isDistracting: true,
   },
-  { name: /^tik ?tok$/, site: "TikTok", url: "https://www.tiktok.com/", isDistracting: true },
+  { name: /^tik ?tok$/, site: "TikTok", url: "https://www.tiktok.com/" },
   {
     name: /^instagram$/,
     site: "Instagram",
     url: "https://www.instagram.com/",
-    isDistracting: true,
   },
-  { name: /^netflix$/, site: "Netflix", url: "https://www.netflix.com/", isDistracting: true },
+  { name: /^netflix$/, site: "Netflix", url: "https://www.netflix.com/" },
   { name: /^google$/, site: "Google", url: "https://www.google.com/" },
   { name: /^g ?mail$/, site: "Gmail", url: "https://mail.google.com/" },
   { name: /^git ?hub$/, site: "GitHub", url: "https://github.com/" },
@@ -162,12 +158,11 @@ const SITES: ReadonlyArray<Site> = [
   { name: /^(google maps?|maps)$/, site: "Google Maps", url: "https://www.google.com/maps" },
   { name: /^google (dich|translate)$/, site: "Google Dịch", url: "https://translate.google.com/" },
 ];
-const pageOf = ({ site, url, isDistracting = false }: Site): ScreenAction => ({
+const pageOf = ({ site, url }: Site): ScreenAction => ({
   do: "page",
   site,
   url,
   query: null,
-  isDistracting,
 });
 /** A site said alone may be the answer to a question, so it needs one of these before it. */
 const OPENS = /(^| )(mo|vao|bat|xem|qua|sang|coi|ve lai|quay lai) /;
@@ -189,7 +184,6 @@ function searchOf(words: string): ScreenAction | null {
       site: isVideo ? "YouTube" : "Google",
       url: `${isVideo ? "https://www.youtube.com/results?search_query=" : "https://www.google.com/search?q="}${encodeURIComponent(query)}`,
       query,
-      isDistracting: isVideo,
     };
   }
   return null;
@@ -267,12 +261,9 @@ const NOT_BY_HAND =
   /(^| )(gửi|nhắn|đăng|đăng ký|đăng nhập|xóa|xoá|mua|bán|đặt|thanh toán|chuyển khoản|chuyển tiền|trả tiền|hủy|huỷ|mời|duyệt|xuất bản|cài|cài đặt|gỡ|quyền|mật khẩu|quảng cáo|ads|publish|submit|merge|push|deploy|delete|send|post|buy|pay|lark|zalo|telegram|whatsapp|slack|messenger|mail|email|gmail|outlook|youtube|facebook|tiktok|instagram|netflix|thread|agent|brain|note|ticket|linear|terminal)(?= |$)/u;
 const LEAD_IN =
   /^(em ơi|này em|ơi|ờ|ok|okay|oke|thôi|đúng rồi|được rồi|em|giúp anh|cho anh|anh muốn|anh cần|làm ơn|hãy|rồi|dạ|ừ|à) (?=.)/u;
-/**
- * "Xem dạng danh sách", "ẩn thanh bên": names of view controls, said whole. "Lưu" and "hoàn tác" are
- * not here, because he may mean what the assistant wrote.
- */
+/** "Xem dạng danh sách", "ẩn thanh bên", "lưu": names of controls, said whole. */
 const VIEW =
-  /^(?:(?:(?:xem|chọn|đổi sang|chuyển sang|để|hiện) )?(?:theo |ở )?dạng (?:danh sách|biểu tượng|cột|thư viện)|(?:ẩn|hiện) thanh bên|phóng to|thu nhỏ|(?:xem |về )?kích thước thật)$/u;
+  /^(?:(?:(?:xem|chọn|đổi sang|chuyển sang|để|hiện) )?(?:theo |ở )?dạng (?:danh sách|biểu tượng|cột|thư viện)|(?:ẩn|hiện) thanh bên|phóng to|thu nhỏ|(?:xem |về )?kích thước thật|lưu(?: lại)?|hoàn tác|sao chép|dán|chọn (?:tất cả|hết))$/u;
 /** "Mở clip đầu tiên": which one it is can only be seen on the screen. */
 const NTH =
   /^(mở|chọn|xem|bật|bấm|vào) (cái )?(clip|video|link|kết quả|ảnh|hình|nút|bài|trang|tab)( .+)? (đầu tiên|đầu|cuối cùng|cuối|thứ \p{L}+|số \p{N}+)$/u;
@@ -283,7 +274,18 @@ const BY_HAND = [
   /^tìm .+ (trên|bằng|ở) (google|safari|chrome|mạng|web)$/u,
   // "Trên màn hình đang có gì", "đọc màn hình giúp anh"
   /^(trên |nhìn |xem |đọc |coi )(cái )?màn hình( |$)/u,
+  // "Trong Numbers thêm một dòng"
+  /^(trong|trên|ở) .+ (bấm|nhấn|click|chọn|gõ|điền|nhập|viết|tạo|mở|đóng|cuộn|kéo|thêm|sửa|đổi|lưu)( |$)/u,
+  /^(tăng|giảm|tắt|bật|mở) (âm lượng|tiếng|loa|độ sáng)( |$)/u,
+  /^(phát|bật|tắt|tạm dừng|dừng|chuyển) (nhạc|bài|video)( |$)/u,
+  /^chụp (ảnh )?màn hình( |$)/u,
 ];
+/** "Mở Notion rồi tạo trang mới". What is read and thought about is the assistant's. */
+const THEN = /^(?:mở|bật|vào) (.+?) (?:rồi|và|để|xong|sau đó) (?!tóm tắt|phân tích|so sánh|dịch)/u;
+const opensThenActs = (said: string) => {
+  const first = THEN.exec(said)?.[1];
+  return first !== undefined && commandOf(`mở ${first}`)?.do !== "open";
+};
 const CORRECTION = /^(không phải|ý anh là|nhầm rồi|sai rồi|chọn|đổi sang|đổi thành)( |$)/u;
 const TAIL_OFF = / (cho anh|giúp anh|giúp anh với|đi em|đi|nhé|nha|với|em|ngay|luôn|lên|ra|ạ)$/u;
 const LONGEST_BY_HAND = 25;
@@ -313,11 +315,16 @@ export function isForHands(words: string, isWorking = false): boolean {
   if (NOT_BY_HAND.test(said) || said.split(" ").length > LONGEST_BY_HAND) return false;
   return (
     BY_HAND.some((shape) => shape.test(said)) ||
+    opensThenActs(said) ||
     NTH.test(withoutTail(said)) ||
     VIEW.test(withoutTail(said)) ||
     (isWorking && CORRECTION.test(said))
   );
 }
+
+/** Whether he wants to be told something, not only to have it done. */
+export const asksToKnow = (words: string) =>
+  /(^| )(gì|nào|bao nhiêu|mấy|đâu|chưa|không|cho anh biết|đọc)( |$)/u.test(bare(words));
 
 /** The name in "mở Safari giúp anh", which may be an app on this Mac, or null. */
 export function appNamed(words: string): string | null {
@@ -326,7 +333,7 @@ export function appNamed(words: string): string | null {
 
 function nameIn(shape: RegExp, words: string): string | null {
   const name = shape.exec(withoutTail(bare(words)))?.[1];
-  return name && name.split(" ").length <= 4 ? name : null;
+  return name && name.split(" ").length <= 4 && !/ (rồi|và|để) /u.test(name) ? name : null;
 }
 
 /** The name in "ok đóng Safari đi", or null. Closing a terminal ends what runs in it: the assistant asks. */
@@ -358,24 +365,6 @@ export const handsNote = (request: string, result: string) =>
     .replace(/[[\]\s]+/gu, " ")
     .trim()
     .slice(0, 500)}]`;
-
-/** The user's answer to an objection, or null when they said something else. */
-export function verdictOf(words: string): "go" | "stay" | null {
-  const said = plain(words)
-    .replace(/^((a|o|da|thi|roi) )+(?=.)/, "")
-    .replace(/( em| anh| nhe| nha| luon| a)+$/, "");
-  if (
-    /^(thoi )?(van|cu) (mo|muon|xem|doc)|^thoi mo( di| len| ra)?$|^(mo( di| len| ra)?|u|uh|um|co|ok|okay|oke|duoc|dung( roi)?)( (mo( di| len| ra)?|ok|okay|duoc|dung( roi)?))*$/.test(
-      said,
-    )
-  )
-    return "go";
-  return /^(thoi|khong|khong can|khong mo|de sau|(quay lai )?(lam viec|vao viec|viec)( truoc)?( da)?|quay lai)$/.test(
-    said,
-  )
-    ? "stay"
-    : null;
-}
 
 /**
  * "Thôi" after the assistant asked whether he needs anything else. It ends the talk here, without
@@ -421,27 +410,8 @@ export function momentOf(
   };
 }
 
-const REST: ReadonlyArray<Entry["kind"]> = ["break", "personal", "learn"];
-const LONG_STREAK_SECONDS = 15 * 60;
 const waiting = ({ undone }: Moment) =>
   undone[0] ? ` Việc “${undone[0].title}” vẫn chưa xong.` : "";
-
-/** A reason not to do it now, said once: news and the sites that pull him off work. */
-export function objectionTo(action: Action, moment: Moment): string | null {
-  const { block, minute, streakSeconds } = moment;
-  const wish =
-    action.do === "open" && action.screen === "news"
-      ? "đọc tin"
-      : action.do === "page" && action.isDistracting
-        ? `mở ${action.site}`
-        : null;
-  if (wish === null || !block) return null;
-  if (block.kind === "focus")
-    return `Khoan đã anh. Đang khung ${block.title}, còn ${lengthText(block.to - minute)}.${waiting(moment)} Anh vẫn muốn ${wish}, hay làm việc trước ạ?`;
-  if (streakSeconds >= LONG_STREAK_SECONDS && !REST.includes(block.kind))
-    return `Khoan đã anh. Anh vừa lướt ${lengthText(Math.round(streakSeconds / 60))} liền rồi.${waiting(moment)} Anh vẫn muốn ${wish}, hay làm việc trước ạ?`;
-  return null;
-}
 
 export const afterDistraction = (site: string, minutes: number, moment: Moment) =>
   `Anh vừa ở ${site} ${lengthText(minutes)}${moment.block ? `, trong khung ${moment.block.title}` : ""}.${waiting(moment)} ${moment.undone[0] ? "Mình làm việc đó ngay được không ạ?" : "Giờ anh làm gì trước ạ?"}`;

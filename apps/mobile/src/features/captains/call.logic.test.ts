@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { endOf, isAwayAt, replyTo } from "./call.logic";
+import { endOf, isAwayAt, isUnfinished, replyTo } from "./call.logic";
 
 describe("endOf", () => {
   it("sends only words that were being recorded with the finger still on the button", () => {
@@ -36,5 +36,22 @@ describe("replyTo", () => {
     expect(replyTo([said("cũ"), asked], "mine")).toBeNull();
     expect(replyTo([asked, said("đang viết", "running")], "mine")).toBeNull();
     expect(replyTo([said("cũ")], "mine")).toBeNull();
+  });
+});
+
+describe("isUnfinished", () => {
+  const items = [{ type: "user_message", messageId: "mine", runId: "run" }];
+  const run = (status: string, runId = "run", completedAt: string | null = "2026-12-28") => ({
+    runId,
+    status,
+    completedAt,
+  });
+
+  it("is a run of his message that ended any other way than completed", () => {
+    for (const status of ["failed", "interrupted", "cancelled"])
+      expect(isUnfinished(items, "mine", run(status)), status).toBe(true);
+    expect(isUnfinished(items, "mine", run("completed"))).toBe(false);
+    expect(isUnfinished(items, "mine", run("running", "run", null))).toBe(false);
+    expect(isUnfinished(items, "mine", run("failed", "another"))).toBe(false);
   });
 });

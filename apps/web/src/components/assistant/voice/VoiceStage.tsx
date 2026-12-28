@@ -21,10 +21,8 @@ import {
   isGoodbye,
   pageByHand,
   momentOf,
-  objectionTo,
   SCREENS,
   type ScreenAction,
-  verdictOf,
 } from "../assistant.logic";
 import { type Call, closeAssistant } from "../assistantStore";
 import { useActions } from "../useActions";
@@ -64,9 +62,6 @@ const TOOL_CLASS =
   "grid size-8 cursor-pointer place-items-center rounded-full text-white/70 outline-none hover:bg-white/12 hover:text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white";
 
 const momentNow = () => momentOf(new Date(), useMyDay.getState());
-/** Blocks in which he was warned and chose to go on. One warning for each is enough. */
-const overruled = new Set<string>();
-const blockKey = () => `${useMyDay.getState().day}:${momentNow().block?.id}`;
 
 function OrbCanvas(props: { readonly phase: OrbPhase; readonly level: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -97,8 +92,6 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
-  /** What he asked for and was advised against. */
-  const [pending, setPending] = useState<ScreenAction | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   /** The helper draws the orb over another app, so this window shows none. */
@@ -115,7 +108,6 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
     );
   };
   const perform = (action: ScreenAction): OwnReply => {
-    setPending(null);
     if (action.do === "page") {
       setFailure(null);
       return {
@@ -123,6 +115,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
           ? `Em tìm “${action.query}” trên ${action.site} rồi ạ.`
           : `Em mở ${action.site} rồi ạ.`,
         isAloud: true,
+        isAct: true,
         onMac: () => act(action),
       };
     }
@@ -134,16 +127,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
         : action.do === "search"
           ? `Em đang tìm “${action.query}” trong Brain ạ.`
           : "Xong rồi ạ.";
-    return { text, isAloud: false };
-  };
-  const goOn = (action: ScreenAction): OwnReply => {
-    overruled.add(blockKey());
-    return perform(action);
-  };
-  const stay = (): OwnReply => {
-    setPending(null);
-    setIsLeaving(true);
-    return { text: "Dạ vâng, mình làm việc trước ạ.", isAloud: false };
+    return { text, isAloud: false, isAct: true };
   };
   /** Plain requests need no AI, so they open at once. */
   const replyHere = (words: string, lastAnswer: string | null): OwnReply | null => {
@@ -153,19 +137,9 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
       return { text: "Dạ vâng ạ.", isAloud: false };
     }
     const action = commandOf(words);
-    // Asking for the same thing again is an answer too.
-    const isAgain = JSON.stringify(action) === JSON.stringify(pending);
-    const verdict = pending && (isAgain ? "go" : verdictOf(words));
-    if (pending && verdict) return verdict === "go" ? goOn(pending) : stay();
-    setPending(null);
-    if (!action) {
-      const known = answerNow(words, momentNow());
-      return known === null ? null : { text: known, isAloud: true };
-    }
-    const objection = overruled.has(blockKey()) ? null : objectionTo(action, momentNow());
-    if (!objection) return perform(action);
-    setPending(action);
-    return { text: objection, isAloud: true };
+    if (action) return perform(action);
+    const known = answerNow(words, momentNow());
+    return known === null ? null : { text: known, isAloud: true };
   };
   const talk = useVoiceSession(props.assistant, replyHere, () =>
     contextOf(momentNow(), pathname, pathname.startsWith("/brain") ? openPath : null),
@@ -211,7 +185,6 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
     const isFirst = answered.current === 0;
     answered.current = id;
     if (call.from !== "user") {
-      setPending(null);
       setIsLeaving(false);
       talk.tell(afterDistraction(call.from.site, call.from.minutes, momentNow()));
     } else if (!isFirst) press();
@@ -303,7 +276,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
   const isMuted = phase === "muted";
   const note = failure ?? talk.note;
   const isWorkedOn = isTyping || isChoosing;
-  const hasWords = Boolean(question || talk.answer || note || pending || named.length > 0);
+  const hasWords = Boolean(question || talk.answer || note || named.length > 0);
   return (
     <section
       ref={stage}
@@ -381,16 +354,6 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
               >
                 {note}
               </p>
-            ) : null}
-            {pending ? (
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button size="sm" onClick={() => send("Làm việc trước")}>
-                  Làm việc trước
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => send("Vẫn mở")}>
-                  Vẫn mở
-                </Button>
-              </div>
             ) : null}
             {named.length > 0 ? (
               <ul aria-label="Note trợ lý đã đọc" className="flex flex-wrap justify-center gap-1">

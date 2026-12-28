@@ -44,9 +44,9 @@ describe("a spoken turn", () => {
     const stopped = "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
     expect(noteWithoutAnswer("completed", ["Để em xem"])).toBe("Xong rồi ạ.");
     expect(noteWithoutAnswer("completed", [])).toBe(stopped);
-    expect(noteWithoutAnswer("failed", [])).toBe(stopped);
     // Failed, stopped by him or cancelled after it began to say what it was doing.
     for (const status of ["failed", "interrupted", "cancelled", "rolled_back", "waiting"])
-      expect(noteWithoutAnswer(status, ["Để em xem"])).toBe(stopped);
+      for (const said of [[], ["Để em xem"]])
+        expect(noteWithoutAnswer(status, said), status).toContain("Chưa xong");
   });
 });

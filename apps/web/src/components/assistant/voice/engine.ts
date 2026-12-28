@@ -58,6 +58,8 @@ export interface VoiceIO {
   transcribe(pcm: Float32Array): Promise<string>;
   /** Whether the words are a whole command, which needs no long pause to end it. */
   isCommand?(heard: string): boolean;
+  /** Whether answers are only shown. */
+  isSilent?(): boolean;
   /** Pipecat, when it runs on this Mac. */
   openEars?(onEvent: (event: EarsEvent) => void): Ears;
 }
@@ -263,7 +265,7 @@ export class VoiceEngine {
   /** The sentences of the answer so far. Only the new ones are read. */
   answer(id: string, sentences: ReadonlyArray<string>, isDone: boolean) {
     if (this.session === 0) return;
-    this.speaker.read(id, sentences);
+    if (!this.io.isSilent?.()) this.speaker.read(id, sentences);
     if (isDone) this.isAwaiting = false;
     this.publish();
   }

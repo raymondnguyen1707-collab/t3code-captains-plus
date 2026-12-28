@@ -6,6 +6,7 @@ import {
   answerNow,
   appNamed,
   appToQuit,
+  asksToKnow,
   commandOf,
   contextOf,
   handsNote,
@@ -15,8 +16,6 @@ import {
   isWholeCommand,
   pageByHand,
   momentOf,
-  objectionTo,
-  verdictOf,
   withoutCommands,
 } from "./assistant.logic";
 
@@ -161,6 +160,8 @@ describe("a job for the mouse and keyboard", () => {
       "phóng to",
       "Thu nhỏ đi em",
       "xem kích thước thật",
+      "lưu đi em",
+      "hoàn tác",
     ])
       expect(isForHands(words), words).toBe(true);
     for (const words of [
@@ -168,8 +169,6 @@ describe("a job for the mouse and keyboard", () => {
       "xem dạng danh sách công việc hôm nay",
       "trình bày dạng danh sách cho anh",
       "đừng ẩn thanh bên",
-      "lưu đi em",
-      "hoàn tác",
     ])
       expect(isForHands(words), words).toBe(false);
   });
@@ -190,6 +189,33 @@ describe("a job for the mouse and keyboard", () => {
       "",
     ])
       expect(isForHands(words), words).toBe(false);
+  });
+
+  it("starts at once for work inside an app, but leaves reading and T3 to the assistant", () => {
+    for (const words of [
+      "Mở Notion rồi tạo trang mới",
+      "Trong Numbers thêm một dòng",
+      "giảm âm lượng đi em",
+      "tạm dừng nhạc",
+      "chụp màn hình giúp anh",
+    ]) {
+      expect(isForHands(words), words).toBe(true);
+      expect(appNamed(words), words).toBeNull();
+    }
+    for (const words of [
+      "Mở news rồi mở tin đầu",
+      "Mở Notion rồi tóm tắt cho anh",
+      "Mở Notion rồi gửi cho Khoa",
+      "Trên lịch hôm nay có gì",
+    ])
+      expect(isForHands(words), words).toBe(false);
+  });
+
+  it("writes a result only when he asks to know something", () => {
+    for (const words of ["Trên màn hình đang có gì", "tính 7 cộng 5 được bao nhiêu"])
+      expect(asksToKnow(words), words).toBe(true);
+    for (const words of ["Bấm nút Lọc", "cuộn xuống đi em"])
+      expect(asksToKnow(words), words).toBe(false);
   });
 
   it("takes a correction only during a run", () => {
@@ -281,47 +307,8 @@ const day = {
   activity: { totals: { distraction: 1500 }, streakSeconds: 1200 },
 };
 const at = (hours: number, minutes: number) => new Date(2026, 11, 24, hours, minutes);
-const news = { do: "open", screen: "news", detail: null } as const;
 
-describe("arguing back", () => {
-  it("objects to news during focus and names the work that waits", () => {
-    const objection = objectionTo(news, momentOf(at(10, 30), day));
-    expect(objection).toContain("còn 1 giờ 30 phút");
-    expect(objection).toContain("Chốt brief");
-    expect(objection).not.toContain("Duyệt video");
-  });
-
-  it("objects at other work only after a long distraction, and never at rest or for other screens", () => {
-    expect(objectionTo(news, momentOf(at(13, 30), day))).toContain("20 phút liền");
-    const steady = { ...day, activity: { totals: {}, streakSeconds: 60 } };
-    expect(objectionTo(news, momentOf(at(13, 30), steady))).toBeNull();
-    expect(objectionTo(news, momentOf(at(12, 30), day))).toBeNull();
-    expect(objectionTo(news, momentOf(at(20, 0), day))).toBeNull();
-    expect(
-      objectionTo({ do: "open", screen: "brain", detail: null }, momentOf(at(10, 0), day)),
-    ).toBeNull();
-  });
-
-  it("objects to sites that distract, and to no other", () => {
-    const at1030 = momentOf(at(10, 30), day);
-    expect(objectionTo(commandOf("mở youtube")!, at1030)).toContain("vẫn muốn mở YouTube");
-    expect(objectionTo(commandOf("mở google")!, at1030)).toBeNull();
-    expect(objectionTo(commandOf("mở youtube")!, momentOf(at(12, 30), day))).toBeNull();
-  });
-
-  it("takes his answer, whichever way", () => {
-    for (const words of ["à đúng rồi mở luôn", "ạ ok", "Ok em", "thôi mở đi"])
-      expect(verdictOf(words), words).toBe("go");
-    for (const words of ["à thôi", "dạ không"]) expect(verdictOf(words), words).toBe("stay");
-    for (const words of ["đúng rồi thôi", "thôi được rồi", "mở gì"])
-      expect(verdictOf(words), words).toBeNull();
-    expect(["Vẫn mở", "mở đi em", "Ừ", "cứ mở đi"].map(verdictOf)).toEqual(Array(4).fill("go"));
-    expect(
-      ["Thôi", "không", "quay lại làm việc", "để sau nhé", "Làm việc trước"].map(verdictOf),
-    ).toEqual(Array(5).fill("stay"));
-    expect(verdictOf("Anh cần tin về Temu cho cuộc họp")).toBeNull();
-  });
-
+describe("the moment", () => {
   it("tells the assistant about the moment", () => {
     expect(contextOf(momentOf(at(10, 30), day), "/news", "A.md")).toBe(
       "[lúc này: 10:30, khung Làm việc sâu (focus) tới 12:00, chưa xong: p2 Chốt brief, sao nhãng hôm nay 25 phút, đang liền 20 phút]\n[màn hình: /news]\n[đang mở: A.md]",
@@ -386,6 +373,5 @@ describe("what needs no assistant", () => {
     expect(commandOf("mở usage trong workspace")).toBeNull();
     expect(isWholeCommand("mấy giờ rồi")).toBe(true);
     expect(isWholeCommand("mở news trong workspace")).toBe(true);
-    expect(verdictOf("rồi mở")).toBe("go");
   });
 });

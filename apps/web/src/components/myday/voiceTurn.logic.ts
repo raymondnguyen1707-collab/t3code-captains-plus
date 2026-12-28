@@ -7,10 +7,16 @@ import { withoutCommands } from "../assistant/assistant.logic";
  * alone to be read while the rest is still being written.
  */
 const READ_ALOUD = "[đọc to: câu đầu thật ngắn, đứng riêng một đoạn]";
+const ONLY_DO =
+  "[không đọc to: làm luôn, không trả lời, không hỏi lại; không làm được thì viết đúng một dòng ngắn]";
 
 /** His words, how they came, and what is on screen, so "note này" means something to the assistant. */
-export const askMessage = (words: string, isSpoken: boolean, context: string) =>
-  [`[${isSpoken ? "nói" : "gõ"}] ${words}`, context, ...(isSpoken ? [READ_ALOUD] : [])].join("\n");
+export const askMessage = (words: string, isSpoken: boolean, context: string, isRead = true) =>
+  [
+    `[${isSpoken ? "nói" : "gõ"}] ${words}`,
+    context,
+    ...(isSpoken ? [isRead ? READ_ALOUD : ONLY_DO] : []),
+  ].join("\n");
 
 type Item = Pick<OrchestrationV2ProjectedTurnItem, "item">;
 
@@ -29,13 +35,15 @@ export function answerTo(items: ReadonlyArray<Item>, messageId: string): string 
 }
 
 /**
- * What to say of a run that ended with no answer to read. A run that failed or was stopped ends
- * too, with its progress notes behind it, so only a completed one is done.
+ * What to show of a run that ended with no answer. One that failed or was stopped ends too. Claude
+ * does not mark its progress notes, so what such a run wrote is never taken for its answer.
  */
 export const noteWithoutAnswer = (status: string | undefined, said: ReadonlyArray<string>) =>
-  status === "completed" && said.length > 0
-    ? "Xong rồi ạ."
-    : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
+  status !== "completed"
+    ? "Chưa xong: lượt này dừng giữa chừng. Anh mở thread xem giúp em ạ."
+    : said.length > 0
+      ? "Xong rồi ạ."
+      : "Lượt này dừng mà em chưa trả lời được. Anh mở thread xem giúp em ạ.";
 
 /** Every finished message since the question, progress notes too. Screens open from these at once. */
 export function saidSince(items: ReadonlyArray<Item>, messageId: string): ReadonlyArray<string> {

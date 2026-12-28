@@ -2,6 +2,8 @@
 /** Ties the voice to the assistant's thread: what he says goes there, what it writes is read. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  downloadEnvironmentSpeechModel,
+  getEnvironmentSpeechStatus,
   prepareSpeechSynthesis,
   prewarmEnvironmentSpeech,
 } from "@t3tools/client-runtime/voice-input";
@@ -41,13 +43,22 @@ import {
 import {
   appNamed,
   appToQuit,
+  asksToKnow,
   handsNote,
   isForHands,
   isImpatient,
   isWholeCommand,
   withoutCommands,
 } from "../assistant.logic";
-import { chime, DEFAULT_VOICE, localVoice, openMicrophone, transcribe, VOICE_MODEL } from "./audio";
+import {
+  chime,
+  DEFAULT_VOICE,
+  localVoice,
+  NO_VOICE,
+  openMicrophone,
+  transcribe,
+  VOICE_MODEL,
+} from "./audio";
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
 import { ACK, afterAck, sentencesOf } from "./sentences.logic";
@@ -61,6 +72,8 @@ export interface OwnReply {
   readonly isAloud: boolean;
   /** What to do on the Mac first. The answer is only true when it succeeds. */
   readonly onMac?: () => Promise<void>;
+  /** It does something, so with the voice off success needs no words. */
+  readonly isAct?: boolean;
 }
 interface Asked {
   readonly id: string;
@@ -73,9 +86,11 @@ interface Asked {
   readonly isByHand?: boolean;
   /** It went to the assistant, which takes seconds: he hears "Dạ" meanwhile. */
   readonly isSent?: boolean;
+  /** It was done and he can see it, so with the voice off nothing is written. */
+  readonly isSeen?: boolean;
 }
 
-const VOICE_KEY = "t3code:voice:voice:v4";
+const VOICE_KEY = "t3code:voice:voice:v5";
 
 /** Where this conversation runs. The engine outlives renders and reads it as it goes. */
 const target = {
@@ -92,6 +107,8 @@ const hands = {
   /** While a learned skill is asked for or runs: "stop" must reach it too. */
   isInSkill: false,
 };
+
+const isSilent = () => target.voice === NO_VOICE;
 
 const spokenBy = localVoice(
   () => target.thread,
@@ -115,10 +132,30 @@ export function voiceEngine(): VoiceEngine {
         });
       },
       isCommand: isWholeCommand,
+      isSilent,
     },
     new Speaker(spokenBy),
   );
   return engine;
+}
+
+/** Fetches the model that writes his words down when it is gone: without it nothing he says is heard. */
+async function readyToHear(hearing: EnvironmentId, say: (note: string | null) => void) {
+  const prepared = readPreparedConnection(hearing);
+  if (!prepared) return;
+  const status = await runEnvironmentSpeech(getEnvironmentSpeechStatus(prepared));
+  if (!status.supported || status.state !== "missing-model") return say(null);
+  const size = (status.size / 1e9).toFixed(1).replace(".", ",");
+  say(`Máy thiếu bộ chép lời nên em chưa nghe được. Em đang tải lại (${size} GB) ạ.`);
+  try {
+    const { cancelled } = await runEnvironmentSpeech(
+      downloadEnvironmentSpeechModel(prepared, status.modelId),
+    );
+    if (cancelled) throw new Error("The download was cancelled.");
+    say(null);
+  } catch {
+    say("Em chưa tải được bộ chép lời nên chưa nghe được. Anh mở Settings, mục Voice, tải lại ạ.");
+  }
 }
 
 /** Loads both models while he is still drawing breath, and fetches the voice the first time. */
@@ -126,6 +163,7 @@ async function warm(hearing: EnvironmentId, say: (note: string | null) => void) 
   const prepared = readPreparedConnection(hearing);
   if (!prepared) return;
   prewarmEnvironmentSpeech(prepared, runEnvironmentSpeech, () => true);
+  if (isSilent()) return;
   const catalog = await runEnvironmentSpeech(getSpeechSynthesisModels(prepared, "local"));
   const install = catalog.models.find(({ id }) => id === VOICE_MODEL)?.install;
   if (install && install.state !== "installed") {
@@ -179,6 +217,8 @@ export function useVoiceSession(
   const hearing = destination.environmentId ?? destination.localDefaultEnvironmentId ?? null;
   const [asked, setAsked] = useState<Asked | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** Why nothing he says can be written down now. */
+  const [deafNote, setDeafNote] = useState<string | null>(null);
 
   const run = thread?.latestRun ?? null;
   const isWaiting = asked !== null && asked.reply === null;
@@ -186,9 +226,17 @@ export function useVoiceSession(
   const isRunOver =
     !isByHand && run !== null && run.runId !== asked?.runBefore && run.completedAt !== null;
   const isWorking = isWaiting && !isRunOver;
+  const isUnfinished = isWaiting && isRunOver && run.status !== "completed";
   const written = isWaiting ? writtenAfter(items, asked.id) : "";
-  const finalAnswer = isWaiting ? answerTo(items, asked.id) : (asked?.reply ?? null);
-  const answer = asked ? (finalAnswer ?? (withoutCommands(written).trim() || null)) : null;
+  const finalAnswer = isUnfinished
+    ? null
+    : isWaiting
+      ? answerTo(items, asked.id)
+      : (asked?.reply ?? null);
+  const answer =
+    !asked || isUnfinished || (asked.isSeen && chosenVoice === NO_VOICE)
+      ? null
+      : (finalAnswer ?? (withoutCommands(written).trim() || null));
   const said = isWaiting ? saidSince(items, asked.id) : [];
 
   const interrupt = () => {
@@ -228,8 +276,9 @@ export function useVoiceSession(
       return;
     }
     hands.workingOn = null;
-    const reply = text || (isDone ? "Xong rồi ạ." : "Em chưa làm xong ạ.");
-    setAsked({ id, text: words, reply, isSpoken, runBefore: null, isByHand: true });
+    const reply = isDone ? text || "Xong rồi ạ." : `Chưa xong: ${text || "em chưa làm được ạ."}`;
+    const isSeen = isDone && !asksToKnow(words);
+    setAsked({ id, text: words, reply, isSpoken, runBefore: null, isByHand: true, isSeen });
     // An answer of its own: what he says during the run silences the one before.
     if (isSpoken) voice.answer(newMessageId(), sentencesOf(reply, true), true);
     else voice.settle();
@@ -249,11 +298,18 @@ export function useVoiceSession(
     const id = newMessageId();
     const runBefore = thread?.latestRun?.runId ?? null;
     const own = replyHere(text, answer);
-    setAsked({ id, text, reply: own && !own.onMac ? own.text : null, isSpoken, runBefore });
+    setAsked({
+      id,
+      text,
+      reply: own && !own.onMac ? own.text : null,
+      isSpoken,
+      runBefore,
+      isSeen: own?.isAct === true,
+    });
     /** Tells what was just done on the Mac, and the assistant with its next question. */
-    const tellDone = async (reply: string) => {
+    const tellDone = async (reply: string, isDone = true) => {
       hands.untold = handsNote(text, reply);
-      setAsked({ id, text, reply, isSpoken, runBefore });
+      setAsked({ id, text, reply, isSpoken, runBefore, isSeen: isDone });
       if (isSpoken) voice.answer(id, [reply], true);
       else voice.settle();
       await interrupt();
@@ -263,7 +319,7 @@ export function useVoiceSession(
         () => true,
         () => false,
       );
-      await tellDone(isDone ? own.text : "Em chưa mở được trang đó ạ.");
+      await tellDone(isDone ? own.text : "Chưa xong: em chưa mở được trang đó ạ.", isDone);
       return;
     }
     if (own) {
@@ -280,7 +336,7 @@ export function useVoiceSession(
     const skill = await runSkill(text, waited()).catch(() => null);
     hands.isInSkill = false;
     if (skill?.name) {
-      await tellDone(skill.text);
+      await tellDone(skill.text, skill.isDone);
       return;
     }
     const app = appNamed(text);
@@ -296,6 +352,7 @@ export function useVoiceSession(
         quit.isClosed
           ? `Em đóng ${quit.name} rồi ạ.`
           : `Em đã bảo ${quit.name} đóng, nhưng nó chưa đóng hẳn. Anh xem nó có hỏi gì không ạ.`,
+        quit.isClosed,
       );
       return;
     }
@@ -321,7 +378,7 @@ export function useVoiceSession(
         message: {
           messageId: id,
           role: "user",
-          text: askMessage(text, isSpoken, context),
+          text: askMessage(text, isSpoken, context, !isSilent()),
           attachments: [],
         },
         modelSelection: thread.modelSelection,
@@ -373,13 +430,14 @@ export function useVoiceSession(
   useEffect(() => {
     if (!hearing) return;
     clearInterval(keeping);
+    void readyToHear(hearing, setDeafNote).catch(() => {});
     void warm(hearing, setNote).catch(() => {});
     return () => keepWarm(hearing);
   }, [hearing]);
 
   const needsUser =
     isWorking && (thread?.hasPendingApprovals === true || thread?.hasPendingUserInput === true);
-  const isSilent = isEnded && finalAnswer === null;
+  const isUnanswered = isEnded && finalAnswer === null;
 
   return {
     ...state,
@@ -393,12 +451,13 @@ export function useVoiceSession(
     said,
     needsUser,
     note:
+      deafNote ??
       state.error ??
       (!hearing
         ? "Chưa chọn nơi chuyển lời nói. Mở Settings, mục Voice ạ."
         : needsUser
           ? "Em cần anh duyệt một bước, anh mở thread xem giúp em ạ."
-          : isSilent
+          : isUnanswered
             ? noteWithoutAnswer(run?.status, said)
             : note),
     voiceId: chosenVoice,

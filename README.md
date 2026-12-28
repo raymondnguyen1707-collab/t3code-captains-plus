@@ -82,7 +82,9 @@ Cần macOS 14 trở lên.
 
 **Nên biết.** Lúc chạy, ảnh màn hình được gửi cho Claude. Nó hỏi trước khi bấm gửi, đăng, xóa, mua; muốn tắt hỏi thì `touch ~/.opendive/no-ask`, khi đó câu nghe nhầm có thể gửi hay xóa mà không ai chặn. Việc liên quan đến tiền (mua, đặt hàng, thanh toán, chuyển khoản, đăng ký gói, ads) luôn hiện hộp duyệt, không tắt được. Nó nhận ra tiền qua chữ, giá và địa chỉ trang, nên biểu tượng không chữ ở app lạ vẫn có thể lọt. App chat, mail, mật khẩu, terminal và T3 bị chặn; bản web của chúng (ví dụ Gmail) thì không. Bấm Esc hai lần để dừng. Không muốn cài: `NO_OPENDIVE=1`.
 
-**Giọng đọc.** Mặc định là Hoài My của Microsoft: câu đọc to được gửi sang Microsoft. Cần `uv`, không có thì đọc bằng giọng trên máy. Đổi trong Settings.
+**Giọng đọc.** Mặc định trợ lý chỉ làm, không đọc; chưa làm được thì hiện một dòng "Chưa xong". Muốn nghe đọc thì rê chuột vào bảng trợ lý và chọn giọng. Hoài My là giọng của Microsoft: câu đọc to được gửi sang Microsoft. Cần `uv`, không có thì đọc bằng giọng trên máy.
+
+**Bộ chép lời.** Trợ lý cần model chép lời của T3. Model bị mất thì trợ lý báo và tự tải lại khi bạn gọi (có thể hơn 2 GB).
 
 **Nối trợ lý:** sau khi cài app phụ, dán vào một thread T3:
 

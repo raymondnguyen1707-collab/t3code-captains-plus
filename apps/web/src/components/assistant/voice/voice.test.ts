@@ -107,7 +107,13 @@ const settle = async () => {
 };
 
 /** An engine with a microphone, a speech model and, if asked, Pipecat that the test drives. */
-function room(options: { readonly withEars?: boolean; readonly words?: () => string } = {}) {
+function room(
+  options: {
+    readonly withEars?: boolean;
+    readonly isSilent?: boolean;
+    readonly words?: () => string;
+  } = {},
+) {
   let hear: (pcm: Float32Array) => void = () => {};
   let heed: (event: EarsEvent) => void = () => {};
   const heard: string[] = [];
@@ -134,6 +140,7 @@ function room(options: { readonly withEars?: boolean; readonly words?: () => str
         return Promise.resolve(options.words?.() ?? "mở lịch hôm nay");
       },
       isCommand: (words) => words === "mở youtube",
+      isSilent: () => options.isSilent === true,
       ...(options.withEars
         ? {
             openEars: (onEvent: (event: EarsEvent) => void) => {
@@ -171,6 +178,17 @@ describe("a conversation by voice", () => {
     await feed(still, 200);
     expect(heard).toEqual(["mở lịch hôm nay"]);
     expect(engine.snapshot().phase).toBe("thinking");
+  });
+
+  it("reads nothing with the voice off, and listens again when the work is done", async () => {
+    const { engine, feed } = room({ isSilent: true });
+    await engine.open();
+    await feed(loud, 600);
+    await feed(still, 900);
+    engine.answer("a", ["Dạ, em làm ngay ạ."], false);
+    expect(engine.snapshot().phase).toBe("thinking");
+    engine.answer("a", ["Em mở Safari rồi ạ."], true);
+    expect(engine.snapshot()).toMatchObject({ phase: "listening", sentence: "" });
   });
 
   it("sends as soon as Pipecat calls the sentence finished", async () => {
