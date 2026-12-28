@@ -45,6 +45,8 @@ import {
   appToQuit,
   asksToKnow,
   handsNote,
+  heardAs,
+  isAnyBrowser,
   isForHands,
   isImpatient,
   isWholeCommand,
@@ -106,7 +108,33 @@ const hands = {
   untold: null as string | null,
   /** While a learned skill is asked for or runs: "stop" must reach it too. */
   isInSkill: false,
+  /** The browser last opened for him. No name is the default one, which a web page opens in. */
+  browser: null as { name: string | null; at: number; isInFront: boolean } | null,
 };
+
+/** What he says this soon after a page opened is about that page. */
+const ON_PAGE_MS = 60_000;
+/** After this he may well use another browser, and the hands look at the screen to know. */
+const BROWSER_MS = 30 * 60_000;
+const BROWSER_APP = /^(?:safari|google chrome|ego( |$)|firefox|microsoft edge|brave|arc$)/i;
+const sawBrowser = (name: string | null) => {
+  hands.browser = { name, at: Date.now(), isInFront: true };
+};
+const isOnPage = () =>
+  hands.browser?.isInFront === true && Date.now() - hands.browser.at < ON_PAGE_MS;
+/** Brings that browser to the front, and gives its name. */
+const browserInUse = async () =>
+  hands.browser && Date.now() - hands.browser.at < BROWSER_MS
+    ? openMacApp(hands.browser.name ?? "trình duyệt").catch(() => null)
+    : null;
+
+/** The request with where to do it: the hands see one screen and do not know what was just opened. */
+async function withPlace(request: string) {
+  const browser = isOnPage() ? await browserInUse() : null;
+  if (!browser) return request;
+  sawBrowser(browser);
+  return `${request} (trang vừa mở ở ${browser}, đang ở phía trước; làm trên trang đó nếu không nói nơi khác)`;
+}
 
 const isSilent = () => target.voice === NO_VOICE;
 
@@ -266,7 +294,12 @@ export function useVoiceSession(
     setAsked({ id, text: words, reply: null, isSpoken, runBefore: null, isByHand: true });
     // The assistant has said something like it already.
     if (isSpoken && !isFromAssistant) voice.answer(id, ["Dạ, em làm ngay ạ."], false);
-    const { isDone, text } = await workOnMac(words).catch(() => ({
+    const request = await withPlace(words);
+    if (hands.workingOn !== id) {
+      setAsked((now) => (now?.id === id ? { ...now, reply: "Em dừng rồi ạ." } : now));
+      return;
+    }
+    const { isDone, text } = await workOnMac(request).catch(() => ({
       isDone: false,
       text: "Em chưa gọi được phần điều khiển máy.",
     }));
@@ -284,7 +317,8 @@ export function useVoiceSession(
     else voice.settle();
   };
 
-  const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
+  /** Gives back other words to try, when these are a name that was written down wrongly. */
+  const attempt = useEffectEvent(async (words: string, isSpoken: boolean) => {
     const text = words.trim();
     if (text === "") return;
     // Asking why it takes so long must not stop the work and start it over.
@@ -319,6 +353,7 @@ export function useVoiceSession(
         () => true,
         () => false,
       );
+      if (isDone) sawBrowser(null);
       await tellDone(isDone ? own.text : "Chưa xong: em chưa mở được trang đó ạ.", isDone);
       return;
     }
@@ -342,12 +377,16 @@ export function useVoiceSession(
     const app = appNamed(text);
     const opened = app === null ? null : await openMacApp(app, waited()).catch(() => null);
     if (opened !== null) {
+      if (BROWSER_APP.test(opened)) sawBrowser(opened);
+      else if (hands.browser) hands.browser.isInFront = false;
       await tellDone(`Em mở ${opened} rồi ạ.`);
       return;
     }
-    const leaving = appToQuit(text);
+    const toQuit = appToQuit(text);
+    const leaving = toQuit !== null && isAnyBrowser(toQuit) ? await browserInUse() : toQuit;
     const quit = leaving === null ? null : await quitMacApp(leaving, waited()).catch(() => null);
     if (quit?.name) {
+      if (quit.isClosed && BROWSER_APP.test(quit.name)) hands.browser = null;
       await tellDone(
         quit.isClosed
           ? `Em đóng ${quit.name} rồi ạ.`
@@ -356,7 +395,10 @@ export function useVoiceSession(
       );
       return;
     }
-    if (isForHands(text)) {
+    // Only now: an app that is really called that goes first.
+    const meant = heardAs(text);
+    if (meant !== null) return meant;
+    if (isForHands(text, false, isOnPage())) {
       await interrupt();
       await workByHand(text, isSpoken);
       return;
@@ -390,6 +432,11 @@ export function useVoiceSession(
       voice.settle();
       setNote(`Em chưa gửi được câu “${text}”. Anh thử lại ạ.`);
     }
+  });
+
+  const submit = useEffectEvent(async (words: string, isSpoken: boolean) => {
+    const meant = await attempt(words, isSpoken);
+    if (meant !== undefined) await attempt(meant, isSpoken);
   });
 
   const stop = useEffectEvent(() => void interrupt());
@@ -469,6 +516,8 @@ export function useVoiceSession(
     },
     /** Does what the assistant wrote in `[máy: …]`, and reads the result if he spoke. */
     byHand: (request: string) => void workByHand(request, asked?.isSpoken ?? false, true),
+    /** A page the assistant asked for has opened. */
+    openedPage: () => sawBrowser(null),
     /** Typed words: the answer shows and is not read. */
     ask: (words: string) => {
       voice.expect();

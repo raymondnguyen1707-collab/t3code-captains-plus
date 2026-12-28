@@ -249,8 +249,10 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
       if (action.do === "hands") {
         // A page needs no mouse: it opens at once in the default browser.
         const page = pageByHand(action.request);
-        if (page) run(page);
-        else talk.byHand(action.request);
+        if (page) {
+          run(page);
+          talk.openedPage();
+        } else talk.byHand(action.request);
       } else run(action);
     done.current.count = count;
   });

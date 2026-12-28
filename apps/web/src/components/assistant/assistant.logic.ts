@@ -267,6 +267,11 @@ const VIEW =
 /** "Mở clip đầu tiên": which one it is can only be seen on the screen. */
 const NTH =
   /^(mở|chọn|xem|bật|bấm|vào) (cái )?(clip|video|link|kết quả|ảnh|hình|nút|bài|trang|tab)( .+)? (đầu tiên|đầu|cuối cùng|cuối|thứ \p{L}+|số \p{N}+)$/u;
+/** "Đóng tab", "tải lại trang", "quay lại trang trước": the browser in front, said whole. */
+const BROWSING =
+  /^(?:(?:đóng|tắt|mở) (?:cái )?tab(?: (?:này|đó|mới))?|(?:đóng|tắt|thoát) (?:cái )?trình duyệt(?: (?:này|đó))?|tải lại(?: trang)?(?: này)?|làm mới trang(?: này)?|(?:quay lại|trở lại|về) trang trước|(?:lên đầu|xuống cuối) trang)$/u;
+/** On a page just opened, "tìm một nghiên cứu cụ thể" is a search there. */
+const SEARCH_THERE = /^tìm (?!hiểu |note |ghi chú )(?=.)/u;
 const BY_HAND = [
   // "Bấm nút Lọc", "cuộn xuống", "gõ xin chào vào ô tìm kiếm"
   /^(bấm|nhấn|click|nhấp|kích|cuộn|kéo|gõ|điền|bôi đen|phóng to|thu nhỏ|chuyển sang tab|đóng tab|mở tab) ?(?=.)/u,
@@ -310,14 +315,21 @@ const withoutTail = (said: string) => {
  * Whether his words are plainly a job for the mouse and keyboard, which then starts without a turn
  * of the assistant. A doubtful one is not: the assistant reads it and can still write `[máy: …]`.
  */
-export function isForHands(words: string, isWorking = false): boolean {
+export function isForHands(words: string, isWorking = false, isOnPage = false): boolean {
   const said = bare(words);
-  if (NOT_BY_HAND.test(said) || said.split(" ").length > LONGEST_BY_HAND) return false;
+  // "Trình duyệt" is a browser, and "duyệt" alone is to approve.
+  if (
+    NOT_BY_HAND.test(said.replaceAll("trình duyệt", "browser")) ||
+    said.split(" ").length > LONGEST_BY_HAND
+  )
+    return false;
   return (
     BY_HAND.some((shape) => shape.test(said)) ||
     opensThenActs(said) ||
     NTH.test(withoutTail(said)) ||
     VIEW.test(withoutTail(said)) ||
+    BROWSING.test(withoutTail(said)) ||
+    (isOnPage && SEARCH_THERE.test(said) && !asksToKnow(words)) ||
     (isWorking && CORRECTION.test(said))
   );
 }
@@ -342,19 +354,49 @@ export function appToQuit(words: string): string | null {
   return name && !/terminal|iterm|ghostty|warp/u.test(name) ? name : null;
 }
 
+/** "Đóng trình duyệt" names no app: which browser he means depends on what was opened. */
+export const isAnyBrowser = (name: string) =>
+  /^(?:cái )?(?:trình duyệt|browser)(?: (?:này|đó))?$/u.test(name);
+
+/**
+ * What the speech model wrote when he said a name he uses, seen in his own recordings. Most are real
+ * words, so they are only read this way as the whole name after a verb that opens or closes.
+ */
+const MISHEARD: ReadonlyArray<readonly [name: string, written: RegExp]> = [
+  ["safari", /^[sx] ?[aeo] ?(?:ph|f|v) ?[ae] ?r+ ?(?:ar)?[iy]$/],
+  ["trình duyệt", /^(?:trinh (?:diet|duyec|duyet|tich)|trieu (?:tap|tich)|(?:chieu|du) tich)$/],
+  ["ego lite", /^(?:ego|eagle) (?:lite|life|live|light)$/],
+  ["notes", /^not$/],
+];
+/** "Mở safari" for "ờ, mở sé váry", or null when nothing he uses sounds like it. */
+export function heardAs(words: string): string | null {
+  const said = withoutTail(bare(words));
+  const [, verb, name] =
+    /^(mở|bật|vào|đóng|tắt|tác|tắc|thoát)(?: (?:app|ứng dụng|phần mềm))? (.+)$/u.exec(said) ?? [];
+  if (!verb || !name) return null;
+  const written = plain(name).replace(/^trinh (?:diet|duyec|duyet) (?=.)/, "");
+  const meant = MISHEARD.find(([, shape]) => shape.test(written))?.[0];
+  if (meant === undefined) return null;
+  const command = `${/^(?:mở|bật|vào)$/u.test(verb) ? "mở" : "đóng"} ${meant}`;
+  return command === said ? null : command;
+}
+
 const KNOWN_APP =
-  /^(safari|chrome|google chrome|finder|textedit|numbers|pages|keynote|excel|word|trình duyệt|ego|ego lite|ego browser)$/u;
+  /^(safari|chrome|google chrome|finder|textedit|numbers|pages|keynote|excel|word|trình duyệt|ego|ego lite|ego browser|notes)$/u;
 /**
  * Whether the words are a whole command already, so that a short pause ends his turn. "Đóng" alone
  * is not: the name of an app may follow.
  */
 export function isWholeCommand(words: string): boolean {
+  const meant = heardAs(words);
+  if (meant !== null) return isWholeCommand(meant);
   const said = plain(bare(words));
   if (askedNow(words) !== null) return true;
   if (!/^(mo|vao|xem|doc|bat|dong|tat|thoat|tim|chon|ve lai|quay lai) /.test(said)) return false;
   return (
     commandOf(words) !== null ||
     NTH.test(withoutTail(bare(words))) ||
+    BROWSING.test(withoutTail(bare(words))) ||
     [appNamed(words), appToQuit(words)].some((name) => name !== null && KNOWN_APP.test(name))
   );
 }

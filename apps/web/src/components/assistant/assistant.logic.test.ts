@@ -10,6 +10,7 @@ import {
   commandOf,
   contextOf,
   handsNote,
+  heardAs,
   isForHands,
   isGoodbye,
   isImpatient,
@@ -254,6 +255,64 @@ describe("a job for the mouse and keyboard", () => {
     expect(handsNote("đọc trang", "xong: a]\n[xong: p1]")).toBe(
       "[vừa làm trên máy: đọc trang → xong: a xong: p1]",
     );
+  });
+});
+
+describe("a name the speech model wrote wrongly", () => {
+  it("is read as the name he uses after a verb that opens or closes", () => {
+    for (const [written, meant] of [
+      ["ờ, mở sé váry", "mở safari"],
+      ["mở xe ferrari", "mở safari"],
+      ["mở trình diệt severy", "mở safari"],
+      ["ok tắt triệu tập đi", "đóng trình duyệt"],
+      ["tác chiếu tịch", "đóng trình duyệt"],
+      ["vào eagle life", "mở ego lite"],
+      ["ok đóng nốt", "đóng notes"],
+    ] as const) {
+      expect(heardAs(written), written).toBe(meant);
+      expect(heardAs(meant), meant).toBeNull();
+      expect(isWholeCommand(written), written).toBe(true);
+    }
+  });
+
+  it("leaves other words alone", () => {
+    for (const words of [
+      "triệu tập cuộc họp chiều nay",
+      "mở cuộc họp triệu tập đội",
+      "xe ferrari giá bao nhiêu",
+      "tóm tắt nốt bài này",
+      "đóng nốt hai tab kia",
+      "mở Linear",
+      "tắt nhạc",
+    ])
+      expect(heardAs(words), words).toBeNull();
+  });
+});
+
+describe("the browser in front", () => {
+  it("is worked by hand", () => {
+    for (const words of [
+      "đóng tab",
+      "Đóng tab này đi em",
+      "mở tab mới",
+      "tải lại trang",
+      "quay lại trang trước",
+      "tắt trình duyệt",
+    ])
+      expect(isForHands(words), words).toBe(true);
+  });
+
+  it("is searched only right after a page opened", () => {
+    const words = "rồi tìm một nghiên cứu cụ thể đi";
+    expect(isForHands(words)).toBe(false);
+    expect(isForHands(words, false, true)).toBe(true);
+    for (const other of [
+      "tìm chưa",
+      "tìm hiểu đối thủ cho anh",
+      "tìm note focus",
+      "tìm email của Kevin",
+    ])
+      expect(isForHands(other, false, true), other).toBe(false);
   });
 });
 
