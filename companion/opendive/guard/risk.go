@@ -68,10 +68,12 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 		}
 		return money(f.Address, f.Title)
 	}
+	making := func() bool { f := d.Focus(); return web(f) && maker(f.Address, f.Title) }
 	searching := func() bool { f := d.Focus(); return web(f) && searches(f.Address) }
 	// named is the question for a button with a name, "" when it is harmless.
 	named := func(verb, name string, paying bool) (string, bool) {
-		costs := Spends(name) || (paying || d.spending.Load()) && proceedsWith(name)
+		costs := Spends(name) || (paying || d.spending.Load()) && proceedsWith(name) ||
+			startsMaking(name) && (d.spending.Load() || making())
 		if costs || Risky(name) {
 			return verb + " “" + name + "”", costs
 		}
@@ -87,6 +89,8 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 		case len(words(name)) > 0 || d.Inert != nil && d.Inert(p[0], p[1]): // a box to type in is not a button, nor does a window control pay
 		case pay || ads: // a saved card pays with nothing typed
 			return "Bấm một nút không có tên trên trang có tiền", true
+		case (d.typed != "" || d.spending.Load()) && making():
+			return "Bấm một nút không có tên trên trang tạo ảnh, video", true
 		case d.typed != "" && !searching():
 			return "Bấm một nút không có tên, sau khi đã gõ chữ", d.spending.Load()
 		}
@@ -132,12 +136,18 @@ func (d *Desk) question(c command.Cmd, points [][2]float64) (string, bool) {
 			if f.Name == "" && (pay || ads) {
 				return "Bấm một nút không có tên trên trang có tiền", true
 			}
+			if f.Name == "" && (d.typed != "" || d.spending.Load()) && making() {
+				return "Bấm một nút không có tên trên trang tạo ảnh, video", true
+			}
 		}
 		if !has("return", "enter") {
 			return "", false
 		}
 		if pay || ads { // Shift+Return sends a form too
 			return "Bấm " + c.Words[0] + " trên trang có tiền", true
+		}
+		if !has("shift") && (d.typed != "" || d.spending.Load() || has("cmd", "ctrl", "control")) && making() {
+			return "Bấm " + c.Words[0] + " trên trang tạo ảnh, video", true
 		}
 		if has("cmd", "ctrl", "control") {
 			return "Bấm " + c.Words[0] + " (thường là gửi)", d.spending.Load()

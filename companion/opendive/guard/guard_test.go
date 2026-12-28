@@ -137,6 +137,7 @@ func TestMoneyIsAlwaysAsked(t *testing.T) {
 	const web, app = "com.citrolabs.ego.lite", "com.apple.AppStore"
 	shop := Focus{Address: "https://shop.vn/checkout/123"}
 	chat := Focus{Address: "https://claude.ai/chat"}
+	flow := Focus{Address: "https://labs.google/fx/vi/tools/flow/project/1"}
 	for _, c := range []struct {
 		request, lines, front, name string
 		focus                       Focus
@@ -181,6 +182,27 @@ func TestMoneyIsAlwaysAsked(t *testing.T) {
 		{"", "click 1,1", "com.operasoftware.Opera", "Xác nhận", shop, 1},
 		{"", "click 1,1", "com.openai.atlas", "Xác nhận", shop, 1},
 		{"", "click 1,1", "org.example.newbrowser", "Xác nhận", shop, 1},
+		// Credits are money.
+		{"", "click 1,1", web, "Tạo", flow, 1},
+		{"", "click 1,1", web, "arrow_forward\nTạo", flow, 1},
+		{"", "click 1,1", web, "arrow_forward", flow, 1},
+		{"", "click 1,1", web, "Create", Focus{Title: "Google Flow - Untitled"}, 1},
+		{"", "click 1,1", web, "Generate", chat, 1},
+		{"", "click 1,1", web, "Tạo video", chat, 1},
+		{"", "click 1,1", web, "Animate 20 credits", chat, 1},
+		{"", "text a cat|click 1,1", web, "", flow, 1},
+		{"", "text a cat|press return", web, "", flow, 1},
+		{"", "text a cat|press return", web, "", Focus{Role: "AXTextField", Address: flow.Address}, 1},
+		{"", "press cmd+return", web, "", flow, 1},
+		{"tạo cho anh một video con mèo", "click 1,1", web, "Tạo", chat, 1},
+		{"tạo một video (việc này tính phí)", "click 1,1", web, "", flow, 1},
+		{"", "click 1,1", web, "Tạo", chat, 0},
+		{"", "click 1,1", web, "Tạo dự án mới", flow, 0},
+		{"", "click 1,1", web, "Cài đặt", flow, 0},
+		{"", "click 1,1", web, "", flow, 0},
+		{"", "text a cat|press shift+return", web, "", flow, 0},
+		{"tạo thư mục ảnh", "click 1,1", web, "OK", chat, 0},
+		{"", "click 1,1", web, "Cách tạo video AI bằng Veo 3", Focus{Address: "https://www.youtube.com/", Title: "Google Flow - YouTube"}, 0},
 		// Not money: the questions stay off.
 		{"", "click 1,1", web, "Gửi", chat, 0},
 		{"", "click 1,1", web, "Xóa", chat, 0},

@@ -22,7 +22,7 @@ var spends = []string{
 }
 
 // spoken are more words that make a whole request, or a question of the model, one about money.
-var spoken = []string{"ads", "quảng cáo", "tiền", "giá", "phí", "đơn hàng", "price", "cost", "money"}
+var spoken = []string{"ads", "quảng cáo", "tiền", "giá", "phí", "đơn hàng", "credit", "credits", "tín dụng", "price", "cost", "money"}
 
 // proceeds are the words that settle a step. On a money page they pay.
 var proceeds = []string{
@@ -33,6 +33,46 @@ var proceeds = []string{
 
 // A price: a currency sign or unit beside a number.
 var price = regexp.MustCompile(`[$€£¥₫]\s?\d|\d[\d.,]*\s?(?:(?:₫|€|\$)|(?:đ|vnd|vnđ|usd)(?:$|[^\p{L}]))`)
+
+// Credits are money too: they are bought, and a picture or a video uses them up.
+var (
+	credits = regexp.MustCompile(`\d\s*(?:credits?|tín dụng)(?:$|[^\p{L}])`)
+	// A button that makes one says so first. "Cách tạo video" is something to read.
+	generates = regexp.MustCompile(`^(?:generate|regenerate|(?:create|make|render|tạo|làm|dựng)(?: \p{L}+)? (?:videos?|clips?|images?|pictures?|music|songs?|ảnh|hình|nhạc))(?: |$)`)
+	// A request to make one.
+	wants = regexp.MustCompile(` (?:generate|(?:gen|create|make|render|tạo|làm|dựng)(?: \p{L}+){0,3} (?:videos?|clips?|images?|pictures?|music|songs?|ảnh|hình|nhạc)) `)
+	// makes are the words on the button that starts it, on a page known to use credits.
+	makes = []string{
+		"generate", "regenerate", "create", "make", "render", "animate", "extend", "upscale", "remix", "run", "send", "submit", "arrow forward", "arrow upward",
+		"tạo", "dựng", "làm lại", "mở rộng", "nâng độ phân giải", "chạy", "gửi",
+	}
+	// free are things made at no cost.
+	free = strings.NewReplacer(
+		" create project ", " ", " create new project ", " ", " create folder ", " ", " create new folder ", " ", " create account ", " ",
+		" tạo dự án ", " ", " tạo thư mục ", " ", " tạo tài khoản ", " ",
+	)
+	makerHosts = []string{
+		"labs.google", "flow.google", "runwayml.com", "klingai.com", "kling.ai", "higgsfield.ai", "dreamina.capcut.com", "hailuoai.video",
+		"lumalabs.ai", "pika.art", "krea.ai", "heygen.com", "elevenlabs.io", "suno.com", "midjourney.com", "openart.ai", "freepik.com",
+		"leonardo.ai", "ideogram.ai", "meta.ai", "sora.com", "sora.chatgpt.com", "fal.ai", "replicate.com", "arcads.ai", "creatify.ai",
+	}
+	makerTitles = []string{"google flow", "runway", "kling ai", "higgsfield", "dreamina", "heygen", "elevenlabs", "suno", "midjourney"}
+)
+
+func costless(s string) string { return free.Replace(" " + strings.Join(words(s), " ") + " ") }
+
+// startsMaking is true when a button with this name can start a picture or a video on a page that makes them.
+func startsMaking(name string) bool { return button(name) && has(costless(name), makes) }
+
+// maker is true for a page that makes pictures, video or sound for credits.
+func maker(address, title string) bool {
+	u, err := url.Parse(strings.ToLower(address))
+	if err != nil || u.Hostname() == "" { // Safari tells no address
+		return has(title, makerTitles)
+	}
+	h := u.Hostname()
+	return slices.ContainsFunc(makerHosts, func(m string) bool { return h == m || strings.HasSuffix(h, "."+m) })
+}
 
 func words(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.Is(unicode.M, r) })
@@ -51,14 +91,16 @@ func button(name string) bool { n := len(words(name)); return n > 0 && n <= 40 }
 
 // Spends is true when a button with this name can pay, order or move money.
 func Spends(name string) bool {
-	return button(name) && (has(name, spends) || len(words(name)) <= 4 && price.MatchString(strings.ToLower(name)))
+	n := len(words(name))
+	return button(name) && (has(name, spends) || n <= 4 && price.MatchString(strings.ToLower(name)) ||
+		n <= 8 && (credits.MatchString(strings.ToLower(name)) || generates.MatchString(strings.Join(words(name), " "))))
 }
 
 func proceedsWith(name string) bool { return button(name) && has(name, proceeds) }
 
 // about is true when a request, or a question of the model, is about money.
 func about(text string) bool {
-	return has(text, spends) || has(text, spoken) || price.MatchString(strings.ToLower(text)) || card(text)
+	return has(text, spends) || has(text, spoken) || price.MatchString(strings.ToLower(text)) || card(text) || wants.MatchString(costless(text))
 }
 
 // card is true when s holds the number of a payment card.
