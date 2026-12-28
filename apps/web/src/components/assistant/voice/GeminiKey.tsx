@@ -37,9 +37,8 @@ export function GeminiKey() {
       setDraft("");
     } catch (error) {
       setFailure(reasonOf(error));
-    } finally {
-      setIsBusy(false);
     }
+    setIsBusy(false);
   };
 
   return (
