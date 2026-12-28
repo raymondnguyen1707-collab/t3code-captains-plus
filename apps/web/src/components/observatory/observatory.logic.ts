@@ -7,6 +7,7 @@ import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { isListedThreadLineage, type ThreadId } from "@t3tools/contracts";
 
 import {
+  captainAlias,
   activityOf,
   type CaptainLook,
   parseCaptainGroupName,
@@ -14,7 +15,7 @@ import {
   sectionNameOf,
   threadKeyOf,
 } from "../captains/captains.logic";
-import { type ChosenLooks, lookFor } from "../captains/threadBot.logic";
+import { type ChosenLooks, threadLook } from "../captains/threadBot.logic";
 
 /*
  * The graph is read from the thread list: captains lead their own thread group, workers are
@@ -79,6 +80,7 @@ export interface AgentGraph {
   readonly edges: ReadonlyArray<GraphEdge>;
 }
 
+const UNGROUPED = "Không thuộc nhóm";
 export const KIND_LABEL: Readonly<Record<AgentKind, string>> = {
   chief: "Chief",
   captain: "Captain",
@@ -126,7 +128,7 @@ export function agentStatus(thread: Thread, lastVisitedAt?: string | undefined):
 /** How long a finished subagent stays in the graph. */
 const SUBAGENT_LINGER_MS = 60 * 60 * 1000;
 
-const isChief = (title: string) => /^chief\b/iu.test(title.trim());
+const isChief = (title: string) => /^chief\b/iu.test(captainAlias(title).trim());
 
 const isLoose = (thread: Thread, now: string) =>
   !thread.group &&
@@ -175,7 +177,7 @@ export function buildGraph(
       thread,
       name: thread.title,
       role: more.role ?? "",
-      look: more.look ?? options.looks?.[thread.id] ?? lookFor(thread.id),
+      look: more.look ?? threadLook(thread, options.looks?.[thread.id]),
       status: agentStatus(thread, lastVisitedAt),
       isUnseen: hasUnseenCompletion({ ...thread, lastVisitedAt }),
       isCrew: more.isCrew ?? false,
@@ -191,7 +193,7 @@ export function buildGraph(
     for (const worker of captain.workers)
       edges.push({
         from: captain.key,
-        to: add(worker, "worker", { isCrew: true }),
+        to: add(worker, "worker", { isCrew: true, look: captain.look }),
         kind: "delegation",
       });
   }
@@ -225,7 +227,7 @@ export function buildGraph(
       edges.push({ from: key, to: add(thread, "worker"), kind: "group" });
   };
   for (const section of sections) addGroup(section.key, section.name, section.threads);
-  addGroup("", "Không thuộc nhóm", loose);
+  addGroup("", UNGROUPED, loose);
 
   // Subagents can start subagents, so keep going until a pass finds none.
   let waiting = threads.filter(
@@ -279,14 +281,12 @@ export const groupLabelOf = (thread: Thread) => (thread.group ? sectionNameOf(th
 
 /** Captains go by their sidebar section, and everyone else by the captain or section above. */
 export function teamNameOf({ kind, thread }: AgentNode): string {
-  if (kind !== "chief" && kind !== "captain") return groupLabelOf(thread) ?? "Không thuộc nhóm";
-  return (thread.group && parseCaptainGroupName(thread.group.name).section) ?? "Captain";
+  if (kind !== "chief" && kind !== "captain") return groupLabelOf(thread) ?? UNGROUPED;
+  return (thread.group && parseCaptainGroupName(thread.group.name).section) ?? KIND_LABEL.captain;
 }
 
 export const NODE_WIDTH = 220;
 export const NODE_HEIGHT = 74;
-const COLUMN_GAP = 60;
-const ROW_GAP = 12;
 
 export interface Point {
   readonly x: number;
@@ -364,9 +364,9 @@ export function layoutGraph(
 
   /** Everyone below a card, however deep. */
   const crewOf = (key: string, depth = 1): { key: string; depth: number }[] =>
-    (children.get(key) ?? [])
-      .filter((child) => kindOf(child) !== "captain")
-      .flatMap((child) => [{ key: child, depth }, ...crewOf(child, depth + 1)]);
+    (children.get(key) ?? []).flatMap((child) =>
+      kindOf(child) === "captain" ? [] : [{ key: child, depth }, ...crewOf(child, depth + 1)],
+    );
 
   const columns = new Map<string, { section: string | null; heads: string[] }>();
   const addHead = (column: string, section: string | null, head: string) => {

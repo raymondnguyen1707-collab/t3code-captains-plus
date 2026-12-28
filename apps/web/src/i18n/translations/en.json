@@ -6583,6 +6583,7 @@
   "571ffaa4bc0b1432": "New thread without a project",
   "9a9813c9ac981d18": "Triage an issue",
   "e11e974339bb75ad": "An agent investigates a T3 Code problem and helps file an issue",
+  "957eba58a87e9277": "New window",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
   "1e4799a24780496c": "Copy prompt link",
@@ -7619,6 +7620,7 @@
   "3b14d39c5094189f": "Linked items",
   "1764defd1d3b1deb": "Device",
   "c3117cc485d775d5": "Watch an iOS Simulator or Android Emulator.",
+  "877cfa326f9d10de": "News",
   "e00d3a5841d2ccdc": "Ask a side question while this thread keeps working.",
   "39727ba5f67a4a40": ["Thread on ", ["label"]],
   "f95dc5670367329e": "needs approval",
@@ -7790,6 +7792,10 @@
     ]
   ],
   "a775ec2c21165f4b": "Failed to snooze threads",
+  "2146229c844c526d": "Move to section",
+  "d7c528feb327d83e": "New section…",
+  "0c60a68a5735eb5e": "Back to Chats",
+  "63d2fe5489e24eae": "Give to captain",
   "f6781685f0d26730": "Add to group…",
   "78b96e6088c4cb45": "Remove from group",
   "67b15904fced4288": [
@@ -7804,6 +7810,9 @@
   ],
   "fda0450ccea561e4": "This permanently clears conversation history for these threads.",
   "2f1902bea5d4da3c": "Failed to delete threads",
+  "60310a55e991c4d3": "Make this a captain…",
+  "cdd9c9fa6377e97f": "Change bot…",
+  "663e91f7ba6b4e33": "Stay here while working",
   "d8110806b37e275e": "Could not create thread",
   "d83ad0e030e11756": "Project created",
   "34a59f5a86403a52": "Could not turn thread into a project",
@@ -8271,7 +8280,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8280,7 +8293,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9259,6 +9276,18 @@
   "984c25ffcae69300": "Add backend",
   "08570ee0982df89d": "Pairing...",
   "3bbae7c96b6cbfc3": "Open app",
+  "98a0283afeea5215": "Captain",
+  "0bb5ead5d0d7768c": ["Running ", ["_gt_1"]],
+  "f0fae3f55896981b": ["Editing ", ["_gt_1"]],
+  "bae8a77684b73874": "Looking through files",
+  "8bd69e3b5ba36d68": "Searching the web",
+  "38fd26b833c9b225": "Working with a subagent",
+  "d282039b05978d54": ["Using ", ["_gt_1"]],
+  "2d96c1c87f7c8f2c": "Ready. Open it to give it something to do.",
+  "b57806838b7aab35": "Edit captain",
+  "ddc6e62b90305903": "Make this thread a captain",
+  "b90bc007cc9181f5": "New captain",
+  "8f884f76c9a89ee7": "Start from",
   "b2df1f5aabfaddb7": "Add to message",
   "27418c5d14b935cf": "Use letters, digits and underscores, starting with a letter or underscore.",
   "706af922fb7e59d9": "This message already has a key with that name.",
@@ -10424,6 +10453,7 @@
     ]
   ],
   "74e11fa4858279e7": "Memory",
+  "76e2fbdd0af19a6b": [["free"], " free"],
   "1c528b5b00db717f": [["available"], " available"],
   "2a38ecc77815d9a8": "Agents keep waiting while the system frees up memory.",
   "b4d3e3d43fd03323": "Disk",
@@ -11223,6 +11253,7 @@
   "782f53e41d8cb118": "Full access",
   "6420d1b544e25bc0": "Allow commands and edits without prompts.",
   "f3e628efe079a3fc": [["organization"], " limits threads to ", ["mode"], "."],
+  "4b70298c7f0bbb9e": "Cần anh",
   "d7cb45af5c78b157": "Local checkout or worktree",
   "4a5b2fa42b4f00e5": "Branch and pull request",
   "aa3c0b142e86e0b7": "Changes",
@@ -11231,6 +11262,7 @@
   "ae019410a77801db": "Agent tasks",
   "8adb8d5bf0dd8021": "Machine load",
   "65ffeb57c792abf4": "Lineage and side chats",
+  "74e6e748b8392892": "Môi trường và repo",
   "be81ceabbb653b72": ["Editing ", ["label"]],
   "0f8f5455c3cd666f": ["Created ", ["label"]],
   "e33b2780c2056117": ["Edited ", ["label"]],
@@ -13428,7 +13460,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15109,7 +15151,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15141,10 +15190,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15835,7 +15898,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -17725,6 +17797,8 @@
   "200ff55eaf23c2f1": [["provider"], " is unavailable."],
   "97c143e17621f8a1": "Default model not saved",
   "c64ab020a8d1c210": "Model",
+  "13f930975ee929bd": "Routine",
+  "c21288b5d4acb48e": "Show in",
   "3ff3dc70aa94787d": "Model for new threads in this project.",
   "d7aedaf2fd73c419": "Default model for new threads, selected automatically. Projects can override it.",
   "da6b32170d640ab8": "Default model for new threads. Projects can override it.",
@@ -17833,6 +17907,15 @@
   "93b7ec1b229a1891": "Shared settings require permission to change every checkout in this group.",
   "89d42b4f72b4fa15": "This connection cannot change this project.",
   "1381f649a54865d2": "Name",
+  "f4620d0bb434765d": "Subtitle",
+  "1b5124afff6736ce": "Campaigns and launches",
+  "5dcfccbe55bcfd8f": "Job",
+  "44178e987777fb92": "Job (optional)",
+  "e4f53f65586b2ae4": "The one thing this captain owns, and what good looks like.",
+  "4a60f0faf05b4ef1": "Machine",
+  "170568a25851710d": "No machine connected",
+  "727bae251f06dfeb": "Pick the project it looks after.",
+  "1b2e4c79555b5ccb": "No project, own folder",
   "82b10d50406f35b8": "The shared name for this project group in the sidebar and thread lists.",
   "5c0bce378e4ca231": "Reset project name to default",
   "6776ca527dd2a19f": "Reset project icon to default",
@@ -19305,6 +19388,13 @@
   "a8c2b705bbb43a80": "No matches found.",
   "9918143fb25b59c9": "Settings sections",
   "37f93cf8a394f529": "Search",
+  "5e4ba6ce03a0548c": "Group",
+  "cc61c0e08d01bcfe": "All",
+  "5b7a10450b9b39b8": "No results",
+  "389ba326c8d3acf2": "Chief of staff",
+  "9a2e17697f5b4a58": "Bug fixer",
+  "638f736034fd91fa": "Reviewer",
+  "7b0eb5a1ee6f1ee1": "Changelog",
   "776b57ff6b80a04d": "Search settings",
   "9576ed9e37ba8a78": "Clear settings search",
   "df39fd80b3b9e7e7": "Settings search results",
@@ -19550,6 +19640,78 @@
   "9d6000103f37b142": "Update helper",
   "acd359d081f9b33f": "Install helper",
   "cb1660ea32c16e1b": "Working…",
+  "3e61ceb07573a517": "Make captain",
+  "c00bce56df8b0203": "Create captain",
+  "8cf42ef95d7d5615": "New section",
+  "0f4d479007183fe9": "Edit section",
+  "c33e2667518bac9c": "Section",
+  "064031158ffb297d": "Section name",
+  "50827a9d5662a3c2": "Growth",
+  "b647f53a6b1b9128": "Icon",
+  "6f03f3567779d68d": "No icon",
+  "42c550438a206e01": "Color",
+  "5a47f2d8b41de708": "Create section",
+  "ac5681bf6e545e86": "With a job, the thread is told how to run a crew, schedules and the sidebar.",
+  "98e1e286a04580dc": "No project, own folder",
+  "b126aac7451fce4e": "No signed-in agent on this machine.",
+  "2a80328d3af1f5ab": "To change the job itself, tell the captain in its chat.",
+  "493589bc770594ba": [
+    "This turns on Thread groups (Settings → Labs) on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", which keeps a captain's threads under it."
+  ],
+  "701fab960363b251": "That section already exists.",
+  "a87212dee280b4c9": "None",
+  "92200498b7d91863": "Gọi trợ lý",
+  "8a3b77f5ea3eb3f7": "Views",
+  "d13daecda2c012e4": [["_gt_1"], ", để sau khung ", ["_gt_2"]],
+  "64fc2a77402353dc": "Trang khác",
+  "2c0198c1a7e1f962": "Edit captain…",
+  "f90bd14a4e3e6046": "Routines…",
+  "b1665241ea024f9d": "New thread under this captain",
+  "df49ad54d3e7157d": "Top, as a big tile",
+  "d66359e62206d5ed": "Top, as a row",
+  "466c98e162512a23": "Turn into a normal thread",
+  "bca78ac9cb8e26e8": "Archive captain",
+  "4a5056be6bac3035": "New thread here",
+  "7667aa5a29159ce0": "New captain here…",
+  "4e5572e391304b2b": "Edit name, icon and color…",
+  "a9821fbf5b0b524e": "Show threads as",
+  "47f2235daf1459b9": "Same as sidebar",
+  "3da5b37c0ca3a403": "Sort by",
+  "4b92d191513a0a85": "My order",
+  "2205d74e5f82b6e3": ["Settle ", ["_gt_1"], " quiet"],
+  "d8f13f2e8ab59ad8": "Remove section",
+  "f538dfadd4fc839b": "Move here",
+  "ab493b932e7cf12f": ["Move to ", ["_gt_1"]],
+  "840bca5dae697422": ["Give to ", ["_gt_1"]],
+  "7f70bd01d5d125e8": "Start a new section",
+  "a69262abfe671466": "Pin at the top",
+  "79b6b8628e0adb3d": "Show as a row",
+  "5d250a0ceb226d99": [["_gt_1"], " threads under ", ["_gt_2"]],
+  "ceee1a51054bfc8f": ["Next run ", ["_gt_1"]],
+  "46b21b1cba8a00b8": ["New thread in ", ["_gt_1"]],
+  "a59b666a4750fc28": "Nothing needs you right now.",
+  "7b540f2531920026": "No threads are working.",
+  "720348e0139fcf23": "New captain or section",
+  "2a2c2803e4427885": "Chat options",
+  "56b4b91c399a28b3": "Needs your answer",
+  "a18028279286010a": "Captains",
+  "68fd79bfef7bbca9": "Show as a row",
+  "aa7bdc7cb241c209": "New captain…",
+  "87c445e879ed1292": "New section…",
+  "ed4558cfb1a00cbc": "Create your first captain",
+  "255984640397913a": "An agent that owns one job and runs its own threads",
+  "e1ab07abe20d8876": "Start a thread, or drag one here",
+  "8c832a04815bdfdd": "Chats",
+  "7c95a36da22a5eff": "New section",
+  "aed763efb0a6d555": "New thread",
+  "cc0991194f166fea": "Every thread is in a section",
+  "744276ad953bc878": "Character",
   "ce52da61e7bb0e7f": "Update extension",
   "1a0d358aa1047145": "Install extension",
   "0c1f60d765cfddd3": "Enable extension",
@@ -20939,6 +21101,7 @@
   "a1b1741582304d10": "This project has no checkout on this environment.",
   "0ece23c84a555473": "This checkout's environment is no longer available.",
   "236a3358c0e50ed0": "General",
+  "62d108a1c0910cf0": "Apps",
   "009cca2f3dd7fb4d": "Chat",
   "057b5e3a90013be0": "Diffs & pull requests",
   "6cc80e231e32f6d3": "Keybindings",
@@ -21000,6 +21163,10 @@
   "79cc709a153be9b7": "usage quota rate limit reset wake recover continue",
   "97159b8f9c3349a4": "usage quota rate limit reset recover continue",
   "cac7d70a0cd22347": "hide fold running monitoring threads inbox sidebar shelf",
+  "dff5cc45d1dbc95b": "App groups",
+  "5d34e3d4b3713b6a": "sidebar apps category rename reorder hide show messaging ai tools",
+  "abf33df8361f304b": "App windows",
+  "77bcb49329f2c72f": "new window multiple monitor display restore layout",
   "743dda5e37bdd614": "beta folders project tree classic sidebar",
   "43eeee8c6cc810b8": "beta boring sidebar folder rows multiline branch pull request details",
   "87826b0c9c56666e": "hide tool calls commands edits searches work log activity quiet chat zen final answers only",
@@ -21220,7 +21387,6 @@
   "5d79960ab601b701": "Choose shortcut",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "18600b36873c0a35": "T3 Code home",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23443,8 +23609,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23468,11 +23649,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",

@@ -1,10 +1,10 @@
 /* Captains move one pixel of their own grid at a time, so they stay crisp. */
-.captain-eyes {
+[data-captain-eyes] {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-[data-mood="asleep"] .captain-eyes {
+[data-mood="asleep"] [data-captain-eyes] {
   transform: translateY(40%) scaleY(0.4);
 }
 
@@ -23,19 +23,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-mood="awake"] .captain-eyes {
+  [data-mood="awake"]:not([data-suit]) [data-captain-eyes] {
     animation: captain-blink 6s var(--captain-delay, 0s) infinite;
   }
 
-  svg[data-mood="working"] {
+  svg:not([data-suit])[data-mood="working"] {
     animation: captain-hop 0.56s step-end infinite;
   }
 
-  svg[data-mood="attention"] {
+  svg:not([data-suit])[data-mood="attention"] {
     animation: captain-wave 2.4s step-end infinite;
   }
 
-  svg[data-mood="asleep"] {
+  svg:not([data-suit])[data-mood="asleep"] {
     animation: captain-breathe 4.8s step-end infinite;
   }
 
@@ -43,8 +43,8 @@
     animation: captain-lift 0.16s ease-out both;
   }
 
-  .captain-glow {
-    animation: captain-glow 2.8s ease-in-out infinite;
+  [data-captain-glow="true"] {
+    animation: captain-glow 2.8s ease-in-out 2;
   }
 }
 
@@ -111,4 +111,60 @@
   50% {
     opacity: 0.45;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-signal-motion] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: captain-confirm 320ms ease-out;
+  }
+  [data-signal-motion][data-bot-status="thinking"] {
+    animation: captain-glow 850ms ease-in-out 3;
+  }
+  [data-signal-motion][data-bot-status="working"] {
+    animation: captain-confirm 600ms ease-in-out 3;
+  }
+  [data-signal-motion][data-bot-status="failed"] {
+    animation: captain-wave 600ms ease-in-out 2;
+  }
+}
+
+@keyframes captain-confirm {
+  from {
+    transform: scale(0.55);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scale(1.1);
+  }
+}
+
+[data-avengers-roster] {
+  height: clamp(13rem, 42dvh, 25rem);
+  scrollbar-gutter: stable;
+}
+[data-avengers-roster] button[aria-pressed="true"] {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, currentColor 20%, transparent),
+    color-mix(in srgb, currentColor 6%, transparent)
+  );
+  box-shadow: inset 0 1px color-mix(in srgb, currentColor 42%, transparent);
+}
+@media (max-width: 767px) {
+  [data-avengers-roster] {
+    height: clamp(11rem, 30dvh, 16rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-avengers-roster] button {
+    transition:
+      box-shadow 160ms ease,
+      background-color 160ms ease;
+  }
+}
+
+[data-captain-avatar]:not([data-suit]) [data-bot-status] {
+  display: var(--avengers-badge, none);
 }

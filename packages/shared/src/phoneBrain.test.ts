@@ -45,6 +45,20 @@ describe("thread bots", () => {
     });
     expect(threadLook({ id, group: { id: "other", icon } })).toEqual(lookFor(id));
   });
+  it("follows the current captain over a saved look until the bot leaves the crew", () => {
+    const saved = { name: "target", color: "purple" } as const;
+    const first = {
+      id: captainGroupId(ThreadId.make("first")),
+      icon: { kind: "lucide", name: "triangle", color: "red" },
+    } as const;
+    const next = {
+      id: captainGroupId(ThreadId.make("next")),
+      icon: { kind: "lucide", name: "brain", color: "indigo" },
+    } as const;
+    expect(threadLook({ id, group: first }, saved)).toEqual({ name: "triangle", color: "red" });
+    expect(threadLook({ id, group: next }, saved)).toEqual({ name: "brain", color: "indigo" });
+    expect(threadLook({ id, group: null }, saved)).toEqual(saved);
+  });
   it("has pixels for an icon without its own sprite", () => {
     expect(rowsOf({ name: "no-such-icon", color: "blue" }).length).toBeGreaterThan(6);
   });

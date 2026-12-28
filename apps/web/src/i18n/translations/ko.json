@@ -6253,6 +6253,7 @@
   "571ffaa4bc0b1432": "프로젝트 없이 새 스레드",
   "9a9813c9ac981d18": "이슈 분류",
   "e11e974339bb75ad": "에이전트가 T3 Code 문제를 조사하고 이슈 작성을 돕습니다",
+  "957eba58a87e9277": "New window",
   "f6386ab1adfc0f0a": "현재 스레드에서 찾기",
   "0a11016604287688": "브라우저 페이지에서 찾기",
   "1e4799a24780496c": "프롬프트 링크 복사",
@@ -7277,6 +7278,7 @@
   "3b14d39c5094189f": "연결된 항목",
   "1764defd1d3b1deb": "기기",
   "c3117cc485d775d5": "iOS 시뮬레이터나 Android 에뮬레이터를 봅니다.",
+  "877cfa326f9d10de": "News",
   "e00d3a5841d2ccdc": "이 스레드가 계속 작업하는 동안 곁가지 질문을 하세요.",
   "39727ba5f67a4a40": [["label"], "의 스레드"],
   "f95dc5670367329e": "승인 필요",
@@ -7443,6 +7445,10 @@
     ]
   ],
   "a775ec2c21165f4b": "스레드에 다시 알림을 설정하지 못했습니다",
+  "2146229c844c526d": "Move to section",
+  "d7c528feb327d83e": "New section…",
+  "0c60a68a5735eb5e": "Back to Chats",
+  "63d2fe5489e24eae": "Give to captain",
   "f6781685f0d26730": "그룹에 추가…",
   "78b96e6088c4cb45": "그룹에서 제거",
   "67b15904fced4288": [
@@ -7456,6 +7462,9 @@
   ],
   "fda0450ccea561e4": "이 스레드들의 대화 기록이 영구적으로 삭제됩니다.",
   "2f1902bea5d4da3c": "스레드를 삭제하지 못했습니다",
+  "60310a55e991c4d3": "Make this a captain…",
+  "cdd9c9fa6377e97f": "Change bot…",
+  "663e91f7ba6b4e33": "Stay here while working",
   "d8110806b37e275e": "스레드를 만들 수 없습니다",
   "d83ad0e030e11756": "프로젝트 생성됨",
   "34a59f5a86403a52": "스레드를 프로젝트로 전환할 수 없습니다",
@@ -7846,7 +7855,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -8802,6 +8819,18 @@
   "984c25ffcae69300": "백엔드 추가",
   "08570ee0982df89d": "페어링하는 중...",
   "3bbae7c96b6cbfc3": "앱 열기",
+  "98a0283afeea5215": "Captain",
+  "0bb5ead5d0d7768c": ["Running ", ["_gt_1"]],
+  "f0fae3f55896981b": ["Editing ", ["_gt_1"]],
+  "bae8a77684b73874": "Looking through files",
+  "8bd69e3b5ba36d68": "Searching the web",
+  "38fd26b833c9b225": "Working with a subagent",
+  "d282039b05978d54": ["Using ", ["_gt_1"]],
+  "2d96c1c87f7c8f2c": "Ready. Open it to give it something to do.",
+  "b57806838b7aab35": "Edit captain",
+  "ddc6e62b90305903": "Make this thread a captain",
+  "b90bc007cc9181f5": "New captain",
+  "8f884f76c9a89ee7": "Start from",
   "b2df1f5aabfaddb7": "메시지에 추가",
   "27418c5d14b935cf": "영문자, 숫자, 밑줄을 사용하고 영문자나 밑줄로 시작하세요.",
   "706af922fb7e59d9": "이 메시지에 같은 이름의 키가 이미 있습니다.",
@@ -9942,6 +9971,7 @@
   "15166c1be00d83be": "사용할 수 없음",
   "9086c514bf648d6b": ["CPU ", ["count"], "개"],
   "74e11fa4858279e7": "메모리",
+  "76e2fbdd0af19a6b": [["free"], " free"],
   "1c528b5b00db717f": [["available"], " 사용 가능"],
   "2a38ecc77815d9a8": "시스템이 메모리를 확보하는 동안 에이전트가 계속 기다리고 있습니다.",
   "b4d3e3d43fd03323": "디스크",
@@ -10725,6 +10755,7 @@
   "782f53e41d8cb118": "전체 액세스",
   "6420d1b544e25bc0": "확인 없이 명령과 편집을 허용합니다.",
   "f3e628efe079a3fc": [["organization"], "에서 스레드를 ", ["mode"], " 모드로 제한합니다."],
+  "4b70298c7f0bbb9e": "Cần anh",
   "d7cb45af5c78b157": "로컬 체크아웃 또는 워크트리",
   "4a5b2fa42b4f00e5": "브랜치 및 풀 리퀘스트",
   "aa3c0b142e86e0b7": "변경 사항",
@@ -10733,6 +10764,7 @@
   "ae019410a77801db": "에이전트 작업",
   "8adb8d5bf0dd8021": "머신 부하",
   "65ffeb57c792abf4": "계보 및 사이드 채팅",
+  "74e6e748b8392892": "Môi trường và repo",
   "be81ceabbb653b72": [["label"], " 편집 중"],
   "0f8f5455c3cd666f": [["label"], " 생성 완료"],
   "e33b2780c2056117": [["label"], " 편집 완료"],
@@ -12902,9 +12934,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14454,7 +14492,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14486,8 +14531,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -15134,7 +15195,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -16979,6 +17048,8 @@
   "200ff55eaf23c2f1": [["provider"], "을(를) 사용할 수 없습니다."],
   "97c143e17621f8a1": "기본 모델이 저장되지 않았습니다",
   "c64ab020a8d1c210": "모델",
+  "13f930975ee929bd": "Routine",
+  "c21288b5d4acb48e": "Show in",
   "3ff3dc70aa94787d": "이 프로젝트의 새 스레드에 사용할 모델입니다.",
   "d7aedaf2fd73c419": "자동으로 선택되는 새 스레드의 기본 모델입니다. 프로젝트별로 재정의할 수 있습니다.",
   "da6b32170d640ab8": "새 스레드의 기본 모델입니다. 프로젝트별로 재정의할 수 있습니다.",
@@ -17087,6 +17158,15 @@
   "93b7ec1b229a1891": "공유 설정을 변경하려면 이 그룹의 모든 체크아웃을 변경할 권한이 필요합니다.",
   "89d42b4f72b4fa15": "이 연결로는 이 프로젝트를 변경할 수 없습니다.",
   "1381f649a54865d2": "이름",
+  "f4620d0bb434765d": "Subtitle",
+  "1b5124afff6736ce": "Campaigns and launches",
+  "5dcfccbe55bcfd8f": "Job",
+  "44178e987777fb92": "Job (optional)",
+  "e4f53f65586b2ae4": "The one thing this captain owns, and what good looks like.",
+  "4a60f0faf05b4ef1": "Machine",
+  "170568a25851710d": "No machine connected",
+  "727bae251f06dfeb": "Pick the project it looks after.",
+  "1b2e4c79555b5ccb": "No project, own folder",
   "82b10d50406f35b8": "사이드바와 스레드 목록에 표시되는 이 프로젝트 그룹의 공유 이름입니다.",
   "5c0bce378e4ca231": "프로젝트 이름 기본값으로 재설정",
   "6776ca527dd2a19f": "프로젝트 아이콘 기본값으로 재설정",
@@ -18523,6 +18603,13 @@
   "a8c2b705bbb43a80": "일치하는 항목이 없습니다.",
   "9918143fb25b59c9": "설정 섹션",
   "37f93cf8a394f529": "검색",
+  "5e4ba6ce03a0548c": "Group",
+  "cc61c0e08d01bcfe": "All",
+  "5b7a10450b9b39b8": "No results",
+  "389ba326c8d3acf2": "Chief of staff",
+  "9a2e17697f5b4a58": "Bug fixer",
+  "638f736034fd91fa": "Reviewer",
+  "7b0eb5a1ee6f1ee1": "Changelog",
   "776b57ff6b80a04d": "설정 검색",
   "9576ed9e37ba8a78": "설정 검색어 지우기",
   "df39fd80b3b9e7e7": "설정 검색 결과",
@@ -18768,6 +18855,78 @@
   "9d6000103f37b142": "도우미 업데이트",
   "acd359d081f9b33f": "도우미 설치",
   "cb1660ea32c16e1b": "작업 중…",
+  "3e61ceb07573a517": "Make captain",
+  "c00bce56df8b0203": "Create captain",
+  "8cf42ef95d7d5615": "New section",
+  "0f4d479007183fe9": "Edit section",
+  "c33e2667518bac9c": "Section",
+  "064031158ffb297d": "Section name",
+  "50827a9d5662a3c2": "Growth",
+  "b647f53a6b1b9128": "Icon",
+  "6f03f3567779d68d": "No icon",
+  "42c550438a206e01": "Color",
+  "5a47f2d8b41de708": "Create section",
+  "ac5681bf6e545e86": "With a job, the thread is told how to run a crew, schedules and the sidebar.",
+  "98e1e286a04580dc": "No project, own folder",
+  "b126aac7451fce4e": "No signed-in agent on this machine.",
+  "2a80328d3af1f5ab": "To change the job itself, tell the captain in its chat.",
+  "493589bc770594ba": [
+    "This turns on Thread groups (Settings → Labs) on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", which keeps a captain's threads under it."
+  ],
+  "701fab960363b251": "That section already exists.",
+  "a87212dee280b4c9": "None",
+  "92200498b7d91863": "Gọi trợ lý",
+  "8a3b77f5ea3eb3f7": "Views",
+  "d13daecda2c012e4": [["_gt_1"], ", để sau khung ", ["_gt_2"]],
+  "64fc2a77402353dc": "Trang khác",
+  "2c0198c1a7e1f962": "Edit captain…",
+  "f90bd14a4e3e6046": "Routines…",
+  "b1665241ea024f9d": "New thread under this captain",
+  "df49ad54d3e7157d": "Top, as a big tile",
+  "d66359e62206d5ed": "Top, as a row",
+  "466c98e162512a23": "Turn into a normal thread",
+  "bca78ac9cb8e26e8": "Archive captain",
+  "4a5056be6bac3035": "New thread here",
+  "7667aa5a29159ce0": "New captain here…",
+  "4e5572e391304b2b": "Edit name, icon and color…",
+  "a9821fbf5b0b524e": "Show threads as",
+  "47f2235daf1459b9": "Same as sidebar",
+  "3da5b37c0ca3a403": "Sort by",
+  "4b92d191513a0a85": "My order",
+  "2205d74e5f82b6e3": ["Settle ", ["_gt_1"], " quiet"],
+  "d8f13f2e8ab59ad8": "Remove section",
+  "f538dfadd4fc839b": "Move here",
+  "ab493b932e7cf12f": ["Move to ", ["_gt_1"]],
+  "840bca5dae697422": ["Give to ", ["_gt_1"]],
+  "7f70bd01d5d125e8": "Start a new section",
+  "a69262abfe671466": "Pin at the top",
+  "79b6b8628e0adb3d": "Show as a row",
+  "5d250a0ceb226d99": [["_gt_1"], " threads under ", ["_gt_2"]],
+  "ceee1a51054bfc8f": ["Next run ", ["_gt_1"]],
+  "46b21b1cba8a00b8": ["New thread in ", ["_gt_1"]],
+  "a59b666a4750fc28": "Nothing needs you right now.",
+  "7b540f2531920026": "No threads are working.",
+  "720348e0139fcf23": "New captain or section",
+  "2a2c2803e4427885": "Chat options",
+  "56b4b91c399a28b3": "Needs your answer",
+  "a18028279286010a": "Captains",
+  "68fd79bfef7bbca9": "Show as a row",
+  "aa7bdc7cb241c209": "New captain…",
+  "87c445e879ed1292": "New section…",
+  "ed4558cfb1a00cbc": "Create your first captain",
+  "255984640397913a": "An agent that owns one job and runs its own threads",
+  "e1ab07abe20d8876": "Start a thread, or drag one here",
+  "8c832a04815bdfdd": "Chats",
+  "7c95a36da22a5eff": "New section",
+  "aed763efb0a6d555": "New thread",
+  "cc0991194f166fea": "Every thread is in a section",
+  "744276ad953bc878": "Character",
   "ce52da61e7bb0e7f": "확장 업데이트",
   "1a0d358aa1047145": "확장 설치",
   "0c1f60d765cfddd3": "확장 사용",
@@ -20154,6 +20313,7 @@
   "a1b1741582304d10": "이 프로젝트에는 이 환경의 체크아웃이 없습니다.",
   "0ece23c84a555473": "이 체크아웃의 환경은 더 이상 사용할 수 없습니다.",
   "236a3358c0e50ed0": "일반",
+  "62d108a1c0910cf0": "Apps",
   "009cca2f3dd7fb4d": "채팅",
   "057b5e3a90013be0": "변경 사항 및 풀 리퀘스트",
   "6cc80e231e32f6d3": "단축키",
@@ -20215,6 +20375,10 @@
   "79cc709a153be9b7": "사용량 할당량 속도 제한 초기화 깨우기 복구 계속",
   "97159b8f9c3349a4": "사용량 할당량 속도 제한 초기화 복구 계속",
   "cac7d70a0cd22347": "숨기기 접기 실행 중 모니터링 스레드 인박스 사이드바 선반 작업 중",
+  "dff5cc45d1dbc95b": "App groups",
+  "5d34e3d4b3713b6a": "sidebar apps category rename reorder hide show messaging ai tools",
+  "abf33df8361f304b": "App windows",
+  "77bcb49329f2c72f": "new window multiple monitor display restore layout",
   "743dda5e37bdd614": "베타 폴더 프로젝트 트리 클래식 사이드바",
   "43eeee8c6cc810b8": "베타 단순 사이드바 폴더 행 여러 줄 브랜치 풀 리퀘스트 세부 정보",
   "87826b0c9c56666e": "숨기기 도구 호출 명령 편집 검색 작업 로그 활동 조용한 채팅 젠 최종 답변만",
@@ -20428,7 +20592,6 @@
   "5d79960ab601b701": "단축키 선택",
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
-  "18600b36873c0a35": "T3 Code 홈",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22406,8 +22569,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22422,8 +22601,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22497,8 +22692,21 @@
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "c626556267b04869": "받아쓰기 내용이 전송되지 않았습니다. 원래 초안에서 키를 안전하게 저장하거나 삭제한 후 다시 보내세요.",
@@ -22521,11 +22729,21 @@
     " 소유자 설정을 따릅니다."
   ],
   "a21254b9f28477f8": [["repository"], "에 대한 ", ["label"], " 계정"],
-  "ee6b90e6f14ca6b5": ["기본값(", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "기본값(",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "기본값",
   "9074ac3bf0bf490a": [
     "이 로그인이 더 이상 로그인되어 있지 않아 ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "은(는) 기본 계정을 사용합니다."
   ],
   "4e1b110c75783939": "재정의 해제",

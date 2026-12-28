@@ -8,5 +8,13 @@
   "ember-light",
   "ember-dark",
   "iris-light",
-  "iris-dark"
+  "iris-dark",
+  "avengers-doom-light",
+  "avengers-doom-dark",
+  "avengers-jarvis-light",
+  "avengers-jarvis-dark",
+  "avengers-incursion-light",
+  "avengers-incursion-dark",
+  "avengers-wakanda-light",
+  "avengers-wakanda-dark"
 ]

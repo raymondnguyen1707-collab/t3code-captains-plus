@@ -1,11 +1,13 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { EnvironmentId, type ScheduledTask, ThreadGroup, ThreadId } from "@t3tools/contracts";
+import { ThreadGroup, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   arrangeSidebar,
   captainBrief,
+  captainAlias,
+  captainTitle,
   captainGroup,
   doingNow,
   orderSections,
@@ -17,7 +19,7 @@ import {
   threadKeyOf,
   WORKING_KEY,
 } from "./captains.logic";
-import { SPRITES } from "./sprites";
+import { PORTRAITS, SPRITES } from "./sprites";
 import { STARTERS } from "./starters";
 
 const NOW = "2026-12-20T12:00:00.000Z";
@@ -60,6 +62,7 @@ const partition = (
   options: Partial<Parameters<typeof partitionSidebar>[1]> = {},
 ) => partitionSidebar(threads, { now: NOW, showsInWorking: () => false, ...options });
 
+const decodeGroup = Schema.decodeSync(ThreadGroup);
 describe("captains", () => {
   it("reads a captain back from its group", () => {
     expect(partition([captain("cap", "Growth")]).captains[0]).toMatchObject({
@@ -92,7 +95,7 @@ describe("captains", () => {
       role: long,
       section: long,
     });
-    expect(() => Schema.decodeUnknownSync(ThreadGroup)(group)).not.toThrow();
+    expect(() => decodeGroup(group)).not.toThrow();
     expect(group.id).toBe("captain-mcp-1");
     expect(parseCaptainGroupName(group.name).role).not.toBe("");
   });
@@ -140,7 +143,7 @@ describe("captains", () => {
   });
 
   it("says what an agent is doing", () => {
-    const doing = (item: object) => doingNow(item as Parameters<typeof doingNow>[0]);
+    const doing = (item: object) => doingNow(item as Parameters<typeof doingNow>[0], String.raw);
     expect(doing({ type: "command_execution", input: "vp test\n  run" })).toBe(
       "Running vp test run",
     );
@@ -157,9 +160,16 @@ describe("captains", () => {
     expect(doing({ type: "assistant_message", text: "Done" })).toBeNull();
   });
 
+  it("replaces the portrait prefix without duplicating it or stripping a custom role", () => {
+    expect(captainTitle("eye", "Chief")).toBe("Nick Fury - Chief");
+    expect(captainTitle("triangle", "Nick Fury - Chief")).toBe("Iron Man - Chief");
+    expect(captainAlias("Support - Europe")).toBe("Support - Europe");
+    expect(captainTitle("eye", " ")).toBeNull();
+  });
+
   it("starts captains with a face that exists and a name and subtitle that fit", () => {
     for (const starter of STARTERS) {
-      expect(SPRITES.map(({ icon }) => icon)).toContain(starter.look.name);
+      expect(PORTRAITS.map(({ icon }) => icon)).toContain(starter.look.name);
       const group = captainGroup(ThreadId.make("cap"), { ...starter, section: null });
       expect(parseCaptainGroupName(group.name)).toMatchObject({
         title: starter.name,

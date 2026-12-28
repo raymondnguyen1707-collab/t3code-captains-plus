@@ -66,7 +66,7 @@ const subagent = (id: string, parent: string, extra = {}) =>
   });
 const crew = [
   captain("infra"),
-  captain("chief"),
+  captain("chief", { title: "Nick Fury - Chief" }),
   captain("ugc"),
   worker("video", "ugc", running),
   subagent("cut", "video", running),
@@ -242,26 +242,26 @@ describe("buildGraph", () => {
     expect(at(false).every((card) => zones.some((zone) => inside(card, zone)))).toBe(true);
   });
 
-  it("keeps a worker's look for life and gives subagents their parent's", () => {
+  it("gives workers and nested subagents their captain’s look", () => {
     expect(lookFor("abc")).toEqual(lookFor("abc"));
     const looks = Array.from({ length: 40 }, (_, index) => JSON.stringify(lookFor(`id-${index}`)));
     expect(new Set(looks).size).toBeGreaterThan(30);
     const { nodes } = buildGraph(crew, { now: NOW });
     const look = (id: string) => nodes.find((node) => node.key === `mac:${id}` && "look" in node);
-    expect(look("trim")).toMatchObject({ look: lookFor("video") });
+    expect(look("trim")).toMatchObject({ look: { name: "bot", color: "blue" } });
     for (const node of nodes)
       if (node.type === "agent" && node.kind !== "subagent")
         expect(threadLook(node.thread, undefined)).toEqual(node.look);
   });
 
-  it("prefers the bot the user chose, except for a captain", () => {
+  it("keeps manual choices outside captain groups", () => {
     const cat = { name: "cat", color: "pink" } as const;
     const looks = Object.fromEntries(crew.map((thread) => [thread.id, cat]));
     const { nodes } = buildGraph(crew, { now: NOW, looks });
     for (const node of nodes)
       if (node.type === "agent" && node.kind !== "subagent") {
-        const isCaptain = node.kind === "captain" || node.kind === "chief";
-        expect(node.look.name === "cat").toBe(!isCaptain);
+        const inherits = node.kind === "captain" || node.kind === "chief" || node.isCrew;
+        expect(node.look.name === "cat").toBe(!inherits);
         expect(threadLook(node.thread, cat)).toEqual(node.look);
       }
   });

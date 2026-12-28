@@ -1,3 +1,4 @@
+import { threadBotStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -17,6 +18,7 @@ export function ThreadBot(props: {
   const now = Date.parse(`${useNowMinute()}:00.000Z`);
   return (
     <PixelAvatar
+      status={threadBotStatus(props.thread)}
       look={threadLook(props.thread, props.chosen)}
       mood={props.moves ? moodOf(props.presence, activityOf(props.thread), now) : undefined}
       {...(props.className ? { className: props.className } : {})}

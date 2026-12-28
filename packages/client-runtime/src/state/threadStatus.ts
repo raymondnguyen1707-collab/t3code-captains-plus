@@ -142,3 +142,25 @@ export function shouldRecedeThreadListRow(input: {
   }
   return false;
 }
+
+export function threadBotStatus(thread: ThreadListRowStatusInput) {
+  switch (resolveThreadListStatus(thread)) {
+    case "preparing":
+      return "thinking";
+    case "working":
+      return thread.runtime?.status === "starting" || thread.runtime?.status === "queued"
+        ? "thinking"
+        : "working";
+    case "failed":
+      return "failed";
+    case "ready":
+      if (thread.latestRun?.status === "failed") return "failed";
+      return thread.latestRun?.status === "completed" && !thread.source?.latestRunQuiet
+        ? "done"
+        : "idle";
+    case "waiting":
+      return thread.blockedOnThreadWait ? "working" : "idle";
+    default:
+      return "idle";
+  }
+}

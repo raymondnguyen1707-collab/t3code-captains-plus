@@ -1,3 +1,4 @@
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import {
   CheckIcon,
   CopyIcon,
@@ -9,7 +10,7 @@ import {
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { Fragment, useState, type ReactElement } from "react";
 import { useEnvironmentThemeDefinitions } from "../../hooks/useEnvironmentTheme";
 import { readThemeHalvesRaw } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
@@ -23,11 +24,6 @@ import {
   type ThemeAppearance,
   type ThemeDefinition,
   type ThemeHalves,
-  T3_CHAT_THEME,
-  EMBER_THEME,
-  GROVE_THEME,
-  IRIS_THEME,
-  OCEAN_THEME,
 } from "../../themePalette";
 import {
   AlertDialog,
@@ -55,14 +51,6 @@ import {
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
-
-const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
-  T3_CHAT_THEME,
-  GROVE_THEME,
-  OCEAN_THEME,
-  EMBER_THEME,
-  IRIS_THEME,
-];
 
 function collectionVariantLabels(themes: ReadonlyArray<ThemeDefinition>): ReadonlyArray<string> {
   if (themes.length === 0) return [];
@@ -792,25 +780,33 @@ export function ThemeLibrary({
           theme={standardTheme}
         />
       ))}
-      {MAINTAINER_THEMES.map((maintainerTheme) => {
+      {BUILT_IN_THEMES.map((maintainerTheme, index) => {
         const card = getThemeCardDefinition(maintainerTheme);
+        const collection = maintainerTheme.collection;
+        const modes = pickedModesFor(maintainerTheme.id);
         return (
-          <ThemeLibraryCard
-            activeModes={pickedModesFor(maintainerTheme.id)}
-            isActive={false}
-            key={maintainerTheme.id}
-            onDuplicate={() =>
-              openThemeEditor({
-                editingThemeId: null,
-                seedThemeId: maintainerTheme.id,
-                seedName: gt`${{ label: maintainerTheme.label }} copy`,
-                initialAppearance,
-              })
-            }
-            onUse={() => persistTheme(maintainerTheme.id)}
-            onUseMode={handlePairPick(maintainerTheme.id)}
-            theme={card}
-          />
+          <Fragment key={maintainerTheme.id}>
+            {collection && BUILT_IN_THEMES[index - 1]?.collection?.id !== collection.id ? (
+              <h4 className="col-span-full mt-3 px-3 font-semibold text-sm tracking-wide">
+                {collection.label}
+              </h4>
+            ) : null}
+            <ThemeLibraryCard
+              activeModes={modes}
+              isActive={collection !== undefined && modes.length > 0}
+              onDuplicate={() =>
+                openThemeEditor({
+                  editingThemeId: null,
+                  seedThemeId: maintainerTheme.id,
+                  seedName: gt`${{ label: maintainerTheme.label }} copy`,
+                  initialAppearance,
+                })
+              }
+              onUse={() => persistTheme(maintainerTheme.id)}
+              onUseMode={handlePairPick(maintainerTheme.id)}
+              theme={card}
+            />
+          </Fragment>
         );
       })}
       {environmentThemes

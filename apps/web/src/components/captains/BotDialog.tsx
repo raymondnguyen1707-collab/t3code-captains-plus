@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import type { CaptainLook } from "./captains.logic";
+import { portraitByIcon } from "./portraits";
 import { LookPicker } from "./LookPicker";
 import { lookFor } from "./threadBot.logic";
 
@@ -23,7 +24,9 @@ export function BotDialog(props: {
   readonly onChoose: (look: CaptainLook | null) => void;
   readonly onClose: () => void;
 }) {
-  const [look, setLook] = useState(props.chosen ?? lookFor(props.threadId));
+  const [look, setLook] = useState(
+    props.chosen && portraitByIcon.has(props.chosen.name) ? props.chosen : lookFor(props.threadId),
+  );
   const choose = (next: CaptainLook | null) => {
     props.onChoose(next);
     props.onClose();

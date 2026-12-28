@@ -6656,6 +6656,7 @@
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
   "9a9813c9ac981d18": "Triagera ett ärende",
   "e11e974339bb75ad": "En agent undersöker ett problem i T3 Code och hjälper till att skapa ett ärende",
+  "957eba58a87e9277": "New window",
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
   "0a11016604287688": "Sök på sidan i webbläsaren",
   "1e4799a24780496c": "Kopiera promptlänk",
@@ -7696,6 +7697,7 @@
   "3b14d39c5094189f": "Länkade objekt",
   "1764defd1d3b1deb": "Enhet",
   "c3117cc485d775d5": "Titta på en iOS-simulator eller Android-emulator.",
+  "877cfa326f9d10de": "News",
   "e00d3a5841d2ccdc": "Ställ en sidofråga medan tråden fortsätter arbeta.",
   "39727ba5f67a4a40": ["Tråd på ", ["label"]],
   "f95dc5670367329e": "behöver godkännande",
@@ -7867,6 +7869,10 @@
     ]
   ],
   "a775ec2c21165f4b": "Det gick inte att snooza trådarna",
+  "2146229c844c526d": "Move to section",
+  "d7c528feb327d83e": "New section…",
+  "0c60a68a5735eb5e": "Back to Chats",
+  "63d2fe5489e24eae": "Give to captain",
   "f6781685f0d26730": "Lägg till i grupp…",
   "78b96e6088c4cb45": "Ta bort från grupp",
   "67b15904fced4288": [
@@ -7881,6 +7887,9 @@
   ],
   "fda0450ccea561e4": "Det här rensar konversationshistoriken för de här trådarna permanent.",
   "2f1902bea5d4da3c": "Det gick inte att ta bort trådarna",
+  "60310a55e991c4d3": "Make this a captain…",
+  "cdd9c9fa6377e97f": "Change bot…",
+  "663e91f7ba6b4e33": "Stay here while working",
   "d8110806b37e275e": "Kunde inte skapa tråd",
   "d83ad0e030e11756": "Projektet skapades",
   "34a59f5a86403a52": "Kunde inte göra om tråden till ett projekt",
@@ -8348,7 +8357,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8357,7 +8370,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9358,6 +9375,18 @@
   "984c25ffcae69300": "Lägg till backend",
   "08570ee0982df89d": "Parkopplar...",
   "3bbae7c96b6cbfc3": "Öppna app",
+  "98a0283afeea5215": "Captain",
+  "0bb5ead5d0d7768c": ["Running ", ["_gt_1"]],
+  "f0fae3f55896981b": ["Editing ", ["_gt_1"]],
+  "bae8a77684b73874": "Looking through files",
+  "8bd69e3b5ba36d68": "Searching the web",
+  "38fd26b833c9b225": "Working with a subagent",
+  "d282039b05978d54": ["Using ", ["_gt_1"]],
+  "2d96c1c87f7c8f2c": "Ready. Open it to give it something to do.",
+  "b57806838b7aab35": "Edit captain",
+  "ddc6e62b90305903": "Make this thread a captain",
+  "b90bc007cc9181f5": "New captain",
+  "8f884f76c9a89ee7": "Start from",
   "b2df1f5aabfaddb7": "Lägg till i meddelandet",
   "27418c5d14b935cf": "Använd bokstäver, siffror och understreck, och börja med en bokstav eller ett understreck.",
   "706af922fb7e59d9": "Det här meddelandet har redan en nyckel med det namnet.",
@@ -10546,6 +10575,7 @@
     ]
   ],
   "74e11fa4858279e7": "Minne",
+  "76e2fbdd0af19a6b": [["free"], " free"],
   "1c528b5b00db717f": [["available"], " tillgängligt"],
   "2a38ecc77815d9a8": "Agenterna väntar hela tiden medan systemet frigör minne.",
   "b4d3e3d43fd03323": "Disk",
@@ -11349,6 +11379,7 @@
   "782f53e41d8cb118": "Full åtkomst",
   "6420d1b544e25bc0": "Tillåt kommandon och ändringar utan att fråga.",
   "f3e628efe079a3fc": [["organization"], " begränsar trådar till ", ["mode"], "."],
+  "4b70298c7f0bbb9e": "Cần anh",
   "d7cb45af5c78b157": "Lokal utcheckning eller worktree",
   "4a5b2fa42b4f00e5": "Gren och pull request",
   "aa3c0b142e86e0b7": "Ändringar",
@@ -11357,6 +11388,7 @@
   "ae019410a77801db": "Agentuppgifter",
   "8adb8d5bf0dd8021": "Datorns belastning",
   "65ffeb57c792abf4": "Härkomst och sidochattar",
+  "74e6e748b8392892": "Môi trường và repo",
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
   "0f8f5455c3cd666f": ["Skapade ", ["label"]],
   "e33b2780c2056117": ["Redigerade ", ["label"]],
@@ -13575,7 +13607,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15234,7 +15276,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15266,10 +15315,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15951,7 +16014,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -17836,6 +17908,8 @@
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
   "97c143e17621f8a1": "Standardmodellen sparades inte",
   "c64ab020a8d1c210": "Modell",
+  "13f930975ee929bd": "Routine",
+  "c21288b5d4acb48e": "Show in",
   "3ff3dc70aa94787d": "Modell för nya trådar i det här projektet.",
   "d7aedaf2fd73c419": "Standardmodell för nya trådar, vald automatiskt. Projekt kan åsidosätta den.",
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
@@ -17944,6 +18018,15 @@
   "93b7ec1b229a1891": "Gemensamma inställningar kräver behörighet att ändra varje utcheckning i gruppen.",
   "89d42b4f72b4fa15": "Den här anslutningen kan inte ändra projektet.",
   "1381f649a54865d2": "Namn",
+  "f4620d0bb434765d": "Subtitle",
+  "1b5124afff6736ce": "Campaigns and launches",
+  "5dcfccbe55bcfd8f": "Job",
+  "44178e987777fb92": "Job (optional)",
+  "e4f53f65586b2ae4": "The one thing this captain owns, and what good looks like.",
+  "4a60f0faf05b4ef1": "Machine",
+  "170568a25851710d": "No machine connected",
+  "727bae251f06dfeb": "Pick the project it looks after.",
+  "1b2e4c79555b5ccb": "No project, own folder",
   "82b10d50406f35b8": "Det gemensamma namnet för projektgruppen i sidofältet och trådlistorna.",
   "5c0bce378e4ca231": "Återställ projektnamn till standard",
   "6776ca527dd2a19f": "Återställ projektikon till standard",
@@ -19419,6 +19502,13 @@
   "a8c2b705bbb43a80": "Inga träffar hittades.",
   "9918143fb25b59c9": "Inställningsavsnitt",
   "37f93cf8a394f529": "Sök",
+  "5e4ba6ce03a0548c": "Group",
+  "cc61c0e08d01bcfe": "All",
+  "5b7a10450b9b39b8": "No results",
+  "389ba326c8d3acf2": "Chief of staff",
+  "9a2e17697f5b4a58": "Bug fixer",
+  "638f736034fd91fa": "Reviewer",
+  "7b0eb5a1ee6f1ee1": "Changelog",
   "776b57ff6b80a04d": "Sök i inställningar",
   "9576ed9e37ba8a78": "Rensa sökningen i inställningar",
   "df39fd80b3b9e7e7": "Sökresultat i inställningar",
@@ -19664,6 +19754,78 @@
   "9d6000103f37b142": "Uppdatera hjälpen",
   "acd359d081f9b33f": "Installera hjälpprogrammet",
   "cb1660ea32c16e1b": "Arbetar…",
+  "3e61ceb07573a517": "Make captain",
+  "c00bce56df8b0203": "Create captain",
+  "8cf42ef95d7d5615": "New section",
+  "0f4d479007183fe9": "Edit section",
+  "c33e2667518bac9c": "Section",
+  "064031158ffb297d": "Section name",
+  "50827a9d5662a3c2": "Growth",
+  "b647f53a6b1b9128": "Icon",
+  "6f03f3567779d68d": "No icon",
+  "42c550438a206e01": "Color",
+  "5a47f2d8b41de708": "Create section",
+  "ac5681bf6e545e86": "With a job, the thread is told how to run a crew, schedules and the sidebar.",
+  "98e1e286a04580dc": "No project, own folder",
+  "b126aac7451fce4e": "No signed-in agent on this machine.",
+  "2a80328d3af1f5ab": "To change the job itself, tell the captain in its chat.",
+  "493589bc770594ba": [
+    "This turns on Thread groups (Settings → Labs) on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", which keeps a captain's threads under it."
+  ],
+  "701fab960363b251": "That section already exists.",
+  "a87212dee280b4c9": "None",
+  "92200498b7d91863": "Gọi trợ lý",
+  "8a3b77f5ea3eb3f7": "Views",
+  "d13daecda2c012e4": [["_gt_1"], ", để sau khung ", ["_gt_2"]],
+  "64fc2a77402353dc": "Trang khác",
+  "2c0198c1a7e1f962": "Edit captain…",
+  "f90bd14a4e3e6046": "Routines…",
+  "b1665241ea024f9d": "New thread under this captain",
+  "df49ad54d3e7157d": "Top, as a big tile",
+  "d66359e62206d5ed": "Top, as a row",
+  "466c98e162512a23": "Turn into a normal thread",
+  "bca78ac9cb8e26e8": "Archive captain",
+  "4a5056be6bac3035": "New thread here",
+  "7667aa5a29159ce0": "New captain here…",
+  "4e5572e391304b2b": "Edit name, icon and color…",
+  "a9821fbf5b0b524e": "Show threads as",
+  "47f2235daf1459b9": "Same as sidebar",
+  "3da5b37c0ca3a403": "Sort by",
+  "4b92d191513a0a85": "My order",
+  "2205d74e5f82b6e3": ["Settle ", ["_gt_1"], " quiet"],
+  "d8f13f2e8ab59ad8": "Remove section",
+  "f538dfadd4fc839b": "Move here",
+  "ab493b932e7cf12f": ["Move to ", ["_gt_1"]],
+  "840bca5dae697422": ["Give to ", ["_gt_1"]],
+  "7f70bd01d5d125e8": "Start a new section",
+  "a69262abfe671466": "Pin at the top",
+  "79b6b8628e0adb3d": "Show as a row",
+  "5d250a0ceb226d99": [["_gt_1"], " threads under ", ["_gt_2"]],
+  "ceee1a51054bfc8f": ["Next run ", ["_gt_1"]],
+  "46b21b1cba8a00b8": ["New thread in ", ["_gt_1"]],
+  "a59b666a4750fc28": "Nothing needs you right now.",
+  "7b540f2531920026": "No threads are working.",
+  "720348e0139fcf23": "New captain or section",
+  "2a2c2803e4427885": "Chat options",
+  "56b4b91c399a28b3": "Needs your answer",
+  "a18028279286010a": "Captains",
+  "68fd79bfef7bbca9": "Show as a row",
+  "aa7bdc7cb241c209": "New captain…",
+  "87c445e879ed1292": "New section…",
+  "ed4558cfb1a00cbc": "Create your first captain",
+  "255984640397913a": "An agent that owns one job and runs its own threads",
+  "e1ab07abe20d8876": "Start a thread, or drag one here",
+  "8c832a04815bdfdd": "Chats",
+  "7c95a36da22a5eff": "New section",
+  "aed763efb0a6d555": "New thread",
+  "cc0991194f166fea": "Every thread is in a section",
+  "744276ad953bc878": "Character",
   "ce52da61e7bb0e7f": "Uppdatera tillägget",
   "1a0d358aa1047145": "Installera tillägget",
   "0c1f60d765cfddd3": "Aktivera tillägget",
@@ -21089,6 +21251,7 @@
   "a1b1741582304d10": "Projektet har ingen utcheckning i den här miljön.",
   "0ece23c84a555473": "Utcheckningens miljö är inte längre tillgänglig.",
   "236a3358c0e50ed0": "Allmänt",
+  "62d108a1c0910cf0": "Apps",
   "009cca2f3dd7fb4d": "Chatt",
   "057b5e3a90013be0": "Diffar och pull requests",
   "6cc80e231e32f6d3": "Kortkommandon",
@@ -21150,6 +21313,10 @@
   "79cc709a153be9b7": "användning kvot hastighetsbegränsning återställning vakna återhämta fortsätt",
   "97159b8f9c3349a4": "användning kvot hastighetsbegränsning återställning återhämta fortsätt",
   "cac7d70a0cd22347": "dölj fäll ihop pågående bevakning trådar inkorg sidofält hylla",
+  "dff5cc45d1dbc95b": "App groups",
+  "5d34e3d4b3713b6a": "sidebar apps category rename reorder hide show messaging ai tools",
+  "abf33df8361f304b": "App windows",
+  "77bcb49329f2c72f": "new window multiple monitor display restore layout",
   "743dda5e37bdd614": "beta mappar projektträd klassiskt sidofält",
   "43eeee8c6cc810b8": "beta enkelt sidofält mapprader flera rader gren pull request detaljer",
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
@@ -21376,7 +21543,6 @@
   "5d79960ab601b701": "Välj kortkommando",
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
-  "18600b36873c0a35": "T3 Code start",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23584,8 +23750,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
@@ -23609,11 +23788,21 @@
     " i inställningarna för versionshantering."
   ],
   "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Den här inloggningen är inte längre inloggad, så ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " använder standardkontot."
   ],
   "4e1b110c75783939": "Ta bort åsidosättning",

@@ -1,3 +1,4 @@
+import { useGT, T, Var, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   clampManagedRuntimeMode,
@@ -24,7 +25,6 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Button } from "../ui/button";
 import {
   Dialog,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPanel,
@@ -39,6 +39,8 @@ import { cn } from "~/lib/utils";
 import { captainDefaultModel } from "./defaultModel";
 import {
   type Captain,
+  captainAlias,
+  captainTitle,
   cleanLabel,
   type CaptainLook,
   MAX_ROLE_LENGTH,
@@ -46,10 +48,10 @@ import {
   sectionKeyOf,
 } from "./captains.logic";
 import { LOOK_CHOICES, LookPicker } from "./LookPicker";
-import { PixelAvatar } from "./PixelAvatar";
+import { lookFor } from "./threadBot.logic";
 import { isRoutineValid, RoutineFields, useScheduleLabel } from "./RoutineFields";
 import { DEFAULT_ROUTINE, type RoutineDraft, routineSchedule } from "./routines";
-import { LOOK_COLORS, SPRITES } from "./sprites";
+import { LOOK_COLORS, PORTRAITS } from "./sprites";
 import { type Starter, STARTERS } from "./starters";
 import { useCaptainActions } from "./useCaptainActions";
 
@@ -68,10 +70,10 @@ function Field(props: { label: string; htmlFor?: string; hint?: string; children
   );
 }
 
-const randomLook = (): CaptainLook => ({
-  name: SPRITES[Math.floor(Math.random() * SPRITES.length)]!.icon,
-  color: LOOK_CHOICES[Math.floor(Math.random() * (LOOK_CHOICES.length - 1))]![0],
-});
+const randomLook = (): CaptainLook => {
+  const portrait = PORTRAITS[Math.floor(Math.random() * PORTRAITS.length)]!;
+  return { name: portrait.icon, color: portrait.color };
+};
 
 /** Creates a captain, edits `captain`, or makes a captain of `promote`. */
 export function CaptainDialog(props: {
@@ -85,6 +87,8 @@ export function CaptainDialog(props: {
   readonly onClose: () => void;
   readonly onCreated: (environmentId: EnvironmentId, threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const { captain, promote: promoted } = props;
   const isNew = captain === null && promoted === null;
   const { create, edit, promote } = useCaptainActions();
@@ -95,10 +99,16 @@ export function CaptainDialog(props: {
   const environment =
     environments.find((entry) => entry.environmentId === environmentId) ?? environments[0];
 
-  const [name, setName] = useState((captain?.thread ?? promoted)?.title ?? "");
+  const [name, setName] = useState(captainAlias((captain?.thread ?? promoted)?.title ?? ""));
   const [role, setRole] = useState(captain?.role ?? "");
   const [job, setJob] = useState("");
-  const [look, setLook] = useState<CaptainLook>(() => captain?.look ?? randomLook());
+  const [look, setLook] = useState<CaptainLook>(() =>
+    captain
+      ? PORTRAITS.some((p) => p.icon === captain.look.name)
+        ? captain.look
+        : lookFor(captain.thread.id)
+      : randomLook(),
+  );
   const [routine, setRoutine] = useState<RoutineDraft | null>(null);
   const labelOf = useScheduleLabel();
   const initialSection = captain ? captain.section : props.section;
@@ -136,14 +146,14 @@ export function CaptainDialog(props: {
       : captainDefaultModel(settings, project, entries);
 
   const startFrom = (starter: Starter) => {
-    setName(starter.name);
+    setName(starter.name.charAt(0).toUpperCase() + starter.name.slice(1));
     setRole(starter.role);
     setLook(starter.look);
     setJob(starter.job);
     setRoutine(starter.routine);
   };
 
-  const cleanName = cleanLabel(name, 80);
+  const cleanName = captainTitle(look.name, name);
   const ready =
     !busy &&
     cleanName !== null &&
@@ -218,7 +228,7 @@ export function CaptainDialog(props: {
         if (!open && !busy) props.onClose();
       }}
     >
-      <DialogPopup className="sm:max-w-lg">
+      <DialogPopup className="md:max-w-5xl">
         <form
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {
@@ -228,210 +238,231 @@ export function CaptainDialog(props: {
         >
           <DialogHeader>
             <DialogTitle>
-              {captain ? "Edit captain" : promoted ? "Make this thread a captain" : "New captain"}
+              {captain
+                ? gt`Edit captain`
+                : promoted
+                  ? gt`Make this thread a captain`
+                  : gt`New captain`}
             </DialogTitle>
-            {captain ? null : (
-              <DialogDescription>
-                A permanent agent with one job. It starts its own threads and manages them for you.
-              </DialogDescription>
-            )}
           </DialogHeader>
           <DialogPanel>
-            <fieldset disabled={busy} className="grid min-w-0 gap-4">
-              {isNew ? (
-                <div role="group" aria-label="Start from" className="flex flex-wrap gap-1.5">
-                  {STARTERS.map((starter) => (
-                    <button
-                      key={starter.name}
-                      type="button"
-                      aria-pressed={job === starter.job}
-                      onClick={() => startFrom(starter)}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border py-1 ps-1.5 pe-2.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/40 aria-pressed:bg-accent"
-                    >
-                      <PixelAvatar look={starter.look} className="size-5" />
-                      {starter.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <LookPicker look={look} onChange={setLook} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Name" htmlFor="captain-name">
-                  <Input
-                    id="captain-name"
-                    dir="auto"
-                    autoFocus
-                    maxLength={80}
-                    placeholder="marketing"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                  />
-                </Field>
-                <Field label="Subtitle" htmlFor="captain-role">
-                  <Input
-                    id="captain-role"
-                    dir="auto"
-                    maxLength={MAX_ROLE_LENGTH}
-                    placeholder="Campaigns and launches"
-                    value={role}
-                    onChange={(event) => setRole(event.target.value)}
-                  />
-                </Field>
+            <fieldset
+              disabled={busy}
+              className="grid min-w-0 items-start gap-5 md:grid-cols-2 md:gap-6"
+            >
+              <div className="min-w-0 border-b pb-5 md:sticky md:top-0 md:border-e md:border-b-0 md:pe-6 md:pb-0">
+                <LookPicker title={cleanName ?? ""} look={look} onChange={setLook} />
               </div>
-              {captain ? null : (
-                <Field label={isNew ? "Job" : "Job (optional)"} htmlFor="captain-job">
-                  <Textarea
-                    id="captain-job"
-                    dir="auto"
-                    rows={4}
-                    placeholder="The one thing this captain owns, and what good looks like."
-                    value={job}
-                    onChange={(event) => setJob(event.target.value)}
-                  />
-                  {promoted ? (
-                    <p className="text-muted-foreground text-xs">
-                      With a job, the thread is told how to run a crew, schedules and the sidebar.
-                    </p>
-                  ) : null}
-                </Field>
-              )}
-              {isNew ? (
-                <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Machine" htmlFor="captain-machine">
-                      <Select
-                        value={environment?.environmentId ?? ""}
-                        onValueChange={(next) => {
-                          setEnvironmentId(next as EnvironmentId);
-                          setProjectId(NO_PROJECT);
-                          setPicked(null);
-                        }}
+              <div className="grid min-w-0 gap-4">
+                {isNew ? (
+                  <div role="group" aria-label={gt`Start from`} className="flex flex-wrap gap-1.5">
+                    {STARTERS.map((starter) => (
+                      <button
+                        key={starter.name}
+                        type="button"
+                        aria-pressed={job === starter.job}
+                        onClick={() => startFrom(starter)}
+                        className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border py-1 ps-1.5 pe-2.5 text-xs outline-none hover:bg-accent focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/40 aria-pressed:bg-accent"
                       >
-                        <SelectTrigger id="captain-machine">
-                          <SelectValue>{environment?.label ?? "No machine connected"}</SelectValue>
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {environments.map((entry) => (
-                            <SelectItem
-                              key={entry.environmentId}
-                              value={entry.environmentId}
-                              label={entry.label}
-                            >
-                              <span className="flex items-center gap-2">
-                                <EnvironmentMachineIcon
-                                  kind={resolveEnvironmentMachineKind(entry.serverConfig)}
-                                  className="size-4"
-                                />
-                                {entry.label}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </Field>
-                    <Field
-                      label="Project"
-                      htmlFor="captain-project"
-                      {...(project === null &&
-                      STARTERS.some((starter) => starter.needsProject && starter.job === job)
-                        ? { hint: "Pick the project it looks after." }
-                        : {})}
-                    >
-                      <Select
-                        value={project?.id ?? NO_PROJECT}
-                        onValueChange={(next) => setProjectId(next ?? NO_PROJECT)}
-                      >
-                        <SelectTrigger id="captain-project">
-                          <SelectValue>{project?.title ?? "No project, own folder"}</SelectValue>
-                        </SelectTrigger>
-                        <SelectPopup>
-                          <SelectItem value={NO_PROJECT} disabled={!canSkipProject}>
-                            No project, own folder
-                          </SelectItem>
-                          {projects.map((candidate) => (
-                            <SelectItem key={candidate.id} value={candidate.id}>
-                              {candidate.title}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </Field>
+                        {m(starter.label)}
+                      </button>
+                    ))}
                   </div>
-                  <Field label="Model">
-                    {environment && selection ? (
-                      <div className="flex">
-                        <ProviderModelPicker
-                          environmentId={environment.environmentId}
-                          disabled={busy}
-                          activeInstanceId={selection.instanceId}
-                          model={selection.model}
-                          lockedProvider={null}
-                          instanceEntries={entries}
-                          modelOptionsByInstance={getCustomModelOptionsByInstance(
-                            settings,
-                            providers,
-                            selection.instanceId,
-                            selection.model,
-                          )}
-                          isComposerOwned={false}
-                          onInstanceModelChange={(instanceId, model) =>
-                            setPicked(createModelSelection(instanceId, model))
-                          }
-                        />
-                      </div>
-                    ) : (
-                      <p className="text-destructive text-sm">
-                        No signed-in agent on this machine.
-                      </p>
-                    )}
-                  </Field>
-                  <Field label="Routine" htmlFor="captain-routine">
-                    <RoutineFields
-                      id="captain-routine"
-                      none
-                      value={routine}
-                      fallback={DEFAULT_ROUTINE}
-                      onChange={setRoutine}
+                ) : null}
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={gt`Name`} htmlFor="captain-name">
+                    <Input
+                      id="captain-name"
+                      dir="auto"
+                      autoFocus
+                      maxLength={80}
+                      placeholder={STARTERS[0] && m(STARTERS[0].label)}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
                     />
                   </Field>
-                </>
-              ) : null}
-              <Field label="Show in" htmlFor="captain-place">
-                <Select value={place} onValueChange={(next) => next && setPlace(next)}>
-                  <SelectTrigger id="captain-place">
-                    <SelectValue>{placeLabel(place)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {[
-                      PLACE_TILE,
-                      PLACE_ROW,
-                      ...props.sections.map((name) => `${IN_SECTION}${name}`),
-                    ].map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {placeLabel(value)}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </Field>
-              {captain ? (
-                <p className="text-muted-foreground text-xs">
-                  To change the job itself, tell the captain in its chat.
-                </p>
-              ) : isNew && environment && !settings.threadGroupsEnabled ? (
-                <p className="text-muted-foreground text-xs">
-                  This turns on Thread groups (Settings → Labs) on {environment.label}, which keeps
-                  a captain's threads under it.
-                </p>
-              ) : null}
+                  <Field label={gt`Subtitle`} htmlFor="captain-role">
+                    <Input
+                      id="captain-role"
+                      dir="auto"
+                      maxLength={MAX_ROLE_LENGTH}
+                      placeholder={gt`Campaigns and launches`}
+                      value={role}
+                      onChange={(event) => setRole(event.target.value)}
+                    />
+                  </Field>
+                </div>
+                {captain ? null : (
+                  <Field label={isNew ? gt`Job` : gt`Job (optional)`} htmlFor="captain-job">
+                    <Textarea
+                      id="captain-job"
+                      dir="auto"
+                      rows={4}
+                      placeholder={gt`The one thing this captain owns, and what good looks like.`}
+                      value={job}
+                      onChange={(event) => setJob(event.target.value)}
+                    />
+                    {promoted ? (
+                      <p className="text-muted-foreground text-xs">
+                        <T>
+                          With a job, the thread is told how to run a crew, schedules and the
+                          sidebar.
+                        </T>
+                      </p>
+                    ) : null}
+                  </Field>
+                )}
+                {isNew ? (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label={gt`Machine`} htmlFor="captain-machine">
+                        <Select
+                          value={environment?.environmentId ?? ""}
+                          onValueChange={(next) => {
+                            setEnvironmentId(next as EnvironmentId);
+                            setProjectId(NO_PROJECT);
+                            setPicked(null);
+                          }}
+                        >
+                          <SelectTrigger id="captain-machine">
+                            <SelectValue>
+                              {environment?.label ?? gt`No machine connected`}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectPopup>
+                            {environments.map((entry) => (
+                              <SelectItem
+                                key={entry.environmentId}
+                                value={entry.environmentId}
+                                label={entry.label}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <EnvironmentMachineIcon
+                                    kind={resolveEnvironmentMachineKind(entry.serverConfig)}
+                                    className="size-4"
+                                  />
+                                  {entry.label}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectPopup>
+                        </Select>
+                      </Field>
+                      <Field
+                        label={gt`Project`}
+                        htmlFor="captain-project"
+                        {...(project === null &&
+                        STARTERS.some((starter) => starter.needsProject && starter.job === job)
+                          ? { hint: gt`Pick the project it looks after.` }
+                          : {})}
+                      >
+                        <Select
+                          value={project?.id ?? NO_PROJECT}
+                          onValueChange={(next) => setProjectId(next ?? NO_PROJECT)}
+                        >
+                          <SelectTrigger id="captain-project">
+                            <SelectValue>
+                              {project?.title ?? gt`No project, own folder`}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectPopup>
+                            <SelectItem value={NO_PROJECT} disabled={!canSkipProject}>
+                              <T>No project, own folder</T>
+                            </SelectItem>
+                            {projects.map((candidate) => (
+                              <SelectItem key={candidate.id} value={candidate.id}>
+                                {candidate.title}
+                              </SelectItem>
+                            ))}
+                          </SelectPopup>
+                        </Select>
+                      </Field>
+                    </div>
+                    <Field label={gt`Model`}>
+                      {environment && selection ? (
+                        <div className="flex">
+                          <ProviderModelPicker
+                            environmentId={environment.environmentId}
+                            disabled={busy}
+                            activeInstanceId={selection.instanceId}
+                            model={selection.model}
+                            lockedProvider={null}
+                            instanceEntries={entries}
+                            modelOptionsByInstance={getCustomModelOptionsByInstance(
+                              settings,
+                              providers,
+                              selection.instanceId,
+                              selection.model,
+                            )}
+                            isComposerOwned={false}
+                            onInstanceModelChange={(instanceId, model) =>
+                              setPicked(createModelSelection(instanceId, model))
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-destructive text-sm">
+                          <T>No signed-in agent on this machine.</T>
+                        </p>
+                      )}
+                    </Field>
+                    <Field label={gt`Routine`} htmlFor="captain-routine">
+                      <RoutineFields
+                        id="captain-routine"
+                        none
+                        value={routine}
+                        fallback={DEFAULT_ROUTINE}
+                        onChange={setRoutine}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+                <Field label={gt`Show in`} htmlFor="captain-place">
+                  <Select value={place} onValueChange={(next) => next && setPlace(next)}>
+                    <SelectTrigger id="captain-place">
+                      <SelectValue>{placeLabel(place)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {[
+                        PLACE_TILE,
+                        PLACE_ROW,
+                        ...props.sections.map((name) => `${IN_SECTION}${name}`),
+                      ].map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {placeLabel(value)}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </Field>
+                {captain ? (
+                  <p className="text-muted-foreground text-xs">
+                    <T>To change the job itself, tell the captain in its chat.</T>
+                  </p>
+                ) : isNew && environment && !settings.threadGroupsEnabled ? (
+                  <p className="text-muted-foreground text-xs">
+                    <T>
+                      This turns on Thread groups (Settings → Labs) on{" "}
+                      <Var>{environment.label}</Var>, which keeps a captain's threads under it.
+                    </T>
+                  </p>
+                ) : null}
+              </div>
             </fieldset>
           </DialogPanel>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={props.onClose}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={!ready}>
-              {captain ? "Save" : busy ? "Working…" : promoted ? "Make captain" : "Create captain"}
+              {captain
+                ? gt`Save`
+                : busy
+                  ? gt`Working…`
+                  : promoted
+                    ? gt`Make captain`
+                    : gt`Create captain`}
             </Button>
           </DialogFooter>
         </form>
@@ -467,6 +498,7 @@ export function SectionDialog(props: {
   readonly onSubmit: (name: string, icon: CaptainLook | undefined) => void;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
   const { current } = props;
   const [name, setName] = useState(current?.name ?? "");
   const [icon, setIcon] = useState(current?.icon);
@@ -479,7 +511,7 @@ export function SectionDialog(props: {
   const icons =
     icon && !SECTION_ICONS.includes(icon.name) ? [icon.name, ...SECTION_ICONS] : SECTION_ICONS;
   const swatch =
-    "cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "cursor-pointer rounded-md outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <DialogPopup className="sm:max-w-sm">
@@ -493,7 +525,7 @@ export function SectionDialog(props: {
           }}
         >
           <DialogHeader>
-            <DialogTitle>{current === null ? "New section" : "Edit section"}</DialogTitle>
+            <DialogTitle>{current === null ? gt`New section` : gt`Edit section`}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
             <div
@@ -504,31 +536,33 @@ export function SectionDialog(props: {
                 <ThreadGroupIcon icon={{ kind: "lucide", ...icon }} className="size-4 shrink-0" />
               ) : null}
               <span className="truncate font-semibold text-xs uppercase tracking-widest" dir="auto">
-                {clean ?? "Section"}
+                {clean ?? gt`Section`}
               </span>
               <span className="h-px flex-1 bg-current opacity-30" />
             </div>
             <Input
-              aria-label="Section name"
+              aria-label={gt`Section name`}
               dir="auto"
               autoFocus
               maxLength={MAX_SECTION_LENGTH}
-              placeholder="Growth"
+              placeholder={gt`Growth`}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
             {duplicate ? (
-              <p className="text-destructive text-xs">That section already exists.</p>
+              <p className="text-destructive text-xs">
+                <T>That section already exists.</T>
+              </p>
             ) : null}
-            <div role="group" aria-label="Icon" className="grid grid-cols-9 gap-1">
+            <div role="group" aria-label={gt`Icon`} className="grid grid-cols-9 gap-1">
               <button
                 type="button"
                 aria-pressed={icon === undefined}
-                aria-label="No icon"
+                aria-label={gt`No icon`}
                 onClick={() => setIcon(undefined)}
                 className={cn(swatch, "h-8 text-xs aria-pressed:bg-accent hover:bg-accent")}
               >
-                None
+                <T>None</T>
               </button>
               {icons.map((entry) => (
                 <button
@@ -549,7 +583,7 @@ export function SectionDialog(props: {
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="Color" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={gt`Color`} className="flex flex-wrap gap-1.5">
               {LOOK_CHOICES.map(([entry, hex]) => (
                 <button
                   key={entry}
@@ -557,7 +591,7 @@ export function SectionDialog(props: {
                   aria-label={entry}
                   aria-pressed={icon?.color === entry}
                   onClick={() => setIcon({ name: icon?.name ?? SECTION_ICONS[0]!, color: entry })}
-                  className="size-4.5 cursor-pointer rounded-full p-0.5 outline-none ring-foreground focus-visible:ring-2 aria-pressed:ring-1"
+                  className="size-4.5 cursor-pointer rounded-full p-0.5 outline-none ring-foreground focus-visible:ring-inset focus-visible:ring-2 aria-pressed:ring-inset aria-pressed:ring-1"
                 >
                   <span className="block size-full rounded-full" style={{ backgroundColor: hex }} />
                 </button>
@@ -566,10 +600,10 @@ export function SectionDialog(props: {
           </DialogPanel>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={props.onClose}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={clean === null || duplicate}>
-              {current === null ? "Create section" : "Save"}
+              {current === null ? gt`Create section` : gt`Save`}
             </Button>
           </DialogFooter>
         </form>

@@ -11,19 +11,10 @@ import {
   type ThreadGroup,
   type ThreadId,
 } from "@t3tools/contracts";
+import { PORTRAITS } from "./sprites";
 import { type BotLook, captainGroupId, lookOf } from "@t3tools/shared/threadBots";
 
-/*
- * Everything here lives in T3 Code's own thread groups, so any agent can change the sidebar with
- * `t3_thread_group`, and other clients show the same groups:
- *
- * - A section is a thread group. Groups that share a name share a section.
- * - A captain is a thread that leads its own group, `captain-<its thread id>`. Threads that it
- *   launches join that group on the server. The group's icon is the captain's look, and its name
- *   holds the subtitle and the section: "marketing: Campaigns and launches @ Growth".
- * - A pinned captain is a big tile at the top.
- */
-
+// The group ID links workers to a captain. Its name carries the role and section across clients.
 type Thread = EnvironmentThreadShell;
 
 const MAX_GROUP_NAME = 80;
@@ -73,6 +64,20 @@ export function cleanLabel(raw: string, maxLength: number): string | null {
     .slice(0, maxLength)
     .trim();
   return text.length > 0 ? text : null;
+}
+
+export function captainAlias(title: string) {
+  const separator = title.indexOf(" - ");
+  return separator > 0 && PORTRAITS.some((p) => p.character === title.slice(0, separator))
+    ? title.slice(separator + 3)
+    : title;
+}
+
+export function captainTitle(icon: string, alias: string) {
+  const character = PORTRAITS.find((p) => p.icon === icon)?.character;
+  const suffix = cleanLabel(captainAlias(alias.trim()), 80);
+  if (!suffix) return null;
+  return character ? cleanLabel(character + " - " + suffix, 80) : suffix;
 }
 
 export { captainGroupId, lookOf };
@@ -363,25 +368,28 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
 const fileNameOf = (path: string) => path.split(/[\\/]/u).findLast((part) => part !== "") ?? path;
 
 /** What an agent is doing, from the newest thing it did. Null when that says nothing useful. */
-export function doingNow(item: OrchestrationV2TurnItem): string | null {
+export function doingNow(
+  item: OrchestrationV2TurnItem,
+  gt: (parts: TemplateStringsArray, ...values: string[]) => string,
+): string | null {
   switch (item.type) {
     case "command_execution":
-      return cleanLabel(item.description || `Running ${item.input}`, 120);
+      return cleanLabel(item.description || gt`Running ${item.input}`, 120);
     case "file_change":
-      return `Editing ${fileNameOf(item.fileName)}`;
+      return gt`Editing ${fileNameOf(item.fileName)}`;
     case "file_search":
-      return "Looking through files";
+      return gt`Looking through files`;
     case "web_search":
-      return "Searching the web";
+      return gt`Searching the web`;
     case "reasoning":
-      return "Thinking";
+      return gt`Thinking`;
     case "subagent":
-      return "Working with a subagent";
+      return gt`Working with a subagent`;
     case "dynamic_tool": {
       // "mcp__linear__list_issues" is the tool "list_issues" from a server.
       const tool = item.toolName?.split("__").at(-1);
       return tool
-        ? (TOOL_WORDS[tool] ?? cleanLabel(`Using ${tool.replaceAll("_", " ")}`, 120))
+        ? (TOOL_WORDS[tool] ?? cleanLabel(gt`Using ${tool.replaceAll("_", " ")}`, 120))
         : null;
     }
     default:
@@ -436,6 +444,7 @@ export function captainBrief(input: {
     input.project === null
       ? "CAPTAIN.md in this folder"
       : `~/.t3-captains/${group.id}/CAPTAIN.md, outside the repository`;
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- This is the agent prompt stored in CAPTAIN.md, not interface copy.
   return `You are ${name}, a captain in T3 Code: a permanent agent that owns one job. This thread is your home and never ends. The user comes back here to talk to you, and expects you to run your job, not to wait to be told each step.
 
 ## Your job${role ? `: ${role}` : ""}

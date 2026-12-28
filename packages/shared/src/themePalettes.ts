@@ -1,4 +1,62 @@
-export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
+const AVENGERS = [
+  {
+    id: "avengers-doom",
+    label: "Doom · Latveria",
+    canvas: "#061511",
+    panel: "#11261f",
+    selected: "#204638",
+    accent: "#79e9bc",
+    ink: "#106143",
+    paper: "#eff8f2",
+    tint: "#c6e2d0",
+    signal: "#e8cb8a",
+  },
+  {
+    id: "avengers-jarvis",
+    label: "Iron Man · JARVIS",
+    canvas: "#04121f",
+    panel: "#0a2637",
+    selected: "#16455c",
+    accent: "#62e7ff",
+    ink: "#005778",
+    paper: "#eff5ff",
+    tint: "#cbdef7",
+    signal: "#ff805f",
+  },
+  {
+    id: "avengers-incursion",
+    label: "Secret Wars · Incursion",
+    canvas: "#050d22",
+    panel: "#131f3a",
+    selected: "#253e63",
+    accent: "#b9ddff",
+    ink: "#1c4989",
+    paper: "#f6f3fd",
+    tint: "#ded1f4",
+    signal: "#90edff",
+  },
+  {
+    id: "avengers-wakanda",
+    label: "Black Panther · Wakanda",
+    canvas: "#10081e",
+    panel: "#221435",
+    selected: "#46265e",
+    accent: "#d6a2ff",
+    ink: "#62288a",
+    paper: "#fbf5ff",
+    tint: "#e6cff7",
+    signal: "#f6c074",
+  },
+] as const;
+
+export const BUILT_IN_THEME_IDS = [
+  "t3-chat",
+  "grove",
+  "ocean",
+  "ember",
+  "iris",
+  ...AVENGERS.map(({ id }) => id),
+] as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
@@ -918,12 +976,81 @@ export const IRIS_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
+function suitColors(suit: (typeof AVENGERS)[number], dark: boolean): ThemeColors {
+  const base = dark ? T3_CODE_DARK_THEME_COLORS : T3_CODE_LIGHT_THEME_COLORS;
+  const canvas = dark ? suit.canvas : suit.paper;
+  const panel = dark ? suit.panel : "#ffffff";
+  const tint = dark ? suit.selected : suit.tint;
+  const accent = dark ? suit.accent : suit.ink;
+  const ink = dark ? suit.canvas : "#ffffff";
+  const muted = dark ? "#bdc5d1" : "#475264";
+  return {
+    ...base,
+    canvas,
+    chrome: canvas,
+    toolbar: canvas,
+    toolbarControl: panel,
+    toolbarControlHover: tint,
+    toolbarBorder: tint,
+    surface: panel,
+    surfaceRaised: panel,
+    surfaceOverlay: panel,
+    textMuted: muted,
+    mutedForeground: muted,
+    secondaryLabel: muted,
+    placeholder: muted,
+    iconMuted: muted,
+    border: tint,
+    input: tint,
+    focus: accent,
+    accent,
+    accentForeground: ink,
+    secondary: tint,
+    muted: panel,
+    update: accent,
+    updateForeground: accent,
+    updateSurface: tint,
+    accentSurface: tint,
+    messageSurface: tint,
+    messageAction: accent,
+    messageActionForeground: ink,
+    messageActionHover: dark ? suit.signal : "#313543",
+    codeBackground: canvas,
+    sidebar: canvas,
+    sidebarMutedForeground: muted,
+    sidebarControlSurface: panel,
+    sidebarRowHover: panel,
+    sidebarRowActive: tint,
+    sidebarRowSelected: tint,
+    sidebarBorder: tint,
+    terminalBackground: canvas,
+    terminalCursor: dark ? suit.signal : accent,
+    terminalSelection: tint,
+  };
+}
+
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,
   EMBER_THEME,
   IRIS_THEME,
+  ...AVENGERS.map((suit) => ({
+    id: suit.id,
+    label: suit.label,
+    appearance: "light" as const,
+    colors: suitColors(suit, false),
+    variants: { dark: suitColors(suit, true) },
+    collection: { id: "avengers", label: "Avengers" },
+    syntax: {
+      dark: {
+        keyword: { color: suit.accent, font_weight: 700 as const },
+        function: { color: suit.signal },
+        string: { color: "#a2e1d2" },
+        comment: { color: "#a2afbd", font_style: "italic" as const },
+      },
+    },
+  })),
 ];
 
 export function getThemeColorsForAppearance(

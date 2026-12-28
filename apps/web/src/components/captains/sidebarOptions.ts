@@ -10,6 +10,7 @@ import {
   type SidebarPartition,
   threadKeyOf,
 } from "./captains.logic";
+import { PORTRAITS } from "./sprites";
 import type { ChosenLooks } from "./threadBot.logic";
 
 const Names = Schema.Array(Schema.String);
@@ -60,7 +61,11 @@ const withLook = (looks: ChosenLooks, threadId: string, look: CaptainLook | null
 
 /** The bots the user chose, on this device. Other threads draw theirs from their id. */
 export function useChosenLooks() {
-  const [looks, setLooks] = useLocalStorage("t3code:captains:bots:v1", NO_LOOKS, Looks);
+  const [legacy] = useLocalStorage("t3code:captains:bots:v1", NO_LOOKS, Looks);
+  const initial = Object.fromEntries(
+    Object.entries(legacy).filter(([, look]) => PORTRAITS.some((p) => p.icon === look.name)),
+  );
+  const [looks, setLooks] = useLocalStorage("t3code:captains:bots:v2", initial, Looks);
   return {
     looks,
     chooseLook: (threadId: string, look: CaptainLook | null) =>

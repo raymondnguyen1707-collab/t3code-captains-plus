@@ -6786,6 +6786,7 @@
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "9a9813c9ac981d18": "Ein Issue einordnen",
   "e11e974339bb75ad": "Ein Agent untersucht ein Problem mit T3 Code und hilft beim Erstellen eines Issues",
+  "957eba58a87e9277": "New window",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
   "1e4799a24780496c": "Prompt-Link kopieren",
@@ -7820,6 +7821,7 @@
   "3b14d39c5094189f": "Verknüpfte Elemente",
   "1764defd1d3b1deb": "Gerät",
   "c3117cc485d775d5": "Einen iOS-Simulator oder Android-Emulator ansehen.",
+  "877cfa326f9d10de": "News",
   "e00d3a5841d2ccdc": "Stelle eine Nebenfrage, während dieser Thread weiterarbeitet.",
   "39727ba5f67a4a40": ["Thread auf ", ["label"]],
   "f95dc5670367329e": "Genehmigung nötig",
@@ -7991,6 +7993,10 @@
     ]
   ],
   "a775ec2c21165f4b": "Threads konnten nicht zurückgestellt werden",
+  "2146229c844c526d": "Move to section",
+  "d7c528feb327d83e": "New section…",
+  "0c60a68a5735eb5e": "Back to Chats",
+  "63d2fe5489e24eae": "Give to captain",
   "f6781685f0d26730": "Zur Gruppe hinzufügen…",
   "78b96e6088c4cb45": "Aus Gruppe entfernen",
   "67b15904fced4288": [
@@ -8005,6 +8011,9 @@
   ],
   "fda0450ccea561e4": "Dadurch wird der Gesprächsverlauf dieser Threads dauerhaft gelöscht.",
   "2f1902bea5d4da3c": "Threads konnten nicht gelöscht werden",
+  "60310a55e991c4d3": "Make this a captain…",
+  "cdd9c9fa6377e97f": "Change bot…",
+  "663e91f7ba6b4e33": "Stay here while working",
   "d8110806b37e275e": "Thread konnte nicht erstellt werden",
   "d83ad0e030e11756": "Projekt erstellt",
   "34a59f5a86403a52": "Thread konnte nicht in ein Projekt umgewandelt werden",
@@ -9496,6 +9505,18 @@
   "984c25ffcae69300": "Backend hinzufügen",
   "08570ee0982df89d": "Wird gekoppelt...",
   "3bbae7c96b6cbfc3": "App öffnen",
+  "98a0283afeea5215": "Captain",
+  "0bb5ead5d0d7768c": ["Running ", ["_gt_1"]],
+  "f0fae3f55896981b": ["Editing ", ["_gt_1"]],
+  "bae8a77684b73874": "Looking through files",
+  "8bd69e3b5ba36d68": "Searching the web",
+  "38fd26b833c9b225": "Working with a subagent",
+  "d282039b05978d54": ["Using ", ["_gt_1"]],
+  "2d96c1c87f7c8f2c": "Ready. Open it to give it something to do.",
+  "b57806838b7aab35": "Edit captain",
+  "ddc6e62b90305903": "Make this thread a captain",
+  "b90bc007cc9181f5": "New captain",
+  "8f884f76c9a89ee7": "Start from",
   "b2df1f5aabfaddb7": "Zur Nachricht hinzufügen",
   "27418c5d14b935cf": "Verwende Buchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben oder Unterstrich.",
   "706af922fb7e59d9": "Diese Nachricht hat bereits einen Schlüssel mit diesem Namen.",
@@ -10696,6 +10717,7 @@
     ]
   ],
   "74e11fa4858279e7": "Arbeitsspeicher",
+  "76e2fbdd0af19a6b": [["free"], " free"],
   "1c528b5b00db717f": [["available"], " verfügbar"],
   "2a38ecc77815d9a8": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "b4d3e3d43fd03323": "Festplatte",
@@ -11523,6 +11545,7 @@
   "782f53e41d8cb118": "Vollzugriff",
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
   "f3e628efe079a3fc": [["organization"], " beschränkt Threads auf ", ["mode"], "."],
+  "4b70298c7f0bbb9e": "Cần anh",
   "d7cb45af5c78b157": "Lokaler Checkout oder Worktree",
   "4a5b2fa42b4f00e5": "Branch und Pull Request",
   "aa3c0b142e86e0b7": "Änderungen",
@@ -11531,6 +11554,7 @@
   "ae019410a77801db": "Aufgaben des Agenten",
   "8adb8d5bf0dd8021": "Rechnerauslastung",
   "65ffeb57c792abf4": "Herkunft und Nebenchats",
+  "74e6e748b8392892": "Môi trường và repo",
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
   "0f8f5455c3cd666f": [["label"], " erstellt"],
   "e33b2780c2056117": [["label"], " bearbeitet"],
@@ -13788,7 +13812,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15368,7 +15402,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15397,10 +15438,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16100,7 +16155,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -18028,6 +18092,8 @@
   "200ff55eaf23c2f1": [["provider"], " ist nicht verfügbar."],
   "97c143e17621f8a1": "Standardmodell nicht gespeichert",
   "c64ab020a8d1c210": "Modell",
+  "13f930975ee929bd": "Routine",
+  "c21288b5d4acb48e": "Show in",
   "3ff3dc70aa94787d": "Modell für neue Threads in diesem Projekt.",
   "d7aedaf2fd73c419": "Standardmodell für neue Threads, automatisch ausgewählt. Projekte können es überschreiben.",
   "da6b32170d640ab8": "Standardmodell für neue Threads. Projekte können es überschreiben.",
@@ -18136,6 +18202,15 @@
   "93b7ec1b229a1891": "Gemeinsame Einstellungen erfordern die Berechtigung, jeden Checkout in dieser Gruppe zu ändern.",
   "89d42b4f72b4fa15": "Diese Verbindung kann dieses Projekt nicht ändern.",
   "1381f649a54865d2": "Name",
+  "f4620d0bb434765d": "Subtitle",
+  "1b5124afff6736ce": "Campaigns and launches",
+  "5dcfccbe55bcfd8f": "Job",
+  "44178e987777fb92": "Job (optional)",
+  "e4f53f65586b2ae4": "The one thing this captain owns, and what good looks like.",
+  "4a60f0faf05b4ef1": "Machine",
+  "170568a25851710d": "No machine connected",
+  "727bae251f06dfeb": "Pick the project it looks after.",
+  "1b2e4c79555b5ccb": "No project, own folder",
   "82b10d50406f35b8": "Der gemeinsame Name dieser Projektgruppe in der Seitenleiste und in Thread-Listen.",
   "5c0bce378e4ca231": "Projektname auf Standard zurücksetzen",
   "6776ca527dd2a19f": "Projektsymbol auf Standard zurücksetzen",
@@ -19598,6 +19673,13 @@
   "a8c2b705bbb43a80": "Keine Treffer gefunden.",
   "9918143fb25b59c9": "Einstellungsbereiche",
   "37f93cf8a394f529": "Suchen",
+  "5e4ba6ce03a0548c": "Group",
+  "cc61c0e08d01bcfe": "All",
+  "5b7a10450b9b39b8": "No results",
+  "389ba326c8d3acf2": "Chief of staff",
+  "9a2e17697f5b4a58": "Bug fixer",
+  "638f736034fd91fa": "Reviewer",
+  "7b0eb5a1ee6f1ee1": "Changelog",
   "776b57ff6b80a04d": "Einstellungen durchsuchen",
   "9576ed9e37ba8a78": "Einstellungssuche leeren",
   "df39fd80b3b9e7e7": "Suchergebnisse in den Einstellungen",
@@ -19847,6 +19929,78 @@
   "9d6000103f37b142": "Hilfsprogramm aktualisieren",
   "acd359d081f9b33f": "Hilfsprogramm installieren",
   "cb1660ea32c16e1b": "Wird ausgeführt…",
+  "3e61ceb07573a517": "Make captain",
+  "c00bce56df8b0203": "Create captain",
+  "8cf42ef95d7d5615": "New section",
+  "0f4d479007183fe9": "Edit section",
+  "c33e2667518bac9c": "Section",
+  "064031158ffb297d": "Section name",
+  "50827a9d5662a3c2": "Growth",
+  "b647f53a6b1b9128": "Icon",
+  "6f03f3567779d68d": "No icon",
+  "42c550438a206e01": "Color",
+  "5a47f2d8b41de708": "Create section",
+  "ac5681bf6e545e86": "With a job, the thread is told how to run a crew, schedules and the sidebar.",
+  "98e1e286a04580dc": "No project, own folder",
+  "b126aac7451fce4e": "No signed-in agent on this machine.",
+  "2a80328d3af1f5ab": "To change the job itself, tell the captain in its chat.",
+  "493589bc770594ba": [
+    "This turns on Thread groups (Settings → Labs) on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", which keeps a captain's threads under it."
+  ],
+  "701fab960363b251": "That section already exists.",
+  "a87212dee280b4c9": "None",
+  "92200498b7d91863": "Gọi trợ lý",
+  "8a3b77f5ea3eb3f7": "Views",
+  "d13daecda2c012e4": [["_gt_1"], ", để sau khung ", ["_gt_2"]],
+  "64fc2a77402353dc": "Trang khác",
+  "2c0198c1a7e1f962": "Edit captain…",
+  "f90bd14a4e3e6046": "Routines…",
+  "b1665241ea024f9d": "New thread under this captain",
+  "df49ad54d3e7157d": "Top, as a big tile",
+  "d66359e62206d5ed": "Top, as a row",
+  "466c98e162512a23": "Turn into a normal thread",
+  "bca78ac9cb8e26e8": "Archive captain",
+  "4a5056be6bac3035": "New thread here",
+  "7667aa5a29159ce0": "New captain here…",
+  "4e5572e391304b2b": "Edit name, icon and color…",
+  "a9821fbf5b0b524e": "Show threads as",
+  "47f2235daf1459b9": "Same as sidebar",
+  "3da5b37c0ca3a403": "Sort by",
+  "4b92d191513a0a85": "My order",
+  "2205d74e5f82b6e3": ["Settle ", ["_gt_1"], " quiet"],
+  "d8f13f2e8ab59ad8": "Remove section",
+  "f538dfadd4fc839b": "Move here",
+  "ab493b932e7cf12f": ["Move to ", ["_gt_1"]],
+  "840bca5dae697422": ["Give to ", ["_gt_1"]],
+  "7f70bd01d5d125e8": "Start a new section",
+  "a69262abfe671466": "Pin at the top",
+  "79b6b8628e0adb3d": "Show as a row",
+  "5d250a0ceb226d99": [["_gt_1"], " threads under ", ["_gt_2"]],
+  "ceee1a51054bfc8f": ["Next run ", ["_gt_1"]],
+  "46b21b1cba8a00b8": ["New thread in ", ["_gt_1"]],
+  "a59b666a4750fc28": "Nothing needs you right now.",
+  "7b540f2531920026": "No threads are working.",
+  "720348e0139fcf23": "New captain or section",
+  "2a2c2803e4427885": "Chat options",
+  "56b4b91c399a28b3": "Needs your answer",
+  "a18028279286010a": "Captains",
+  "68fd79bfef7bbca9": "Show as a row",
+  "aa7bdc7cb241c209": "New captain…",
+  "87c445e879ed1292": "New section…",
+  "ed4558cfb1a00cbc": "Create your first captain",
+  "255984640397913a": "An agent that owns one job and runs its own threads",
+  "e1ab07abe20d8876": "Start a thread, or drag one here",
+  "8c832a04815bdfdd": "Chats",
+  "7c95a36da22a5eff": "New section",
+  "aed763efb0a6d555": "New thread",
+  "cc0991194f166fea": "Every thread is in a section",
+  "744276ad953bc878": "Character",
   "ce52da61e7bb0e7f": "Erweiterung aktualisieren",
   "1a0d358aa1047145": "Erweiterung installieren",
   "0c1f60d765cfddd3": "Erweiterung aktivieren",
@@ -21281,6 +21435,7 @@
   "a1b1741582304d10": "Dieses Projekt hat keinen Checkout in dieser Umgebung.",
   "0ece23c84a555473": "Die Umgebung dieses Checkouts ist nicht mehr verfügbar.",
   "236a3358c0e50ed0": "Allgemein",
+  "62d108a1c0910cf0": "Apps",
   "009cca2f3dd7fb4d": "Chat",
   "057b5e3a90013be0": "Diffs & Pull Requests",
   "6cc80e231e32f6d3": "Tastenkürzel",
@@ -21342,6 +21497,10 @@
   "79cc709a153be9b7": "nutzung kontingent rate limit zurücksetzen aufwecken wiederherstellen fortsetzen",
   "97159b8f9c3349a4": "nutzung kontingent rate limit zurücksetzen wiederherstellen fortsetzen",
   "cac7d70a0cd22347": "ausblenden einklappen laufende überwachende threads posteingang seitenleiste in arbeit ablage",
+  "dff5cc45d1dbc95b": "App groups",
+  "5d34e3d4b3713b6a": "sidebar apps category rename reorder hide show messaging ai tools",
+  "abf33df8361f304b": "App windows",
+  "77bcb49329f2c72f": "new window multiple monitor display restore layout",
   "743dda5e37bdd614": "beta ordner projektbaum klassische seitenleiste",
   "43eeee8c6cc810b8": "beta schlichte seitenleiste ordner zeilen mehrzeilig branch pull request details",
   "87826b0c9c56666e": "tool-aufrufe ausblenden befehle bearbeitungen suchen arbeitsprotokoll aktivität ruhiger chat zen nur endgültige antworten",
@@ -21576,7 +21735,6 @@
   "5d79960ab601b701": "Tastenkürzel wählen",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
-  "18600b36873c0a35": "T3-Code-Startseite",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23822,8 +23980,21 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
@@ -23847,11 +24018,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",

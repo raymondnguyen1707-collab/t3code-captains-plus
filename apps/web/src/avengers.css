@@ -1,0 +1,397 @@
+html[data-theme-id="avengers-doom"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%);
+  --arc: #ffd98b;
+  --suit-angle: 118deg;
+  --suit-corner: 6px;
+  --suit-mark: polygon(
+    50% 0,
+    98% 30%,
+    80% 84%,
+    50% 100%,
+    20% 84%,
+    2% 30%,
+    50% 0,
+    50% 20%,
+    20% 39%,
+    34% 76%,
+    50% 85%,
+    66% 76%,
+    80% 39%,
+    50% 20%
+  );
+}
+[data-theme-library-card="avengers-doom"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%);
+  --arc: #ffd98b;
+}
+html[data-theme-id="avengers-jarvis"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%);
+  --arc: #ff765a;
+  --suit-angle: -28deg;
+  --suit-corner: 2px;
+  --suit-mark: polygon(0 9%, 100% 9%, 50% 98%, 0 9%, 22% 22%, 50% 72%, 78% 22%, 22% 22%);
+}
+[data-theme-library-card="avengers-jarvis"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%);
+  --arc: #ff765a;
+}
+html[data-theme-id="avengers-wakanda"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%);
+  --arc: #ffd48b;
+  --suit-angle: 46deg;
+  --suit-corner: 11px;
+  --suit-mark: polygon(
+    0 0,
+    35% 20%,
+    65% 20%,
+    100% 0,
+    87% 69%,
+    50% 100%,
+    13% 69%,
+    0 0,
+    14% 34%,
+    42% 52%,
+    58% 52%,
+    86% 34%,
+    50% 79%,
+    14% 34%
+  );
+}
+[data-theme-library-card="avengers-wakanda"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%);
+  --arc: #ffd48b;
+}
+html[data-theme-id="avengers-incursion"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%);
+  --arc: #a4efff;
+  --suit-angle: 155deg;
+  --suit-corner: 20px;
+  --suit-mark: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%);
+}
+[data-theme-library-card="avengers-incursion"] {
+  --avengers-art: radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%);
+  --arc: #a4efff;
+}
+:is(
+  [data-theme-library-card="avengers-doom"],
+  [data-theme-library-card="avengers-jarvis"],
+  [data-theme-library-card="avengers-incursion"],
+  [data-theme-library-card="avengers-wakanda"]
+) {
+  & > :first-child {
+    min-height: 122px;
+    display: flex;
+    align-items: flex-end;
+    background:
+      linear-gradient(70deg, #040812cc, transparent 68%),
+      var(--avengers-art) 72% 38% / cover;
+    box-shadow: inset 0 -1px color-mix(in srgb, var(--arc) 60%, transparent);
+    & > div {
+      justify-content: flex-start;
+      padding-block: 4px;
+      transform: scale(0.78);
+      transform-origin: left bottom;
+      gap: 0;
+    }
+  }
+  &:is(:hover, :focus-within) {
+    border-color: var(--arc);
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--arc) 7%, transparent);
+  }
+}
+
+html:is(
+  [data-theme-id="avengers-doom"],
+  [data-theme-id="avengers-jarvis"],
+  [data-theme-id="avengers-incursion"],
+  [data-theme-id="avengers-wakanda"]
+) {
+  --avengers-badge: inline;
+  --beam: color-mix(in srgb, var(--app-theme-accent) 28%, transparent);
+  --aura: color-mix(in srgb, var(--arc) 12%, transparent);
+  --veil: color-mix(in srgb, var(--app-theme-canvas) 88%, transparent);
+  --rim: inset 0 1px var(--beam), inset 0 -1px var(--aura);
+  &.dark {
+    --veil: color-mix(in srgb, var(--app-theme-canvas) 79%, transparent);
+  }
+  & [data-workspace-area="conversation"] {
+    background-color: transparent;
+  }
+  & [data-chat-column] {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse at 100% 0%, var(--aura), transparent 38%),
+      linear-gradient(105deg, var(--app-theme-canvas) -12%, var(--veil) 74%),
+      var(--avengers-art) 64% center / cover;
+  }
+  & [data-chat-column]:has([data-chat-composer-overlay].inset-0) {
+    --veil: color-mix(in srgb, var(--app-theme-canvas) 52%, transparent);
+  }
+  &.dark [data-chat-column]:has([data-chat-composer-overlay].inset-0) {
+    --veil: color-mix(in srgb, var(--app-theme-canvas) 7%, transparent);
+  }
+  @media (min-width: 1050px) {
+    & [data-chat-composer-overlay].inset-0 [data-chat-composer-stack] {
+      width: clamp(min(100%, 560px), 56%, 800px);
+      margin-inline: clamp(0px, calc(50% - 300px), 8%) auto;
+    }
+  }
+  & [data-chat-composer-stack] h1 {
+    position: relative;
+    text-shadow:
+      0 2px 16px var(--app-theme-canvas),
+      0 1px 3px var(--app-theme-canvas);
+    letter-spacing: -0.035em;
+    font-weight: 600;
+  }
+  & [data-chat-composer-stack] h1::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    width: min(60vw, 390px);
+    height: 1px;
+    bottom: calc(100% + 30px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--arc) 41%,
+      transparent 42% 58%,
+      var(--arc) 59%,
+      transparent
+    );
+  }
+  & [data-chat-column]::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 38%;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(ellipse at 60% 115%, var(--beam), transparent 69%);
+    opacity: 0.26;
+  }
+  & [data-chat-column]:has([data-slot="composer-host"]:focus-within)::before {
+    opacity: 0.72;
+  }
+  & [data-slot="workspace-breadcrumb-text"],
+  & [data-settings-page-scroll] h3 {
+    font-weight: 600;
+    letter-spacing: 0.012em;
+  }
+  & [data-slot="sidebar-header"]::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--app-theme-accent),
+      var(--arc),
+      transparent
+    );
+  }
+  & [data-chat-composer-stack] h1::before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 14px);
+    transform: translateX(-50%);
+    pointer-events: none;
+    width: 32px;
+    height: 32px;
+    clip-path: var(--suit-mark);
+    background: linear-gradient(var(--suit-angle), var(--app-theme-accent), var(--arc));
+  }
+  @media (max-height: 560px) {
+    & [data-chat-composer-stack] h1::after,
+    & [data-chat-composer-stack] h1::before {
+      display: none;
+    }
+  }
+  @media (max-width: 840px) {
+    & [data-chat-column] {
+      background-position:
+        center,
+        center,
+        74% center;
+    }
+  }
+  & [data-terminal-owner] {
+    border-color: var(--beam);
+    box-shadow: var(--rim);
+  }
+  & [data-slot="sidebar-header"] {
+    position: relative;
+  }
+  & [data-slot="settings-group"],
+  & [data-surface-subheader],
+  & [data-slot="sidebar-footer"] {
+    background-image: linear-gradient(var(--suit-angle), var(--aura), transparent 48%);
+    box-shadow: var(--rim);
+  }
+  & [data-settings-page-scroll] {
+    background-image: radial-gradient(ellipse at 100% 0%, var(--aura), transparent 55%);
+  }
+  & [data-captain-avatar][data-suit],
+  & [data-sidebar-row]:is(:hover, [aria-current="page"]) [data-captain-avatar] {
+    filter: drop-shadow(0 1px 3px var(--beam));
+  }
+  & [data-bot-status="working"] circle {
+    fill: var(--arc);
+  }
+  & [data-bot-status="thinking"] circle {
+    fill: color-mix(in srgb, var(--app-theme-accent) 52%, white);
+  }
+  & [data-suit] [data-captain-eyes] {
+    fill: var(--arc);
+  }
+  & [data-sidebar="sidebar"] {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-image:
+      radial-gradient(ellipse 120% 44% at 0% 0%, var(--aura), transparent),
+      linear-gradient(165deg, transparent 64%, var(--aura));
+    box-shadow: inset -1px 0 var(--beam);
+  }
+  & [data-sidebar-row][aria-current="page"],
+  & [data-sidebar-row][aria-current="true"] {
+    border-radius: var(--suit-corner);
+    background-image: linear-gradient(var(--suit-angle), var(--beam), transparent 80%);
+    box-shadow: inset 2px 0 var(--app-theme-accent);
+  }
+  & [data-thread-item]:is(:hover, :focus-within) {
+    background-image: linear-gradient(95deg, var(--aura), transparent);
+  }
+
+  & [data-chat-header],
+  & [data-terminal-owner] {
+    border-color: var(--beam);
+    box-shadow: var(--rim);
+  }
+  & [data-slot="sidebar-header"] {
+    box-shadow: var(--rim);
+    background-image: linear-gradient(var(--suit-angle), var(--aura), transparent 36%);
+  }
+  & [data-chat-column] [data-slot="composer-shell"] {
+    --chat-composer-outline: var(--beam);
+    --chat-composer-highlight: var(--aura);
+  }
+  & [data-slot="composer-host"],
+  & [data-user-message-bubble].bg-message {
+    box-shadow:
+      var(--rim),
+      0 8px 22px #02081816;
+  }
+  & [data-slot="composer-host"]:focus-within {
+    box-shadow:
+      var(--rim),
+      0 0 0 1px var(--app-theme-focus),
+      0 5px 28px var(--aura);
+  }
+  & [data-slot="composer-context-strip"] {
+    box-shadow: var(--rim);
+    border-radius: 0 0 var(--suit-corner) var(--suit-corner);
+  }
+  & [data-chat-header] [data-slot="button"]:hover {
+    box-shadow:
+      inset 0 0 0 1px var(--beam),
+      0 0 12px var(--aura);
+  }
+  @media (prefers-reduced-transparency: no-preference) {
+    & [data-slot="composer-host"] {
+      background-color: color-mix(in srgb, var(--app-theme-surface) 81%, transparent);
+      backdrop-filter: blur(18px) saturate(140%);
+      background-image: linear-gradient(
+        var(--suit-angle),
+        var(--aura),
+        transparent 32%,
+        transparent 82%,
+        var(--beam)
+      );
+    }
+    & [data-chat-column] > [data-chat-header] {
+      background-color: color-mix(in srgb, var(--app-theme-toolbar) 78%, transparent);
+      backdrop-filter: blur(12px) saturate(130%);
+    }
+    &
+      :is(
+        [data-thread-details-card],
+        [data-slot="dialog-popup"],
+        [data-slot="command-dialog-popup"],
+        [data-slot="menu-popup"]
+      ) {
+      background-color: color-mix(in srgb, var(--app-theme-surface-overlay) 93%, transparent);
+      background-image: linear-gradient(155deg, var(--aura), transparent 32%);
+      border-color: var(--beam);
+      box-shadow:
+        var(--rim),
+        0 18px 55px #02081845;
+      backdrop-filter: blur(16px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & [data-sidebar-row] {
+      transition:
+        background-color 0.16s ease,
+        box-shadow 0.18s ease;
+    }
+    & [data-chat-column]::before {
+      transition: opacity 0.35s ease;
+    }
+    & [data-slot="composer-host"],
+    & [data-chat-header] [data-slot="button"] {
+      transition: box-shadow 0.2s ease;
+    }
+    & [data-chat-column]::after {
+      content: "";
+      position: absolute;
+      right: 12%;
+      top: 39%;
+      pointer-events: none;
+      z-index: -1;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      color: var(--app-theme-accent);
+      box-shadow:
+        0 0 4px,
+        -4vw 7vh,
+        2vw -13vh var(--arc),
+        -12vw 19vh 1px,
+        -3vw 28vh var(--arc),
+        -18vw -8vh 1px,
+        4vw 11vh,
+        -15vw 4vh var(--arc),
+        -6vw -5vh,
+        -21vw 12vh,
+        6vw -9vh 2px;
+      opacity: 0;
+      animation: avengers-drift 5s ease-out;
+    }
+    & [data-chat-column]:has([data-slot="composer-host"]:focus-within)::after {
+      animation-name: avengers-ignite;
+    }
+  }
+}
+@keyframes avengers-drift {
+  20% {
+    opacity: 0.6;
+  }
+  to {
+    transform: translate3d(-12px, -54px, 0);
+  }
+}
+@keyframes avengers-ignite {
+  25% {
+    opacity: 0.75;
+  }
+  to {
+    transform: translate3d(18px, -70px, 0);
+  }
+}
