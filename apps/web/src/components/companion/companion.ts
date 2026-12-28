@@ -38,6 +38,16 @@ export async function readTranslationState(): Promise<TranslationState> {
   }
 }
 
+const GeminiKey = decode(Schema.Struct({ hasKey: Schema.Boolean }));
+const GeminiToken = decode(Schema.Struct({ token: Schema.NullOr(Schema.String) }));
+/** The key stays with the helper. This window only ever sends it there and asks for tokens. */
+export const readGeminiKey = async () => GeminiKey(await ask("/gemini", 3_000)).hasKey;
+export const saveGeminiKey = async (key: string) =>
+  GeminiKey(await ask("/gemini/key", 10_000, { key })).hasKey;
+export const forgetGeminiKey = async () => GeminiKey(await ask("/gemini/forget", 3_000, {})).hasKey;
+export const readGeminiToken = async () =>
+  GeminiToken(await ask("/gemini/token", 10_000, {})).token;
+
 const NullableText = Schema.NullOr(Schema.String);
 
 const isPlan = Schema.is(Plan);

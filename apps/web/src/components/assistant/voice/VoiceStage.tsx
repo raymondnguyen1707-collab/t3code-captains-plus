@@ -28,6 +28,7 @@ import { type Call, closeAssistant } from "../assistantStore";
 import { useActions } from "../useActions";
 import { chime, VOICES } from "./audio";
 import { createOrb, ORB_TINTS, type Orb, type OrbPhase } from "./orb";
+import { GeminiKey } from "./GeminiKey";
 import { type OwnReply, useVoiceSession, voiceEngine } from "./useVoiceSession";
 
 const LABELS: Record<OrbPhase, string> = {
@@ -404,6 +405,7 @@ export function VoiceStage(props: { readonly assistant: Assistant; readonly call
             ))}
           </div>
         ) : null}
+        {isChoosing ? <GeminiKey /> : null}
         {isTyping ? (
           <>
             {draft === "" && !question ? (

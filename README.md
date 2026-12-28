@@ -86,6 +86,8 @@ Cần macOS 14 trở lên.
 
 **Bộ chép lời.** Trợ lý cần model chép lời của T3. Model bị mất thì trợ lý báo và tự tải lại khi bạn gọi (có thể hơn 2 GB).
 
+**Nghe bằng Gemini (tùy chọn).** Có khóa Gemini API riêng thì rê chuột vào bảng trợ lý, bấm tên giọng đọc, dán khóa rồi Lưu. Khi đó câu bạn nói được gửi tới Google và tính tiền vào khóa của bạn; Gemini chậm hoặc lỗi thì trợ lý tự dùng bộ chép lời trên máy. Khóa miễn phí cho Google dùng dữ liệu để cải thiện sản phẩm. Khóa nằm trong thư mục dữ liệu của app phụ, chỉ tài khoản của bạn đọc được; bấm **Xóa khóa** để về như cũ.
+
 **Nối trợ lý:** sau khi cài app phụ, dán vào một thread T3:
 
 ```text

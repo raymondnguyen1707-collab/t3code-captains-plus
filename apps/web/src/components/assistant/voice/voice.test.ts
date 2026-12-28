@@ -1,6 +1,6 @@
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
 import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { type Ears, type EarsEvent, eventOf, int16Of } from "./ears";
 import {
@@ -12,6 +12,7 @@ import {
   pauseAfter,
 } from "./endpoint.logic";
 import { VoiceEngine } from "./engine";
+import { connectGemini } from "./gemini";
 import { ACK, afterAck, sayInVietnamese, sentencesOf, speakable } from "./sentences.logic";
 import { Speaker } from "./speaker";
 import { wordsToListenFor } from "./vocabulary";
@@ -262,5 +263,85 @@ describe("a conversation by voice", () => {
     await feed(loud, 100);
     engine.close();
     expect(engine.snapshot().phase).toBe("off");
+  });
+});
+
+describe("Gemini as the ears", () => {
+  class Line {
+    static all: Line[] = [];
+    sent: Array<Record<string, any>> = [];
+    isClosed = false;
+    onopen: () => void = () => {};
+    onclose: (event: { reason: string }) => void = () => {};
+    onmessage: (event: { data: string }) => void = () => {};
+    constructor(readonly answers: ReadonlyArray<object | null>) {
+      Line.all.push(this);
+      queueMicrotask(() => this.onopen());
+    }
+    send(text: string) {
+      const message = JSON.parse(text) as Record<string, any>;
+      this.sent.push(message);
+      const count = this.sent.filter((it) => it.realtimeInput?.activityEnd).length;
+      const args = message.realtimeInput?.activityEnd ? this.answers[count - 1] : null;
+      if (message.setup) this.tell({ setupComplete: {} });
+      if (args) this.tell({ toolCall: { functionCalls: [{ id: "1", name: "heard", args }] } });
+    }
+    tell(message: object) {
+      this.onmessage({ data: JSON.stringify(message) });
+    }
+    close() {
+      this.isClosed = true;
+    }
+  }
+  const withAnswers = (...answers: Array<object | null>) => {
+    Line.all = [];
+    const problems: Array<string | null> = [];
+    const gemini = connectGemini({
+      token: async () => "auth_tokens/a",
+      names: () => ["Safari"],
+      onProblem: (problem) => problems.push(problem),
+      connect: () => new Line(answers) as unknown as WebSocket,
+    });
+    return { gemini, problems };
+  };
+  const sound = new Float32Array(40_000);
+
+  it("sends the whole sentence between its two marks and gives back his words", async () => {
+    const { gemini } = withAnswers(
+      { words: "mở Safari", isForAssistant: true },
+      { words: "hôm nay trời đẹp", isForAssistant: false },
+    );
+    expect(await gemini.hear(sound)).toBe("mở Safari");
+    expect(await gemini.hear(sound)).toBe("");
+    expect(Line.all).toHaveLength(1);
+    const kinds = Line.all[0]!.sent.map((it) => Object.keys(it.realtimeInput ?? it)[0]);
+    const once = ["activityStart", "audio", "audio", "activityEnd", "toolResponse"];
+    expect(kinds).toEqual(["setup", ...once, ...once]);
+  });
+
+  it("gives up on a silent line and does not take its late answer for the next sentence", async () => {
+    vi.useFakeTimers();
+    try {
+      const { gemini } = withAnswers(null);
+      const first = expect(gemini.hear(sound)).rejects.toThrow("too long");
+      await vi.advanceTimersByTimeAsync(3_000);
+      await first;
+      const silent = Line.all[0]!;
+      expect(silent.isClosed).toBe(true);
+      const second = expect(gemini.hear(sound)).rejects.toThrow("too long");
+      await vi.advanceTimersByTimeAsync(100);
+      silent.tell({ toolCall: { functionCalls: [{ id: "1", args: { words: "câu cũ" } }] } });
+      await vi.advanceTimersByTimeAsync(3_000);
+      await second;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("starts a new session before the old sentences cost more than the new one", async () => {
+    const { gemini } = withAnswers(...Array.from({ length: 12 }, () => ({ words: "mở Safari" })));
+    for (let i = 0; i < 13; i += 1) await gemini.hear(sound);
+    expect(Line.all).toHaveLength(2);
+    expect(Line.all[0]!.isClosed).toBe(true);
   });
 });

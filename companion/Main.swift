@@ -59,6 +59,10 @@ private struct NewNote: Decodable { let folder: String, title: String }
     case ("POST", "/hands/do"):
       return .json(await Hands.work(try decoder.decode(Hands.Request.self, from: request.body).request))
     case ("POST", "/hands/stop"): return .json(await Hands.stop())
+    case ("GET", "/gemini"): return Gemini.state()
+    case ("POST", "/gemini/key"): return try await Gemini.save(try decoder.decode(Gemini.Key.self, from: request.body).key)
+    case ("POST", "/gemini/forget"): return try Gemini.forget()
+    case ("POST", "/gemini/token"): return await Gemini.token()
     case ("POST", "/voice/show"):
       await Caller.shared.showT3()
       return .json(["ok": true])

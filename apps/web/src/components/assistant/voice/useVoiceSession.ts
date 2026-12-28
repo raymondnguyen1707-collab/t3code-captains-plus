@@ -14,6 +14,7 @@ import {
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { create } from "zustand";
 
 import { newMessageId } from "~/lib/utils";
 import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
@@ -28,6 +29,8 @@ import {
   type Assistant,
   openMacApp,
   quitMacApp,
+  readGeminiKey,
+  readGeminiToken,
   runSkill,
   stopMac,
   workOnMac,
@@ -73,6 +76,7 @@ import {
 import { connectEars } from "./ears";
 import { VoiceEngine } from "./engine";
 import { ACK, afterAck, sentencesOf } from "./sentences.logic";
+import { connectGemini } from "./gemini";
 import { wordsToListenFor } from "./vocabulary";
 import { Speaker } from "./speaker";
 
@@ -152,21 +156,55 @@ const spokenBy = localVoice(
   () => target.voice,
   () => target.onFallback(),
 );
+/** What the panel tells about Gemini. No key: the Mac listens alone. */
+export const useGemini = create<{ readonly hasKey: boolean; readonly problem: string | null }>(
+  () => ({ hasKey: false, problem: null }),
+);
+const gemini = connectGemini({
+  token: async () => {
+    // A helper from before this has no such page, and then there is no key either.
+    const token = (await readGeminiKey().catch(() => false)) ? await readGeminiToken() : null;
+    useGemini.setState({ hasKey: token !== null });
+    return token;
+  },
+  names: () => wordsToListenFor(getClientSettings().speechCustomWords).map(({ term }) => term),
+  onProblem: (problem) => useGemini.setState({ problem }),
+});
+/** After the key was saved or forgotten, for the conversation that is on. */
+export const changeGeminiKey = async (change: Promise<boolean>) => {
+  const hasKey = await change;
+  useGemini.setState({ hasKey, problem: null });
+  gemini.close();
+  if (hasKey && voiceEngine().isOpen) gemini.open();
+};
+
 let engine: VoiceEngine | null = null;
 export function voiceEngine(): VoiceEngine {
   engine ??= new VoiceEngine(
     {
-      openMicrophone,
+      openMicrophone: async (onAudio) => {
+        const close = await openMicrophone(onAudio);
+        gemini.open();
+        return () => {
+          close();
+          gemini.close();
+        };
+      },
       openEars: connectEars,
       transcribe: (pcm) => {
-        if (!target.hearing) return Promise.reject(new Error("No place to write speech down."));
-        return transcribe(target.hearing, pcm, {
-          speechLanguage: "vi",
-          speechTranslateToEnglish: false,
-          speechCustomWords: wordsToListenFor(getClientSettings().speechCustomWords),
-          speechRemoveFillerWords: true,
-          speechSilenceFiltering: true,
-        });
+        const onMac = target.hearing
+          ? transcribe(target.hearing, pcm, {
+              speechLanguage: "vi",
+              speechTranslateToEnglish: false,
+              speechCustomWords: wordsToListenFor(getClientSettings().speechCustomWords),
+              speechRemoveFillerWords: true,
+              speechSilenceFiltering: true,
+            })
+          : Promise.reject(new Error("No place to write speech down."));
+        if (!useGemini.getState().hasKey) return onMac;
+        // Both listen, so that a Gemini that fails or is slow costs him no second wait.
+        onMac.catch(() => {});
+        return gemini.hear(pcm).catch(() => onMac);
       },
       isCommand: isWholeCommand,
       isSilent,
