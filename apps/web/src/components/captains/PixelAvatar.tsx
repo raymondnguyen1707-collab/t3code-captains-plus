@@ -1,3 +1,4 @@
+import { useArtwork } from "../../personalArtwork";
 import { spriteFor } from "@t3tools/shared/threadBots";
 import type { CSSProperties } from "react";
 
@@ -47,6 +48,9 @@ export function PixelAvatar(props: {
   mood?: Mood | undefined;
 }) {
   const portrait = portraitByIcon.get(props.look.name);
+  const src =
+    useArtwork((state) => state.urls.get("portraits/" + props.look.name + ".webp")) ??
+    portrait?.src;
   const sprite = spriteFor(props.look.name);
   const paths = PATHS.get(sprite)!;
   const suit = AVENGER_SPRITES.find(({ icon }) => icon === sprite);
@@ -64,11 +68,11 @@ export function PixelAvatar(props: {
       className={cn("size-8 shrink-0", props.className)}
       style={{ "--captain-delay": `${delay}s` } as CSSProperties}
     >
-      {portrait?.src ? (
+      {src ? (
         <>
           <circle cx="7" cy="7" r="6.85" fill={LOOK_COLORS[props.look.color]} />
           <image
-            href={portrait.src}
+            href={src}
             x=".7"
             y=".7"
             width="12.6"

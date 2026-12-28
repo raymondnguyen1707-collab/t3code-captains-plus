@@ -1,5 +1,5 @@
 html[data-theme-id="avengers-doom"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%);
+  --avengers-art: var(--personal-doom, radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%));
   --arc: #ffd98b;
   --suit-angle: 118deg;
   --suit-corner: 6px;
@@ -21,22 +21,31 @@ html[data-theme-id="avengers-doom"] {
   );
 }
 [data-theme-library-card="avengers-doom"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%);
+  --avengers-art: var(
+    --personal-doom-thumb,
+    radial-gradient(ellipse at 74% 28%, #39866d, #061510 74%)
+  );
   --arc: #ffd98b;
 }
 html[data-theme-id="avengers-jarvis"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%);
+  --avengers-art: var(--personal-jarvis, radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%));
   --arc: #ff765a;
   --suit-angle: -28deg;
   --suit-corner: 2px;
   --suit-mark: polygon(0 9%, 100% 9%, 50% 98%, 0 9%, 22% 22%, 50% 72%, 78% 22%, 22% 22%);
 }
 [data-theme-library-card="avengers-jarvis"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%);
+  --avengers-art: var(
+    --personal-jarvis-thumb,
+    radial-gradient(ellipse at 74% 28%, #98382c, #0b1a32 74%)
+  );
   --arc: #ff765a;
 }
 html[data-theme-id="avengers-wakanda"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%);
+  --avengers-art: var(
+    --personal-wakanda,
+    radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%)
+  );
   --arc: #ffd48b;
   --suit-angle: 46deg;
   --suit-corner: 11px;
@@ -58,18 +67,27 @@ html[data-theme-id="avengers-wakanda"] {
   );
 }
 [data-theme-library-card="avengers-wakanda"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%);
+  --avengers-art: var(
+    --personal-wakanda-thumb,
+    radial-gradient(ellipse at 74% 28%, #692ead, #0e0b24 74%)
+  );
   --arc: #ffd48b;
 }
 html[data-theme-id="avengers-incursion"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%);
+  --avengers-art: var(
+    --personal-incursion,
+    radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%)
+  );
   --arc: #a4efff;
   --suit-angle: 155deg;
   --suit-corner: 20px;
   --suit-mark: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%);
 }
 [data-theme-library-card="avengers-incursion"] {
-  --avengers-art: radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%);
+  --avengers-art: var(
+    --personal-incursion-thumb,
+    radial-gradient(ellipse at 74% 28%, #9d437d, #111335 74%)
+  );
   --arc: #a4efff;
 }
 :is(

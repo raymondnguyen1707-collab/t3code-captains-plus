@@ -1,3 +1,4 @@
+import { PersonalArtwork } from "./PersonalArtwork";
 import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import {
   CheckIcon,
@@ -787,9 +788,12 @@ export function ThemeLibrary({
         return (
           <Fragment key={maintainerTheme.id}>
             {collection && BUILT_IN_THEMES[index - 1]?.collection?.id !== collection.id ? (
-              <h4 className="col-span-full mt-3 px-3 font-semibold text-sm tracking-wide">
-                {collection.label}
-              </h4>
+              <>
+                <h4 className="col-span-full mt-3 px-3 font-semibold text-sm tracking-wide">
+                  {collection.label}
+                </h4>
+                {collection.id === "avengers" ? <PersonalArtwork /> : null}
+              </>
             ) : null}
             <ThemeLibraryCard
               activeModes={modes}

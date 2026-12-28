@@ -55,6 +55,16 @@ Script tải bản đã build từ [Releases](../../releases), kiểm mã SHA-25
 
 **Nên biết trước khi tin.** Giao diện tùy chỉnh chạy với quyền của app desktop: nó đọc được hội thoại và chạy được lệnh. Chỉ cài nếu bạn tin người phát hành.
 
+## Bộ ảnh cá nhân
+
+Trên Windows hoặc macOS, mở **Settings → Appearance → Avengers → Import artwork ZIP**. Chọn một tệp ZIP chứa ảnh WebP tĩnh bạn có quyền sử dụng. T3 giữ ảnh trong hồ sơ cục bộ, tách khỏi thư mục giao diện mà trình cập nhật thay thế. Không cần nhập lại khi cập nhật trên cùng hồ sơ. Nếu đổi máy, đổi hồ sơ hoặc xóa dữ liệu trang, hãy nhập lại từ ZIP gốc. Dùng **Replace artwork ZIP** để đổi bộ hoặc **Remove** để quay về nền chuyển sắc và biểu tượng pixel.
+
+Đặt ảnh trực tiếp ở gốc ZIP, không bọc trong một thư mục nữa. Giới hạn 32 MiB cho cả gói và 8 MiB cho mỗi ảnh.
+
+- Bốn nền 3840 × 2160 mang tên `doom.webp`, `jarvis.webp`, `incursion.webp` và `wakanda.webp`.
+- Bốn ảnh 640 × 360 có cùng tên và thêm `-thumb` trước đuôi tệp, chẳng hạn `doom-thumb.webp`.
+- Thư mục `portraits/` chứa 64 ảnh 192 × 192. Tên tệp là giá trị `icon` trong danh sách [PORTRAITS](packages/shared/src/threadSprites.ts) kèm đuôi `.webp`.
+
 ## App phụ (tùy chọn, nên cài)
 
 Một số phần cần một app nhỏ chạy trên máy bạn, chỉ có cho macOS. Không cài thì chúng **tự ẩn**, phần còn lại vẫn dùng bình thường.
