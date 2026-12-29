@@ -34,6 +34,7 @@ import {
   pressNotice,
   readNotices,
 } from "./messages.logic";
+import { REFUSE_STUCK_PASSKEYS } from "./passkeys.logic";
 import { alertUser, markSeen, noteNotice, noteTitle, showMessages } from "./messagesStore";
 import { useAppsHere } from "./messagesSync";
 import { isPrivateView, SOCIAL_PROFILE, type View } from "./workspace.logic";
@@ -259,6 +260,7 @@ function WebPage(props: {
       }
     };
     const onReady = () => {
+      void webview.executeJavaScript(REFUSE_STUCK_PASSKEYS).catch(() => undefined);
       if (app !== null) recount(app);
       void listen();
     };
