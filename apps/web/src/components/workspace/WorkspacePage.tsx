@@ -20,6 +20,8 @@ import { DividerHandle } from "./DividerHandle";
 import { setStage, stageRect, threadDropArea, useDropPreview } from "./drag";
 import { Launcher } from "./Launcher";
 import { dividersOf, idsOf, MAX_PANELS, type Rect, rectsOf, type Template } from "./layout.logic";
+import { HUB_GROUP } from "./appHub.logic";
+import { useHasMessageBar } from "./MessageBar";
 import { AppIcon } from "./ViewIcon";
 import { WorkspaceStats } from "./WorkspaceStats";
 import { APPS, focusedOf, type View } from "./workspace.logic";
@@ -81,9 +83,13 @@ export function WorkspacePage() {
   const shown = idsOf(layout);
   const rects = rectsOf(layout);
   const focused = focusedOf(workspace);
-  const shortcuts = useAppGroups().groups.flatMap(({ apps }) =>
-    apps.flatMap((app) => (app.kind === "app" && !app.isHidden ? [app.app] : [])),
-  );
+  // The apps of the hub's group open from its button, so the bar does not list them again.
+  const hasHub = useHasMessageBar();
+  const shortcuts = useAppGroups()
+    .groups.filter(({ id }) => !(hasHub && id === HUB_GROUP))
+    .flatMap(({ apps }) =>
+      apps.flatMap((app) => (app.kind === "app" && !app.isHidden ? [app.app] : [])),
+    );
 
   const openFull = async (threadRef: ScopedThreadRef) => {
     isLeaving.current = true;
@@ -180,6 +186,17 @@ export function WorkspacePage() {
               }
             />
           ))}
+          {minimized.length > 0 ? (
+            <nav
+              aria-label="Panel đang thu nhỏ"
+              className={cn("flex shrink-0 gap-0.5", shortcuts.length > 0 && "ms-1 border-s ps-1")}
+            >
+              {minimized.map((id) => {
+                const view = views[id];
+                return view ? <MinimizedPanel key={id} id={id} view={view} /> : null;
+              })}
+            </nav>
+          ) : null}
         </div>
         <span className="shrink-0 text-muted-foreground text-xs tabular-nums @max-[30rem]/top:hidden">
           {shown.length}/{MAX_PANELS} panel
@@ -254,17 +271,6 @@ export function WorkspacePage() {
             : null}
         </div>
       </div>
-      {minimized.length > 0 ? (
-        <nav
-          aria-label="Panel đang thu nhỏ"
-          className="flex shrink-0 gap-1 overflow-x-auto border-t px-2 py-1.5"
-        >
-          {minimized.map((id) => {
-            const view = views[id];
-            return view ? <MinimizedPanel key={id} id={id} view={view} /> : null;
-          })}
-        </nav>
-      ) : null}
       <DropPreview />
     </SidebarInset>
   );
@@ -277,7 +283,7 @@ function MinimizedPanel({ id, view }: { readonly id: string; readonly view: View
     <Button
       size="sm"
       variant="ghost"
-      className="max-w-72 shrink-0"
+      className="max-w-48 shrink-0"
       aria-label={`Mở lại ${title}`}
       onClick={() => {
         restore(id);
