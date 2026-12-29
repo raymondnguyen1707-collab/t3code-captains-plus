@@ -37,7 +37,7 @@ const load = () => {
     return readInbox(null);
   }
 };
-export const useInbox = create<Inbox>(load);
+const useInbox = create<Inbox>(load);
 
 /** Starts from what is stored, because another window writes it too. */
 function write(to: (inbox: Inbox) => Inbox) {
