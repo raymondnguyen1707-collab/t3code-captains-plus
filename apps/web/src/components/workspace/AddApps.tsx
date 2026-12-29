@@ -9,7 +9,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { addLink, removeLink, toggleApp } from "./appGroups.logic";
 import { useAppGroups } from "./appGroupsStore";
 import { AppIcon, LinkIcon } from "./ViewIcon";
-import { webUrlOf } from "./workspace.logic";
+import { APPS, webUrlOf } from "./workspace.logic";
 
 const ROW =
   "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
@@ -18,7 +18,7 @@ const ROW =
 export function AddApps(props: { readonly trigger: ReactElement }) {
   const { groups, change } = useAppGroups();
   const apps = groups.flatMap((group) => group.apps);
-  const choices = apps.filter((app) => app.kind === "app" && app.isPrivate === true);
+  const choices = apps.filter((app) => app.kind === "app" && APPS[app.app].category === "Social");
   const links = apps.filter((app) => app.kind === "link");
   return (
     <Popover>

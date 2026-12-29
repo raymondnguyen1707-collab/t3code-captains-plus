@@ -31,13 +31,14 @@ interface App {
   /** Stays off until the user adds it. */
   readonly isExtra?: boolean;
 }
-const social = (name: string, url: string, isExtra = false): App => ({
+/** A site stays off until added. Messages are in the social hub, so a site is only for browsing. */
+const social = (name: string, url: string): App => ({
   name,
   url,
   category: "Social",
   shortcut: "",
   isPrivate: true,
-  isExtra,
+  isExtra: true,
 });
 const KNOWN_APPS = {
   chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/", category: "AI Tools", shortcut: "1" },
@@ -48,15 +49,15 @@ const KNOWN_APPS = {
     category: "AI Tools",
     shortcut: "2",
   },
-  x: { name: "X", url: "https://x.com/", category: "Social", shortcut: "3" },
+  x: { name: "X", url: "https://x.com/", category: "Social", shortcut: "3", isExtra: true },
   facebook: social("Facebook", "https://www.facebook.com/"),
   instagram: social("Instagram", "https://www.instagram.com/"),
   tiktok: social("TikTok", "https://www.tiktok.com/"),
-  youtube: social("YouTube", "https://www.youtube.com/", true),
-  threads: social("Threads", "https://www.threads.com/", true),
-  linkedin: social("LinkedIn", "https://www.linkedin.com/", true),
-  reddit: social("Reddit", "https://www.reddit.com/", true),
-  pinterest: social("Pinterest", "https://www.pinterest.com/", true),
+  youtube: social("YouTube", "https://www.youtube.com/"),
+  threads: social("Threads", "https://www.threads.com/"),
+  linkedin: social("LinkedIn", "https://www.linkedin.com/"),
+  reddit: social("Reddit", "https://www.reddit.com/"),
+  pinterest: social("Pinterest", "https://www.pinterest.com/"),
 } satisfies Readonly<Record<string, App>>;
 export type AppId = keyof typeof KNOWN_APPS;
 export const APPS: Readonly<Record<AppId, App>> = KNOWN_APPS;
