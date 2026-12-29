@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import { windowKey } from "~/appWindow";
 import { randomUUID } from "~/lib/utils";
+import { isHubPanel } from "./appHub.logic";
 import { isMessagePanel } from "./messages.logic";
 import { type Drop, type Layout, type Template } from "./layout.logic";
 import {
@@ -130,7 +131,8 @@ export const panelIdOf = (tabId: string) =>
 export const useTabs = create<Readonly<Record<string, DesktopPreviewTabState>>>(() => ({}));
 export function setTab(panelId: string, tab: DesktopPreviewTabState) {
   // Every window hears of every page.
-  if (!(panelId in useWorkspace.getState().views) && !isMessagePanel(panelId)) return;
+  const isKnown = panelId in useWorkspace.getState().views;
+  if (!isKnown && !isMessagePanel(panelId) && !isHubPanel(panelId)) return;
   useTabs.setState({ [panelId]: tab });
   if (tab.navStatus.kind !== "Success") return;
   const view = useWorkspace.getState().views[panelId];

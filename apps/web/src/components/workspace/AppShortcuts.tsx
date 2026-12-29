@@ -7,9 +7,11 @@ import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useSidebar } from "../ui/sidebar";
 import { AddApps } from "./AddApps";
+import { HUB_GROUP } from "./appHub.logic";
 import { toggleGroup } from "./appGroups.logic";
 import { AppGroupsDnd, groupDragId, useSortablePart } from "./AppGroupsDnd";
 import { type GroupedApp, type ShownGroup, useAppGroups } from "./appGroupsStore";
+import { useHasMessageBar } from "./MessageBar";
 import { AppIcon, LinkIcon, MessageIcon } from "./ViewIcon";
 import { focusedOf } from "./workspace.logic";
 import { open, openApp, useWorkspace } from "./workspaceStore";
@@ -28,17 +30,20 @@ export const GroupedAppIcon = (props: { readonly app: GroupedApp; readonly class
 /**
  * The user's apps in the sidebar. An open group has a line of its own. Folded ones are only their
  * names, side by side. Apps and groups can be dragged; the rest is done in Settings. Message apps
- * are in the top bar.
+ * are in the top bar, and so is the group of the app hub.
  */
 export function AppShortcuts() {
   const { groups, change } = useAppGroups();
+  const hasHub = useHasMessageBar();
   const shown = groups
     .map((group) => ({
       ...group,
       apps: group.apps.filter(({ kind, isHidden }) => kind !== "messages" && !isHidden),
     }))
     // Social keeps its line, which has the "+".
-    .filter(({ id, apps }) => id === "Social" || apps.length > 0);
+    .filter(
+      ({ id, apps }) => id === "Social" || (apps.length > 0 && !(hasHub && id === HUB_GROUP)),
+    );
   const isOnWorkspace = useLocation({
     select: ({ pathname }) => /^\/workspace\/?$/.test(pathname),
   });

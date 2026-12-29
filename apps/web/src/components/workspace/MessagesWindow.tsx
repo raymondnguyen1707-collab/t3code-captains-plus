@@ -77,7 +77,7 @@ const roomFor = () => {
   };
 };
 /** Follows the size of T3's own window. */
-function useRoom() {
+export function useRoom() {
   const [room, setRoom] = useState(roomFor);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the browser reports the window's size through an event
   useEffect(() => {
@@ -380,7 +380,7 @@ const EDGES = {
   both: "-bottom-2 -left-2 size-4 cursor-nesw-resize",
 };
 /** An edge to drag. It lies outside the window, because the page is drawn over the inside. */
-function SizeHandle({ edge }: { readonly edge: keyof typeof EDGES }) {
+export function SizeHandle({ edge }: { readonly edge: keyof typeof EDGES }) {
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.parentElement?.getBoundingClientRect();
     if (event.button !== 0 || !box) return;

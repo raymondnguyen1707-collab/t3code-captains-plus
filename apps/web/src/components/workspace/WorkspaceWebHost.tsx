@@ -20,6 +20,8 @@ import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useThreadContextDragGhost } from "../chat/threadContextDrag";
 import { useMacWork } from "../companion/companion";
+import { hubPanelId, isHubPanel } from "./appHub.logic";
+import { useAppHub } from "./appHubStore";
 import { hearNotice, recount } from "./inboxStore";
 import {
   type AccountId,
@@ -67,6 +69,7 @@ export function WorkspaceWebHost() {
     useShallow((state) => Object.keys(state.views).filter((id) => urlOf(state.views[id]) !== null)),
   );
   const running = useAppsHere();
+  const hubPages = useAppHub((state) => state.pages);
   const privatePages = useWorkspace(
     useShallow((state) => Object.keys(state.views).filter((id) => isPrivateView(state.views[id]))),
   );
@@ -82,8 +85,8 @@ export function WorkspaceWebHost() {
       previewBridge.onOpenLink(({ tabId, url }) => {
         const panelId = panelIdOf(tabId);
         if (panelId === null) return;
-        // The workspace may be off screen while he reads a conversation.
-        if (isMessagePanel(panelId)) window.desktopBridge?.openExternal(url);
+        // The workspace may be off screen while he reads a conversation or uses the hub.
+        if (isMessagePanel(panelId) || isHubPanel(panelId)) window.desktopBridge?.openExternal(url);
         else {
           // A link from a private page, a sign-in among them, stays in the same profile.
           const view = useWorkspace.getState().views[panelId];
@@ -113,6 +116,17 @@ export function WorkspaceWebHost() {
             profileId={privatePages.includes(id) ? SOCIAL_PROFILE : profileId}
           />
         ))}
+      {/* The hub's pages stay in the order they were opened in. */}
+      {hubPages.map((page) => (
+        <WebPage
+          key={page.key}
+          app={null}
+          panelId={hubPanelId(page.key)}
+          url={page.url}
+          environmentId={environmentId}
+          profileId={page.isPrivate ? SOCIAL_PROFILE : profileId}
+        />
+      ))}
       {/* Message apps run from the start, on screen or not. */}
       {running.toSorted().map((app) => (
         <WebPage
@@ -132,9 +146,13 @@ function WebPage(props: {
   readonly panelId: string;
   readonly environmentId: EnvironmentId;
   readonly profileId: string;
+  /** The address of a hub page, which lies over the panels like a message app. */
+  readonly url?: string;
 }) {
   const { app, panelId } = props;
+  const isOverPanels = app !== null || props.url !== undefined;
   const startUrl = () =>
+    props.url ??
     (app ? MESSAGE_APPS[appOf(app)].url : urlOf(useWorkspace.getState().views[panelId])) ??
     "about:blank";
   const tabId = tabIdOf(panelId);
@@ -315,8 +333,8 @@ function WebPage(props: {
         width: rect?.width ?? 1024,
         height: rect?.height ?? 768,
         borderRadius: `0 0 ${radius}px ${radius}px`,
-        // A message app is in a window over the panels.
-        zIndex: isShown ? (app === null ? 30 : 32) : -1,
+        // A message or hub app is in a window over the panels.
+        zIndex: isShown ? (isOverPanels ? 32 : 30) : -1,
         visibility: isShown ? "visible" : "hidden",
         pointerEvents: isShown && !isBusy && !isDragging ? "auto" : "none",
       }}

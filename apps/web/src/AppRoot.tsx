@@ -14,6 +14,7 @@ import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommand
 import { useStableCallback } from "./hooks/useStableCallback";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
+import { AppHubWindow } from "./components/workspace/AppHubWindow";
 import { MessagesWindow } from "./components/workspace/MessagesWindow";
 import { WorkspaceWebHost } from "./components/workspace/WorkspaceWebHost";
 import { ElectronBrowserHost } from "./browser/ElectronBrowserHost";
@@ -53,6 +54,7 @@ export function AppRoot({ router }: { readonly router: AppRouter }) {
         <ElectronBrowserHost />
         <WorkspaceWebHost />
         <MessagesWindow />
+        <AppHubWindow />
         <QuitHoldOverlay />
       </AppAtomRegistryProvider>
     </I18nProvider>
