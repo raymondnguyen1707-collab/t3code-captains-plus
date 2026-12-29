@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 
+import { entriesOf, type Block, type Meeting } from "@t3tools/shared/dayPlan";
+
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -31,9 +33,11 @@ import { useChosenLooks } from "../captains/sidebarOptions";
 import { LOOK_COLORS } from "../captains/sprites";
 import { lookFor, threadLook } from "../captains/threadBot.logic";
 import { useCaptainActions } from "../captains/useCaptainActions";
+import { readDay, readLark } from "../companion/companion";
 import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SidebarInset } from "../ui/sidebar";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
@@ -44,7 +48,9 @@ import {
   groupByTask,
   groupRoutines,
   isFrequent,
+  dayKey,
   placeRuns,
+  placeSpans,
   rangeText,
   routineKey,
   runsBetween,
@@ -58,6 +64,11 @@ import {
 } from "./calendar.logic";
 
 const HOUR_HEIGHT = 48;
+const SPAN_CLASS: Partial<Record<Block["kind"] | "meeting", string>> = {
+  focus: "border-primary bg-primary/15",
+  break: "border-success bg-success/15",
+  meeting: "border-destructive bg-destructive/20",
+};
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const OPENS_AT_HOUR = 7;
 const MONTH_LINES = 3;
@@ -263,6 +274,34 @@ export function CalendarPage() {
     if (isGrid) scroller.current?.scrollTo({ top: OPENS_AT_HOUR * HOUR_HEIGHT });
   }, [isGrid]);
 
+  const [ownRoutine, setOwnRoutine] = useState<ReadonlyArray<Block>>([]);
+  const [larkByDay, setLarkByDay] = useState<Readonly<Record<string, ReadonlyArray<Meeting>>>>({});
+  // ponytail: month stays automation-only. Lark is one call per day; add it there when a range call exists.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The day plan and Lark meetings come from the Companion app outside React; reads for a range no longer shown are dropped.
+  useEffect(() => {
+    if (layout === "month") return;
+    let stop = false;
+    const keys = shownDays(layout, anchor).map(dayKey);
+    void (async () => {
+      const [today, ...larks] = await Promise.all([
+        readDay(keys[0]!).catch(() => null),
+        ...keys.map((key) => readLark(key).catch(() => null)),
+      ]);
+      if (stop) return;
+      const next: Record<string, ReadonlyArray<Meeting>> = {};
+      keys.forEach((key, index) => {
+        next[key] = larks[index]?.events ?? [];
+      });
+      setOwnRoutine(today?.routine ?? []);
+      setLarkByDay(next);
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [layout, anchor]);
+  const spansOn = (day: number) =>
+    placeSpans(entriesOf(new Date(day), ownRoutine, larkByDay[dayKey(day)] ?? []), HOUR_HEIGHT);
+
   const event = (run: CalendarRun, style: CSSProperties, isShort: boolean) => {
     const { look } = viewOf(run.routine);
     const isPast = run.state === "done" || run.state === "failed";
@@ -341,6 +380,13 @@ export function CalendarPage() {
           {days.map((day) => (
             <div key={day} className="grid border-s">
               {dayName(day)}
+              {spansOn(day)
+                .filter((span) => span.allDay)
+                .map((span) => (
+                  <span key={span.id} className="truncate px-2 pb-1 text-2xs text-destructive">
+                    {span.title}
+                  </span>
+                ))}
             </div>
           ))}
         </div>
@@ -393,10 +439,40 @@ export function CalendarPage() {
                 style={{ top: hour * HOUR_HEIGHT }}
               />
             ))}
+            {spansOn(day).map((span) =>
+              span.allDay ? null : (
+                <Tooltip key={span.id}>
+                  <TooltipTrigger
+                    render={
+                      <a
+                        href={span.link ?? undefined}
+                        data-calendar-span={span.kind}
+                        style={{
+                          position: "absolute",
+                          insetInlineStart: span.kind === "meeting" ? "38%" : 2,
+                          insetInlineEnd: 2,
+                          top: span.top,
+                          height: span.height,
+                          zIndex: span.kind === "meeting" ? 2 : 0,
+                        }}
+                        className={cn(
+                          "overflow-hidden rounded-sm border-s-3 px-1.5 text-left text-xs leading-tight text-foreground",
+                          span.link ? "hover:brightness-95" : "pointer-events-none",
+                          SPAN_CLASS[span.kind] ?? "border-muted-foreground bg-muted/60",
+                        )}
+                      />
+                    }
+                  >
+                    <span className="block truncate font-medium">{span.title}</span>
+                  </TooltipTrigger>
+                  <TooltipPopup>{span.title}</TooltipPopup>
+                </Tooltip>
+              ),
+            )}
             {placeRuns(runsOn(day), day, HOUR_HEIGHT).map(({ run, top, height }) =>
               event(
                 run,
-                { position: "absolute", insetInline: 3, top, height, zIndex: 1 },
+                { position: "absolute", insetInline: 3, top, height, zIndex: 3 },
                 height < 30,
               ),
             )}

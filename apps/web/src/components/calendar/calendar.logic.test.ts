@@ -1,12 +1,15 @@
 import type { ScheduledTask, ScheduledTaskSchedule } from "@t3tools/contracts";
+import type { Block, Meeting } from "@t3tools/shared/dayPlan";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DEFAULT_ROUTINE, type Routine, routineSchedule } from "../captains/routines";
+import { entriesOf } from "../myday/myday.logic";
 import {
   clock,
   groupByTask,
   groupRoutines,
   placeRuns,
+  placeSpans,
   rangeText,
   runsBetween,
   scheduleText,
@@ -142,5 +145,35 @@ describe("calendar", () => {
     expect(whenText(at(24, 16, 45), NOW)).toBe("Hôm nay 16:45");
     expect(whenText(at(27, 21), NOW)).toBe("CN 27/12 21:00");
     expect(untilText(at(24, 16, 45), NOW)).toBe("còn 2 giờ 45 phút");
+  });
+
+  it("places a deep-work block and a Lark meeting on the hour grid", () => {
+    const day = new Date(2026, 11, 29);
+    const routine = [
+      {
+        id: "focus-am",
+        title: "Làm việc sâu",
+        kind: "focus",
+        days: [2],
+        start: "08:30",
+        end: "12:00",
+      },
+    ] as ReadonlyArray<Block>;
+    const events = [
+      {
+        id: "1",
+        title: "Kevin",
+        start: new Date(2026, 11, 29, 19, 0).toISOString(),
+        end: new Date(2026, 11, 29, 19, 30).toISOString(),
+        link: null,
+        meeting: null,
+      },
+    ] as ReadonlyArray<Meeting>;
+    const placed = placeSpans(entriesOf(day, routine, events), 48);
+    expect(placed.find((span) => span.id === "focus-am")).toMatchObject({
+      top: 8.5 * 48,
+      allDay: false,
+    });
+    expect(placed.find((span) => span.id === "lark:1")?.top).toBe(19 * 48);
   });
 });

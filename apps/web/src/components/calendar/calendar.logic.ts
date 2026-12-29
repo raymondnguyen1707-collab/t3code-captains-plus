@@ -1,5 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This page belongs to a personal fork and is Vietnamese by design. */
 import { reportedScheduledRunStatus, type ScheduledTaskSchedule } from "@t3tools/contracts";
+import type { Entry } from "@t3tools/shared/dayPlan";
 
 import { dayStart, isLive, type Routine, weekdayIn } from "../captains/routines";
 
@@ -113,6 +114,45 @@ export function placeRuns(
       return crowded.slice(start, end + 1).some(Boolean) ? SHORT : FULL;
     }),
   );
+}
+
+export interface PlacedSpan {
+  readonly id: string;
+  readonly title: string;
+  readonly top: number;
+  readonly height: number;
+  readonly kind: Entry["kind"];
+  readonly link: string | null;
+  /** A Lark all-day event. It is a chip, not a bar down the whole day. */
+  readonly allDay: boolean;
+}
+
+const DAY_MINUTES = 24 * 60;
+
+/** Own blocks and Lark meetings, in the same hour scale as `placeRuns`. */
+export function placeSpans(entries: ReadonlyArray<Entry>, hourHeight: number): PlacedSpan[] {
+  return entries.flatMap((entry) => {
+    const minutes = entry.to - entry.from;
+    if (minutes <= 0) return [];
+    const allDay = entry.from === 0 && entry.to >= DAY_MINUTES;
+    return [
+      {
+        id: entry.id,
+        title: entry.title,
+        top: allDay ? 0 : (entry.from / 60) * hourHeight,
+        height: allDay ? 0 : Math.max((minutes / 60) * hourHeight - 2, 16),
+        kind: entry.kind,
+        link: entry.link,
+        allDay,
+      },
+    ];
+  });
+}
+
+export function dayKey(at: number): string {
+  const date = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export type CalendarLayout = "day" | "week" | "month";
