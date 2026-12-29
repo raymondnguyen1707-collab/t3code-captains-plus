@@ -56,6 +56,8 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import { toastManager } from "./ui/toast";
+import { HUB_GUEST_SHORTCUTS } from "./workspace/appHub.logic";
+import { useAppHub } from "./workspace/appHubStore";
 import { readIssueListPreferences } from "./issue/issueListPreferences";
 import { readPullRequestListPreferences } from "./pullRequest/pullRequestListPreferences";
 import { readWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
@@ -409,6 +411,7 @@ export function ReopenClosedViewShortcut() {
     };
   }, [keybindings, previewOpen, rightPanelOpen, terminalOpen]);
 
+  const isHubOpen = useAppHub((state) => state.isOpen);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers forwarded shortcut chords with the desktop preview bridge and clears them on cleanup
   useEffect(() => {
     const preview = window.desktopBridge?.preview;
@@ -432,19 +435,21 @@ export function ReopenClosedViewShortcut() {
       ...PREVIEW_FORWARDED_COMMANDS,
     ];
     void preview
-      .setForwardedShortcuts(
-        commands.flatMap((command) =>
+      .setForwardedShortcuts([
+        // First match wins, and the popup lies over everything while it is open.
+        ...(isHubOpen ? HUB_GUEST_SHORTCUTS : []),
+        ...commands.flatMap((command) =>
           effectiveShortcutsForCommand(keybindings, command, options).map((shortcut) => ({
             command,
             shortcut,
           })),
         ),
-      )
+      ])
       .catch(() => undefined);
     return () => {
       void preview.setForwardedShortcuts([]).catch(() => undefined);
     };
-  }, [hasHistory, keybindings, terminalOpen]);
+  }, [hasHistory, isHubOpen, keybindings, terminalOpen]);
 
   return null;
 }

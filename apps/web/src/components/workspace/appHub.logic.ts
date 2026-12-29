@@ -1,3 +1,4 @@
+import type { PreviewForwardedShortcut } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 import { windowKey } from "~/appWindow";
@@ -66,3 +67,28 @@ const plain = (words: string) =>
 /** Whether the typed words are in one of the texts, with or without Vietnamese marks. */
 export const matchesQuery = (query: string, ...texts: ReadonlyArray<string | undefined>) =>
   plain(texts.join(" ")).includes(plain(query.trim()));
+
+const guestCommand = (key: string) => `script.pati-hub-${key}.run` as const;
+const GUEST_KEYS = ["k", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+/**
+ * The chords of the popup that a focused page hands back, as it would otherwise keep them. The
+ * desktop app only takes command names it knows, and a script name is one it lets anyone choose.
+ */
+export const HUB_GUEST_SHORTCUTS: ReadonlyArray<PreviewForwardedShortcut> = GUEST_KEYS.map(
+  (key) => ({
+    command: guestCommand(key),
+    shortcut: {
+      key,
+      modKey: true,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+    },
+  }),
+);
+
+/** The key a page handed back, or null for any other menu action. */
+export const hubGuestKey = (action: string) =>
+  GUEST_KEYS.find((key) => guestCommand(key) === action) ?? null;

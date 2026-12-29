@@ -1,14 +1,14 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This page belongs to a personal fork and is Vietnamese by design. */
 import { useNavigate } from "@tanstack/react-router";
 import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useEffectEvent, useRef } from "react";
 
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { sectionsOf } from "./appHub.logic";
+import { hubGuestKey, sectionsOf } from "./appHub.logic";
 import { HubMark } from "./appHubMark";
 import {
   hideAppHub,
@@ -68,6 +68,29 @@ function OpenHub() {
     if (shown === undefined && !isFinding) root.current?.focus();
   }, [shown, isFinding]);
 
+  /** ⌘K and ⌘0–9. False when the popup has nothing on that key. */
+  const runChord = (key: string) => {
+    if (key === "k") setHubFinding(!isFinding);
+    else if (key === "0") showHubHome();
+    else {
+      const app = /^[1-9]$/.test(key) ? ordered[Number(key) - 1] : undefined;
+      if (!app) return false;
+      showHubApp(app);
+    }
+    return true;
+  };
+
+  const onGuestAction = useEffectEvent((action: string) => {
+    const key = hubGuestKey(action);
+    if (key === null) return;
+    // The page holds the keyboard until it is taken from it.
+    (document.activeElement as HTMLElement | null)?.blur();
+    root.current?.focus();
+    runChord(key);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hears the chords the desktop app hands back from a focused page
+  useEffect(() => window.desktopBridge?.onMenuAction((action) => onGuestAction(action)), []);
+
   const onKeyDown = (event: ReactKeyboardEvent) => {
     // Menus live elsewhere in the document, and their keys are their own.
     if (!event.currentTarget.contains(event.target as Node)) return;
@@ -80,18 +103,7 @@ function OpenHub() {
       return isFinding ? setHubFinding(false) : hideAppHub();
     }
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-    if (event.key.toLowerCase() === "k") {
-      take();
-      setHubFinding(!isFinding);
-    } else if (event.key === "0") {
-      take();
-      showHubHome();
-    } else if (/^[1-9]$/.test(event.key)) {
-      const app = ordered[Number(event.key) - 1];
-      if (!app) return;
-      take();
-      showHubApp(app);
-    }
+    if (runChord(event.key.toLowerCase())) take();
   };
 
   return (

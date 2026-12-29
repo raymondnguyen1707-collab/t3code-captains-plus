@@ -48,6 +48,16 @@ function copyAddress(url: string) {
   );
 }
 
+/**
+ * Left to itself the keyboard goes to the first button of the rail, with its hint open, once a menu
+ * closes or a button is gone. The popup takes it, so that its keys still work.
+ */
+function keepKeyboard() {
+  const popup = document.querySelector<HTMLElement>('[role="dialog"][aria-label="PATI Hub"]');
+  window.requestAnimationFrame(() => popup?.focus());
+  return false;
+}
+
 /** The bar and the real page of one app. */
 export function HubPane(props: {
   readonly app: ListedHubApp;
@@ -120,7 +130,8 @@ export function HubPane(props: {
             page.url !== null && togglePin({ appKey: app.key, title: page.title, url: page.url }),
           page.url === null,
         )}
-        {isSplit ? null : (
+        {/* Stays mounted after a split, so that its menu closes and says where focus goes. */}
+        <span className={isSplit ? "hidden" : "contents"}>
           <Menu>
             {hint(
               "Chia đôi",
@@ -130,7 +141,7 @@ export function HubPane(props: {
                 <Columns2Icon />
               </MenuTrigger>,
             )}
-            <MenuPopup align="end">
+            <MenuPopup align="end" finalFocus={keepKeyboard}>
               {apps
                 .filter((other) => other.key !== app.key)
                 .map((other) => (
@@ -141,7 +152,7 @@ export function HubPane(props: {
                 ))}
             </MenuPopup>
           </Menu>
-        )}
+        </span>
         {isSplit ? null : (
           <>
             {action(
@@ -170,7 +181,7 @@ export function HubPane(props: {
               {isSplit ? null : <span className="@max-3xl:hidden">Gửi cho agent</span>}
             </MenuTrigger>,
           )}
-          <MenuPopup align="end">
+          <MenuPopup align="end" finalFocus={keepKeyboard}>
             <HandOverItems
               page={{ title: page.title, url: address }}
               onThread={() => {
@@ -185,7 +196,12 @@ export function HubPane(props: {
             </MenuItem>
           </MenuPopup>
         </Menu>
-        {isSplit ? action("Bỏ khung này", <XIcon />, () => closeHubPane(app.key)) : null}
+        {isSplit
+          ? action("Bỏ khung này", <XIcon />, () => {
+              keepKeyboard();
+              closeHubPane(app.key);
+            })
+          : null}
       </div>
       <div className={cn("relative flex min-h-0 flex-1", isCovered && "invisible")}>
         {isRunning ? (
