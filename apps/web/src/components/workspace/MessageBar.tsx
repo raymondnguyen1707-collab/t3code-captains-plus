@@ -1,12 +1,13 @@
 /* oxlint-disable t3code/no-untranslated-copy -- This page belongs to a personal fork and is Vietnamese by design. */
-import { LayoutGridIcon, MessageCircleIcon } from "lucide-react";
+import { MessageCircleIcon } from "lucide-react";
 
 import { isElectron } from "~/env";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Toggle } from "../ui/toggle";
-import { hideAppHub, showHubApp, useAppHub, useHubApps } from "./appHubStore";
+import { HubMark } from "./appHubMark";
+import { hideAppHub, openAppHub, useAppHub, useHubApps } from "./appHubStore";
 import { useUnread } from "./inboxStore";
 import { badge } from "./HubSidebar";
 import { hideMessages, showInbox, useMessageWindow } from "./messagesStore";
@@ -16,13 +17,11 @@ export function useHasMessageBar() {
   return useOwnerWindow() === window && isElectron;
 }
 
-/** The button of the app hub. It opens on the app last shown. */
+/** The button of the app hub. It opens on what was last on screen. */
 function HubButton() {
-  const apps = useHubApps();
+  const hasApps = useHubApps().length > 0;
   const isOpen = useAppHub((state) => state.isOpen);
-  const selected = useAppHub((state) => state.selected);
-  const app = apps.find(({ key }) => key === selected) ?? apps[0];
-  if (!app) return null;
+  if (!hasApps) return null;
   return (
     <SharedTooltipTrigger
       side="bottom"
@@ -35,9 +34,9 @@ function HubButton() {
         className="shrink-0 [-webkit-app-region:no-drag]"
         aria-label="PATI Hub"
         pressed={isOpen}
-        onPressedChange={(pressed) => (pressed ? showHubApp(app) : hideAppHub())}
+        onPressedChange={(pressed) => (pressed ? openAppHub() : hideAppHub())}
       >
-        <LayoutGridIcon className="size-4" />
+        <HubMark className="size-4" />
       </Toggle>
     </SharedTooltipTrigger>
   );

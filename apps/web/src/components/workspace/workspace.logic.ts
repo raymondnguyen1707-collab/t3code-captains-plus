@@ -1,6 +1,7 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { DraftId } from "../../composerDraftStore";
+import type { HubSection } from "./appHub.logic";
 import {
   arrange,
   type Drop,
@@ -30,6 +31,10 @@ interface App {
   readonly isPrivate?: boolean;
   /** Stays off until the user adds it. */
   readonly isExtra?: boolean;
+  /** One line about the app, on the first page of the app hub. */
+  readonly description?: string;
+  /** The part of the app hub it belongs to. */
+  readonly section?: HubSection;
 }
 /** A site stays off until added. Messages are in the social hub, so a site is only for browsing. */
 const social = (name: string, url: string): App => ({

@@ -420,10 +420,16 @@ function PanelMenu(props: {
 }
 
 /** Sends the page to an agent: one with a panel here, or a new one. */
-function HandOverItems({
+export function HandOverItems({
   page,
+  onThread,
+  onChosen,
 }: {
   readonly page: { readonly title: string; readonly url: string };
+  /** After the page went to a thread that has a panel. */
+  readonly onThread?: () => void;
+  /** As soon as a thread is picked, a new one too. */
+  readonly onChosen?: () => void;
 }) {
   const { toThread, toNewThread } = useAgentHandOver();
   const threads = useWorkspace(
@@ -437,10 +443,20 @@ function HandOverItems({
           <HandOverItem
             key={view.threadId}
             threadRef={scopeThreadRef(view.environmentId, view.threadId)}
-            onChoose={(threadRef) => void toThread(threadRef, page)}
+            onChoose={(threadRef) => {
+              onChosen?.();
+              void toThread(threadRef, page);
+              onThread?.();
+            }}
           />
         ))}
-        <MenuItem disabled={toNewThread === null} onClick={() => void toNewThread?.(page)}>
+        <MenuItem
+          disabled={toNewThread === null}
+          onClick={() => {
+            onChosen?.();
+            void toNewThread?.(page);
+          }}
+        >
           Thread mới
         </MenuItem>
       </MenuGroup>

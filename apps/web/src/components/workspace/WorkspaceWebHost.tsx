@@ -53,6 +53,10 @@ import {
 
 type Webview = HTMLElementTagNameMap["webview"] & {
   readonly executeJavaScript: (code: string) => Promise<unknown>;
+  readonly capturePage: () => Promise<{
+    readonly isEmpty: () => boolean;
+    readonly resize: (size: { readonly width: number }) => { readonly toDataURL: () => string };
+  }>;
 };
 
 /**
@@ -360,8 +364,19 @@ function WebPage(props: {
 const urlOf = (view: View | undefined): string | null =>
   view?.kind === "app" || view?.kind === "web" ? view.url : null;
 
+const webviewOf = (panelId: string) =>
+  document.querySelector<Webview>(`[data-workspace-web="${CSS.escape(panelId)}"] webview`);
+
 /** Moves the keyboard into the page of a panel. */
-export const focusWebPage = (panelId: string) =>
-  document
-    .querySelector<HTMLElement>(`[data-workspace-web="${CSS.escape(panelId)}"] webview`)
-    ?.focus();
+export const focusWebPage = (panelId: string) => webviewOf(panelId)?.focus();
+
+/** A small picture of a page on screen, in memory only. Null when there is none to take. */
+export async function snapshotWebPage(panelId: string) {
+  try {
+    const image = await webviewOf(panelId)?.capturePage();
+    return !image || image.isEmpty() ? null : image.resize({ width: 360 }).toDataURL();
+  } catch {
+    // The page is not attached, or went away.
+    return null;
+  }
+}

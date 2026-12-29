@@ -20,6 +20,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { AssistantHost } from "../components/assistant/AssistantHost";
+import { AppHubWindow } from "../components/workspace/AppHubWindow";
 import { WorkspaceAtStart } from "../components/workspace/WorkspaceAtStart";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
@@ -229,6 +230,8 @@ function RootRouteBranch() {
       <AddProjectToMachineDialogHost />
       <AssistantHost />
       <WorkspaceAtStart />
+      {/* Inside the router: it can send a page to a new thread. */}
+      <AppHubWindow />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
     </>
