@@ -42,14 +42,12 @@ const KNOWN_APPS = {
     url: "https://www.messenger.com/",
     category: "Messaging",
     unread: LEADING_COUNT,
-    isExtra: true,
   },
   instagram: {
     name: "Instagram",
     url: "https://www.instagram.com/direct/inbox/",
     category: "Messaging",
     unread: LEADING_COUNT,
-    isExtra: true,
   },
   discord: {
     name: "Discord",
@@ -78,14 +76,12 @@ const KNOWN_APPS = {
     url: "https://x.com/i/chat",
     category: "Messaging",
     unread: LEADING_COUNT,
-    isExtra: true,
   },
   tiktokdm: {
     name: "TikTok",
     url: "https://www.tiktok.com/messages",
     category: "Messaging",
     unread: LEADING_COUNT,
-    isExtra: true,
   },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
