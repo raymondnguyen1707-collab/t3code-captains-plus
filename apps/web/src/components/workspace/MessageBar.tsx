@@ -6,7 +6,7 @@ import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Toggle } from "../ui/toggle";
 import { useUnread } from "./inboxStore";
-import { badge } from "./MessageInbox";
+import { badge } from "./HubSidebar";
 import { hideMessages, showInbox, useMessageWindow } from "./messagesStore";
 
 /** The pages of the apps need the desktop app, and live in an app window. */

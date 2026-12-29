@@ -72,20 +72,100 @@ const KNOWN_APPS = {
     unread: LEADING_COUNT,
     isExtra: true,
   },
+  // Not "x" and "tiktok": those ids name the feeds in the workspace, which the assistant opens.
+  xchat: {
+    name: "X",
+    url: "https://x.com/i/chat",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
+  tiktokdm: {
+    name: "TikTok",
+    url: "https://www.tiktok.com/messages",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
 } satisfies Readonly<Record<string, MessageApp>>;
 export type MessageAppId = keyof typeof KNOWN_APPS;
 export const MESSAGE_APPS: Readonly<Record<MessageAppId, MessageApp>> = KNOWN_APPS;
 export const MESSAGE_APP_IDS = Object.keys(KNOWN_APPS) as ReadonlyArray<MessageAppId>;
 
+/** One sign-in to an app. The first is named like the app, further ones `app~2`, `app~3`. */
+export type AccountId = MessageAppId | `${MessageAppId}~${number}`;
+export const appOf = (account: AccountId) => account.split("~")[0] as MessageAppId;
+const ACCOUNT = /^([a-z]+)(?:~([2-9]|[1-9]\d+))?$/;
+export function readAccount(value: unknown): AccountId | null {
+  if (typeof value !== "string") return null;
+  const app = ACCOUNT.exec(value)?.[1];
+  return MESSAGE_APP_IDS.some((known) => known === app) ? (value as AccountId) : null;
+}
+
+export interface Accounts {
+  /** Sign-ins added beside an app's first. */
+  readonly added: ReadonlyArray<AccountId>;
+  /** What the user calls an account. */
+  readonly names: Readonly<Partial<Record<AccountId, string>>>;
+}
+export const NO_ACCOUNTS: Accounts = { added: [], names: {} };
+const MAX_NAME = 40;
+/** The accounts as they were stored, leaving out what makes no sense. */
+export function readAccounts(stored: unknown): Accounts {
+  if (typeof stored !== "object" || stored === null) return NO_ACCOUNTS;
+  const { added, names } = stored as Record<string, unknown>;
+  return {
+    added: Array.isArray(added)
+      ? [...new Set(added.flatMap((value) => readAccount(value) ?? []))].filter(
+          (account) => account !== appOf(account),
+        )
+      : [],
+    names: Object.fromEntries(
+      Object.entries(typeof names === "object" && names !== null ? names : {}).flatMap(
+        ([account, name]) =>
+          readAccount(account) && typeof name === "string"
+            ? [[account, name.slice(0, MAX_NAME)]]
+            : [],
+      ),
+    ),
+  };
+}
+/** The accounts of one app, the first sign-in first. */
+export const accountsOf = (app: MessageAppId, { added }: Accounts): ReadonlyArray<AccountId> => [
+  app,
+  ...added.filter((account) => appOf(account) === app),
+];
+/** The id for one more sign-in to an app. */
+export function nextAccount(app: MessageAppId, { added }: Accounts): AccountId {
+  let number = 2;
+  while (added.includes(`${app}~${number}`)) number += 1;
+  return `${app}~${number}`;
+}
+export function renamed(accounts: Accounts, account: AccountId, name: string): Accounts {
+  const { [account]: _, ...names } = accounts.names;
+  const trimmed = name.trim().slice(0, MAX_NAME);
+  return { ...accounts, names: trimmed ? { ...names, [account]: trimmed } : names };
+}
+/** What the user calls an account, or its number among the app's accounts. */
+export const accountName = (account: AccountId, accounts: Accounts) =>
+  accounts.names[account] ??
+  `Tài khoản ${accountsOf(appOf(account), accounts).indexOf(account) + 1}`;
+/** The app, and which account where there is something to tell apart. */
+export function accountLabel(account: AccountId, accounts: Accounts) {
+  const app = appOf(account);
+  const isPlain = !accounts.names[account] && accountsOf(app, accounts).length === 1;
+  return isPlain
+    ? MESSAGE_APPS[app].name
+    : `${MESSAGE_APPS[app].name} · ${accountName(account, accounts)}`;
+}
+
 export interface WindowSize {
   readonly width: number;
   readonly height: number;
 }
-/** Wide enough for a chat app's list of conversations beside the open one. */
-export const CHAT_SIZE: WindowSize = { width: 1080, height: 780 };
-/** What came in needs only a column. */
-export const INBOX_SIZE: WindowSize = { width: 400, height: 640 };
-const SMALLEST: WindowSize = { width: 380, height: 360 };
+/** Most of T3's window: the accounts beside a chat app at its full width. */
+export const HUB_SIZE: WindowSize = { width: 1440, height: 2000 };
+const SMALLEST: WindowSize = { width: 640, height: 420 };
 const within = (value: number, min: number, max: number) =>
   Math.round(Math.max(min, Math.min(value, max)));
 /** A size that is no smaller than a conversation needs and no larger than its room. */
@@ -104,16 +184,22 @@ export function readSize(value: unknown): WindowSize | null {
 
 const PANEL_PREFIX = "messages-";
 /** Names the page of an app the way the panels of the workspace are named. */
-export const messagePanelId = (app: MessageAppId) => windowKey(`${PANEL_PREFIX}${app}`);
+export const messagePanelId = (account: AccountId) => windowKey(`${PANEL_PREFIX}${account}`);
 /** Whether this is a message app of this window. The desktop tells every window of every page. */
-export const isMessagePanel = (panelId: string) =>
-  MESSAGE_APP_IDS.some((app) => messagePanelId(app) === panelId);
+export function isMessagePanel(panelId: string) {
+  if (!panelId.startsWith(PANEL_PREFIX)) return false;
+  const account = readAccount(panelId.slice(PANEL_PREFIX.length).split("@")[0]);
+  return account !== null && messagePanelId(account) === panelId;
+}
 
 /**
  * The browser profile of these pages. Agents browse with the user's own profile, so a sign-in kept
  * here is one they cannot open messages with.
  */
 export const MESSAGES_PROFILE = "captains-messages";
+/** First sign-ins share one profile. A further account needs cookies of its own. */
+export const accountProfile = (account: AccountId) =>
+  account === appOf(account) ? MESSAGES_PROFILE : `${MESSAGES_PROFILE}:${account}`;
 
 export function unreadIn(app: MessageAppId, title: string): number {
   const found = MESSAGE_APPS[app].unread.exec(title.trim());

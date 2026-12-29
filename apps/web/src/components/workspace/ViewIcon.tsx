@@ -62,6 +62,8 @@ const MESSAGE_ICONS: Readonly<Record<MessageAppId, string>> = {
   discord,
   googlechat,
   microsoftteams,
+  xchat: x,
+  tiktokdm: tiktok,
 };
 
 export function MessageIcon(props: {

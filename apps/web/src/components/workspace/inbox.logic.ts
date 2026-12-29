@@ -1,10 +1,13 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { MESSAGE_APP_IDS, type MessageAppId } from "./messages.logic";
+import { type AccountId, appOf, type MessageAppId, readAccount } from "./messages.logic";
+
+const Account = Schema.declare((value): value is AccountId => readAccount(value) !== null);
 
 const Conversation = Schema.Struct({
-  app: Schema.Literals(MESSAGE_APP_IDS),
+  /** The account: the app's own id for its first sign-in. */
+  app: Account,
   /** The title of the page's notice: a person, or a group. */
   sender: Schema.String,
   preview: Schema.String,
@@ -17,6 +20,9 @@ const Conversation = Schema.Struct({
   picture: Schema.optionalKey(Schema.String),
   /** Read here while the app still counts it. */
   isDismissed: Schema.optionalKey(Schema.Boolean),
+  isPinned: Schema.optionalKey(Schema.Boolean),
+  /** Put away here, until its next message. */
+  isArchived: Schema.optionalKey(Schema.Boolean),
 });
 export type Conversation = typeof Conversation.Type;
 
@@ -37,7 +43,7 @@ export const readInbox = (stored: string | null): Inbox =>
 type Key = Pick<Conversation, "app" | "sender">;
 const isSame = (a: Key, b: Key) => a.app === b.app && a.sender === b.sender;
 
-const dismiss = (inbox: Inbox, app: MessageAppId, by: number): Inbox["dismissed"] => ({
+const dismiss = (inbox: Inbox, app: AccountId, by: number): Inbox["dismissed"] => ({
   ...inbox.dismissed,
   [app]: Math.max(0, (inbox.dismissed[app] ?? 0) + by),
 });
@@ -48,12 +54,12 @@ export function receive(
   isSeen: boolean,
 ): Inbox {
   const before = inbox.conversations.find((other) => isSame(other, message));
-  const { isDismissed: _, ...kept } = before ?? {};
+  const { isDismissed: _, isArchived: __, ...kept } = before ?? {};
   return {
     conversations: [
       { ...kept, ...message, unread: isSeen ? 0 : (before?.unread ?? 0) + 1 },
       ...inbox.conversations.filter((other) => other !== before),
-    ].slice(0, MOST),
+    ].filter((other, index) => index < MOST || other.isPinned),
     // Its new message counts again.
     dismissed: before?.isDismissed ? dismiss(inbox, message.app, -1) : inbox.dismissed,
   };
@@ -84,10 +90,19 @@ export function setRead(inbox: Inbox, key: Key, isRead: boolean, count: number):
   };
 }
 
+export const setPinned = (inbox: Inbox, key: Key, isPinned: boolean): Inbox =>
+  change(inbox, key, ({ isPinned: _, ...old }) => (isPinned ? { ...old, isPinned } : old));
+
+/** Putting a conversation away also reads it. */
+export const setArchived = (inbox: Inbox, key: Key, isArchived: boolean, count: number): Inbox =>
+  change(isArchived ? setRead(inbox, key, true, count) : inbox, key, ({ isArchived: _, ...old }) =>
+    isArchived ? { ...old, isArchived } : old,
+  );
+
 export function readAll(
   inbox: Inbox,
-  apps: ReadonlyArray<MessageAppId>,
-  countOf: (app: MessageAppId) => number,
+  apps: ReadonlyArray<AccountId>,
+  countOf: (app: AccountId) => number,
 ): Inbox {
   return {
     conversations: inbox.conversations.map((other) =>
@@ -103,13 +118,13 @@ export function readAll(
 }
 
 /** Marks read the part of an app's count that no notice told T3 about. */
-export const dismissUnheard = (inbox: Inbox, app: MessageAppId, unheard: number): Inbox => ({
+export const dismissUnheard = (inbox: Inbox, app: AccountId, unheard: number): Inbox => ({
   ...inbox,
   dismissed: dismiss(inbox, app, unheard),
 });
 
 /** The app's own count went down: it was read there. */
-export function lowerCount(inbox: Inbox, app: MessageAppId, count: number): Inbox {
+export function lowerCount(inbox: Inbox, app: AccountId, count: number): Inbox {
   const dismissed = Math.min(inbox.dismissed[app] ?? 0, count);
   const isDone = (other: Conversation) => count === 0 && other.app === app && other.unread > 0;
   if (dismissed === (inbox.dismissed[app] ?? 0) && !inbox.conversations.some(isDone)) return inbox;
@@ -121,7 +136,7 @@ export function lowerCount(inbox: Inbox, app: MessageAppId, count: number): Inbo
   };
 }
 
-export const dropApp = (inbox: Inbox, app: MessageAppId): Inbox => ({
+export const dropApp = (inbox: Inbox, app: AccountId): Inbox => ({
   conversations: inbox.conversations.filter((other) => other.app !== app),
   dismissed: { ...inbox.dismissed, [app]: 0 },
 });
@@ -130,7 +145,7 @@ export const dropApp = (inbox: Inbox, app: MessageAppId): Inbox => ({
  * What is unread in an app: the conversations heard here, or the app's own count when that is
  * higher. `unheard` is the part of the count that no notice told T3 about.
  */
-export function unreadOf(inbox: Inbox, app: MessageAppId, count: number) {
+export function unreadOf(inbox: Inbox, app: AccountId, count: number) {
   const heard = inbox.conversations.filter((other) => other.app === app && other.unread > 0).length;
   const total = Math.max(heard, count - (inbox.dismissed[app] ?? 0));
   return { total, unheard: total - heard };
@@ -140,21 +155,32 @@ export function unreadOf(inbox: Inbox, app: MessageAppId, count: number) {
 const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
 
+export type InboxView = "all" | "unread" | "pinned" | "archived";
+const IN_VIEW: Readonly<Record<InboxView, (conversation: Conversation) => boolean>> = {
+  all: (other) => !other.isArchived,
+  unread: (other) => !other.isArchived && other.unread > 0,
+  pinned: (other) => !other.isArchived && other.isPinned === true,
+  archived: (other) => other.isArchived === true,
+};
+
+/** Pinned first, then newest. `app` takes every account of that app. */
 export function findConversations(
   inbox: Inbox,
   filter: {
     readonly query: string;
-    readonly isUnreadOnly: boolean;
+    readonly view: InboxView;
     readonly app: MessageAppId | null;
   },
 ): ReadonlyArray<Conversation> {
   const query = plain(filter.query.trim());
-  return inbox.conversations.filter(
-    (other) =>
-      (filter.app === null || other.app === filter.app) &&
-      (!filter.isUnreadOnly || other.unread > 0) &&
-      plain(`${other.sender} ${other.preview}`).includes(query),
-  );
+  return inbox.conversations
+    .filter(
+      (other) =>
+        (filter.app === null || appOf(other.app) === filter.app) &&
+        IN_VIEW[filter.view](other) &&
+        plain(`${other.sender} ${other.preview}`).includes(query),
+    )
+    .toSorted((a, b) => Number(b.isPinned ?? false) - Number(a.isPinned ?? false));
 }
 
 const MAX_PICTURE = 40_000;

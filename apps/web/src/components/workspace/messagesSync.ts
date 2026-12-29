@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { onHello, onWindowMessage, tellWindows, useIsLeadWindow } from "~/appWindow";
-import type { MessageAppId } from "./messages.logic";
+import type { AccountId } from "./messages.logic";
 import {
   NO_MESSAGES,
   showInbox,
@@ -17,28 +17,28 @@ import {
 interface AppsMessage {
   readonly type: "message-apps";
   /** Apps that were opened in this window, and so run in it. */
-  readonly taken: ReadonlyArray<MessageAppId>;
+  readonly taken: ReadonlyArray<AccountId>;
 }
 interface StatesMessage {
   readonly type: "message-states";
   readonly states: ReturnType<typeof useMessages.getState>;
 }
-type Windows = Readonly<Partial<Record<MessageAppId, string>>>;
+type Windows = Readonly<Partial<Record<AccountId, string>>>;
 
-const useTaken = create<ReadonlyArray<MessageAppId>>(() => []);
+const useTaken = create<ReadonlyArray<AccountId>>(() => []);
 /** Which other window took an app, by app. */
 export const useAppsElsewhere = create<Windows>(() => ({}));
 const withoutWindow = (windows: Windows, id: string): Windows =>
   Object.fromEntries(Object.entries(windows).filter(([, window]) => window !== id));
 
 const runsHere = (
-  app: MessageAppId,
+  app: AccountId,
   isLead: boolean,
-  taken: ReadonlyArray<MessageAppId>,
+  taken: ReadonlyArray<AccountId>,
   elsewhere: Windows,
 ) => taken.includes(app) || (isLead && elsewhere[app] === undefined);
 /** The connected apps whose page is in this window. */
-export function useAppsHere(): ReadonlyArray<MessageAppId> {
+export function useAppsHere(): ReadonlyArray<AccountId> {
   const isLead = useIsLeadWindow();
   const taken = useTaken();
   const elsewhere = useAppsElsewhere();

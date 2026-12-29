@@ -22,13 +22,13 @@ import { useThreadContextDragGhost } from "../chat/threadContextDrag";
 import { useMacWork } from "../companion/companion";
 import { hearNotice, recount } from "./inboxStore";
 import {
+  type AccountId,
+  accountProfile,
+  appOf,
   INSTALL_HOOK,
   isMessagePanel,
-  MESSAGE_APP_IDS,
   MESSAGE_APPS,
-  type MessageAppId,
   messagePanelId,
-  MESSAGES_PROFILE,
   NEXT_NOTICES,
   type Notice,
   pressNotice,
@@ -113,13 +113,13 @@ export function WorkspaceWebHost() {
           />
         ))}
       {/* Message apps run from the start, on screen or not. */}
-      {MESSAGE_APP_IDS.filter((app) => running.includes(app)).map((app) => (
+      {running.toSorted().map((app) => (
         <WebPage
           key={app}
           app={app}
           panelId={messagePanelId(app)}
           environmentId={environmentId}
-          profileId={MESSAGES_PROFILE}
+          profileId={accountProfile(app)}
         />
       ))}
     </div>
@@ -127,14 +127,15 @@ export function WorkspaceWebHost() {
 }
 
 function WebPage(props: {
-  readonly app: MessageAppId | null;
+  readonly app: AccountId | null;
   readonly panelId: string;
   readonly environmentId: EnvironmentId;
   readonly profileId: string;
 }) {
   const { app, panelId } = props;
   const startUrl = () =>
-    (app ? MESSAGE_APPS[app].url : urlOf(useWorkspace.getState().views[panelId])) ?? "about:blank";
+    (app ? MESSAGE_APPS[appOf(app)].url : urlOf(useWorkspace.getState().views[panelId])) ??
+    "about:blank";
   const tabId = tabIdOf(panelId);
   // Both are fixed when the page attaches, so later changes wait for the next start.
   const [profileId] = useState(props.profileId);

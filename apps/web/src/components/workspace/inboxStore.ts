@@ -14,14 +14,16 @@ import {
   readInbox,
   readPicture,
   receive,
+  setArchived,
   setPicture,
+  setPinned,
   setRead,
   unreadOf,
 } from "./inbox.logic";
 import {
-  MESSAGE_APP_IDS,
+  type AccountId,
+  appOf,
   MESSAGE_APPS,
-  type MessageAppId,
   messagePanelId,
   type Notice,
   pictureOfNotice,
@@ -57,10 +59,10 @@ if (typeof window !== "undefined")
     if (key === KEY) useInbox.setState(load(), true);
   });
 
-const countOf = (app: MessageAppId) => useMessages.getState()[app]?.unread ?? 0;
+const countOf = (app: AccountId) => useMessages.getState()[app]?.unread ?? 0;
 
 useMessages.subscribe((states, before) => {
-  for (const app of MESSAGE_APP_IDS) {
+  for (const app of useConnected.getState()) {
     const count = states[app]?.unread ?? 0;
     if (count < (before[app]?.unread ?? 0)) write((inbox) => lowerCount(inbox, app, count));
   }
@@ -70,19 +72,19 @@ useConnected.subscribe((connected, before) => {
   for (const app of before) if (!connected.includes(app)) write((inbox) => dropApp(inbox, app));
 });
 
-const pageOf = (app: MessageAppId) =>
+const pageOf = (app: AccountId) =>
   document.querySelector<HTMLElement & { executeJavaScript: (code: string) => Promise<unknown> }>(
     `[data-workspace-web="${CSS.escape(messagePanelId(app))}"] webview`,
   );
 
 /** Records a notice. `page` is asked for the sender's picture, which may take a moment. */
 export function hearNotice(
-  app: MessageAppId,
+  app: AccountId,
   notice: Notice,
   isSeen: boolean,
   page: { executeJavaScript: (code: string) => Promise<unknown> } | null,
 ) {
-  const sender = notice.title || MESSAGE_APPS[app].name;
+  const sender = notice.title || MESSAGE_APPS[appOf(app)].name;
   write((inbox) =>
     receive(
       inbox,
@@ -100,7 +102,7 @@ export function hearNotice(
 }
 
 /** A page that loaded again counts from scratch. */
-export const recount = (app: MessageAppId) =>
+export const recount = (app: AccountId) =>
   write((inbox) =>
     inbox.dismissed[app] ? { ...inbox, dismissed: { ...inbox.dismissed, [app]: 0 } } : inbox,
   );
@@ -108,10 +110,16 @@ export const recount = (app: MessageAppId) =>
 export const markRead = (conversation: Conversation, isRead: boolean) =>
   write((inbox) => setRead(inbox, conversation, isRead, countOf(conversation.app)));
 
-export const markRestRead = (app: MessageAppId, unheard: number) =>
+export const pin = (conversation: Conversation, isPinned: boolean) =>
+  write((inbox) => setPinned(inbox, conversation, isPinned));
+
+export const archive = (conversation: Conversation, isArchived: boolean) =>
+  write((inbox) => setArchived(inbox, conversation, isArchived, countOf(conversation.app)));
+
+export const markRestRead = (app: AccountId, unheard: number) =>
   write((inbox) => dismissUnheard(inbox, app, unheard));
 
-export const markAllRead = (apps: ReadonlyArray<MessageAppId>) =>
+export const markAllRead = (apps: ReadonlyArray<AccountId>) =>
   write((inbox) => readAll(inbox, apps, countOf));
 
 export function openConversation(conversation: Conversation) {

@@ -125,7 +125,6 @@ function Group(props: {
           </SortableContext>
           {group.id === "Social" ? (
             <AddApps
-              category="Social"
               trigger={
                 <button
                   type="button"

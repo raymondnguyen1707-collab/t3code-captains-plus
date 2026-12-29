@@ -8,25 +8,17 @@ import { Input } from "../ui/input";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { addLink, removeLink, toggleApp } from "./appGroups.logic";
 import { useAppGroups } from "./appGroupsStore";
-import { disconnect, showMessages } from "./messagesStore";
-import { LinkIcon, MessageIcon, AppIcon } from "./ViewIcon";
+import { AppIcon, LinkIcon } from "./ViewIcon";
 import { webUrlOf } from "./workspace.logic";
 
 const ROW =
   "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
 
-/** The "+" that turns social sites or message apps on and off. */
-export function AddApps(props: {
-  readonly category: "Social" | "Messaging";
-  readonly trigger: ReactElement;
-}) {
+/** The "+" that turns social sites on and off, and adds other ones. */
+export function AddApps(props: { readonly trigger: ReactElement }) {
   const { groups, change } = useAppGroups();
   const apps = groups.flatMap((group) => group.apps);
-  const choices = apps.filter((app) =>
-    props.category === "Messaging"
-      ? app.kind === "messages"
-      : app.kind === "app" && app.isPrivate === true,
-  );
+  const choices = apps.filter((app) => app.kind === "app" && app.isPrivate === true);
   const links = apps.filter((app) => app.kind === "link");
   return (
     <Popover>
@@ -41,42 +33,29 @@ export function AddApps(props: {
               type="button"
               aria-pressed={!app.isHidden}
               className={ROW}
-              onClick={() => {
-                change((state) => toggleApp(state, app.key, app.isExtra === true));
-                if (app.kind !== "messages") return;
-                if (app.isHidden) showMessages(app.app);
-                else disconnect(app.app);
-              }}
+              onClick={() => change((state) => toggleApp(state, app.key, app.isExtra === true))}
             >
-              {app.kind === "messages" ? (
-                <MessageIcon app={app.app} />
-              ) : app.kind === "app" ? (
-                <AppIcon app={app.app} />
-              ) : null}
+              {app.kind === "app" ? <AppIcon app={app.app} /> : null}
               <span className="min-w-0 flex-1 truncate">{app.name}</span>
               {app.isHidden ? null : <CheckIcon aria-hidden className="size-4" />}
             </button>
           ))}
-          {props.category === "Social"
-            ? links.map((link) => (
-                <div key={link.key} className="flex items-center gap-2 px-2 py-1 text-sm">
-                  <LinkIcon name={link.name} />
-                  <span className="min-w-0 flex-1 truncate">{link.name}</span>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={`Gỡ ${link.name}`}
-                    onClick={() => change((state) => removeLink(state, link.id))}
-                  >
-                    <Trash2Icon />
-                  </Button>
-                </div>
-              ))
-            : null}
+          {links.map((link) => (
+            <div key={link.key} className="flex items-center gap-2 px-2 py-1 text-sm">
+              <LinkIcon name={link.name} />
+              <span className="min-w-0 flex-1 truncate">{link.name}</span>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`Gỡ ${link.name}`}
+                onClick={() => change((state) => removeLink(state, link.id))}
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+          ))}
         </div>
-        {props.category === "Social" ? (
-          <LinkForm onAdd={(name, url) => change((s) => addLink(s, randomUUID(), name, url))} />
-        ) : null}
+        <LinkForm onAdd={(name, url) => change((s) => addLink(s, randomUUID(), name, url))} />
       </PopoverPopup>
     </Popover>
   );

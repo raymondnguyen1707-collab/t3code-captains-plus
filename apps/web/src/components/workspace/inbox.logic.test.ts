@@ -8,6 +8,8 @@ import {
   readInbox,
   readPicture,
   receive,
+  setArchived,
+  setPinned,
   setRead,
   unreadOf,
 } from "./inbox.logic";
@@ -27,11 +29,33 @@ describe("the conversations heard from notices", () => {
   });
 
   it("finds a name without its accents, and filters", () => {
-    const filter = { query: "duc", isUnreadOnly: false, app: null };
+    const filter = { query: "duc", view: "all", app: null } as const;
     expect(findConversations(two, filter).map((c) => c.sender)).toEqual(["Đức"]);
     expect(findConversations(two, { ...filter, app: "zalo" })).toEqual([]);
     const read = setRead(two, key("Đức"), true, 0);
-    expect(findConversations(read, { ...filter, query: "", isUnreadOnly: true })).toHaveLength(1);
+    expect(findConversations(read, { ...filter, query: "", view: "unread" })).toHaveLength(1);
+  });
+
+  it("pins to the top and puts away until the next message", () => {
+    const all = { query: "", view: "all", app: null } as const;
+    const names = (inbox: typeof two, view: "all" | "pinned" | "archived") =>
+      findConversations(inbox, { ...all, view }).map((c) => c.sender);
+    const pinned = setPinned(two, key("An"), true);
+    expect(names(pinned, "all")).toEqual(["An", "Đức"]);
+    expect(names(setPinned(pinned, key("An"), false), "pinned")).toEqual([]);
+    const away = setArchived(pinned, key("An"), true, 2);
+    expect(names(away, "all")).toEqual(["Đức"]);
+    expect(names(away, "archived")).toEqual(["An"]);
+    expect(unreadOf(away, "whatsapp", 2).total).toBe(1);
+    expect(names(receive(away, from("An"), false), "pinned")).toEqual(["An"]);
+    expect(readInbox(JSON.stringify(away))).toEqual(away);
+  });
+
+  it("keeps each account of an app apart, and filters by the app", () => {
+    const both = receive(two, { ...from("An"), app: "whatsapp~2" }, false);
+    expect(findConversations(both, { query: "an", view: "all", app: "whatsapp" })).toHaveLength(2);
+    expect(unreadOf(both, "whatsapp~2", 0).total).toBe(1);
+    expect(readInbox(JSON.stringify(both))).toEqual(both);
   });
 
   it("reads back what it stored, and nothing else", () => {
