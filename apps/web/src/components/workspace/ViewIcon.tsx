@@ -58,6 +58,7 @@ const MESSAGE_ICONS: Readonly<Record<MessageAppId, string>> = {
   zalo,
   slack,
   messenger,
+  instagram,
   discord,
   googlechat,
   microsoftteams,

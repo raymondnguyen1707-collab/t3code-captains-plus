@@ -3,8 +3,8 @@ import { create } from "zustand";
 import { onHello, onWindowMessage, tellWindows, useIsLeadWindow } from "~/appWindow";
 import type { MessageAppId } from "./messages.logic";
 import {
-  hideMessages,
   NO_MESSAGES,
+  showInbox,
   useConnected,
   useMessages,
   useMessageWindow,
@@ -65,7 +65,7 @@ onWindowMessage<AppsMessage>("message-apps", ({ taken }, from) => {
   if (!useTaken.getState().some((app) => taken.includes(app))) return;
   useTaken.setState((own) => own.filter((app) => !taken.includes(app)), true);
   const { app } = useMessageWindow.getState();
-  if (app !== null && taken.includes(app)) hideMessages();
+  if (app !== null && taken.includes(app)) showInbox();
 });
 
 let isHearing = false;

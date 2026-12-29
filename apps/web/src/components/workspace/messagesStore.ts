@@ -7,15 +7,15 @@ import {
   MESSAGE_APP_IDS,
   MESSAGE_APPS,
   type MessageAppId,
-  readSizes,
+  readSize,
   unreadIn,
   type WindowSize,
 } from "./messages.logic";
 
-/** The message apps that T3 listens to, and the one whose window is open. */
+/** The message apps that T3 listens to, and what the popup shows. */
 const CONNECTED_KEY = "t3code:messages:connected:v1";
 const MUTED_KEY = "t3code:messages:muted:v1";
-const SIZES_KEY = "t3code:messages:sizes:v1";
+const SIZE_KEY = "t3code:messages:size:v2";
 /** Some titles flash between the count and the name, so a count goes down only when it stays down. */
 const SETTLE_MS = 4_000;
 /** How long a page has to say what is new, before T3 only says that something is. */
@@ -66,39 +66,41 @@ if (typeof window !== "undefined")
     const dropped = useConnected.getState().filter((app) => !connected.includes(app));
     useConnected.setState(connected, true);
     for (const app of dropped) {
-      if (useMessageWindow.getState().app === app) hideMessages();
+      if (useMessageWindow.getState().app === app) showInbox();
       forget(app);
     }
   });
-export const useMessageWindow = create<{ readonly app: MessageAppId | null }>(() => ({
-  app: null,
-}));
-/** Opens the window of an app, and connects it the first time. */
+/** The popup: closed, on what came in on every app (`app` is null), or on the chat of one app. */
+export const useMessageWindow = create<{
+  readonly isOpen: boolean;
+  readonly app: MessageAppId | null;
+}>(() => ({ isOpen: false, app: null }));
+/** Opens the chat of an app, and connects it the first time. */
 export function showMessages(app: MessageAppId) {
   const connected = useConnected.getState();
   if (!connected.includes(app)) setConnected([...connected, app]);
-  useMessageWindow.setState({ app });
+  useMessageWindow.setState({ isOpen: true, app });
 }
-/** The page keeps running, so messages still come in. */
-export const hideMessages = () => useMessageWindow.setState({ app: null });
+export const showInbox = () => useMessageWindow.setState({ isOpen: true, app: null });
+/** The pages keep running, so messages still come in. */
+export const hideMessages = () => useMessageWindow.setState({ isOpen: false, app: null });
 export function disconnect(app: MessageAppId) {
-  if (useMessageWindow.getState().app === app) hideMessages();
+  if (useMessageWindow.getState().app === app) showInbox();
   setConnected(useConnected.getState().filter((other) => other !== app));
   forget(app);
 }
 
-/** The sizes the user dragged. An app that is not here has its own default. */
-export const useSizes = create<ReturnType<typeof readSizes>>(() => {
+/** The size the user dragged the chat to, the same for every app. */
+export const useSize = create<{ readonly size: WindowSize | null }>(() => {
   try {
-    return readSizes(JSON.parse(localStorage.getItem(SIZES_KEY) ?? "null"));
+    return { size: readSize(JSON.parse(localStorage.getItem(SIZE_KEY) ?? "null")) };
   } catch {
-    return {};
+    return { size: null };
   }
 });
-export function setSize(app: MessageAppId, size: WindowSize | null) {
-  const { [app]: _before, ...others } = useSizes.getState();
-  useSizes.setState(size === null ? others : { ...others, [app]: size }, true);
-  localStorage.setItem(SIZES_KEY, JSON.stringify(useSizes.getState()));
+export function setSize(size: WindowSize | null) {
+  useSize.setState({ size });
+  localStorage.setItem(SIZE_KEY, JSON.stringify(size));
 }
 
 interface Alert {

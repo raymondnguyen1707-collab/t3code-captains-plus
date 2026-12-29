@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { readNotices, readSizes, sizeWithin, unreadIn } from "./messages.logic";
+import { readNotices, readSize, sizeWithin, unreadIn } from "./messages.logic";
 
 describe("unread messages in a title", () => {
   it("reads each app's own way of writing the count", () => {
@@ -41,9 +41,10 @@ describe("the size of the window", () => {
     });
   });
 
-  it("reads back only sizes that make sense", () => {
+  it("reads back only a size that makes sense", () => {
     const size = { width: 700, height: 600 };
-    expect(readSizes({ zalo: size, slack: { width: "7" }, other: size })).toEqual({ zalo: size });
-    expect(readSizes(null)).toEqual({});
+    expect(readSize(size)).toEqual(size);
+    expect(readSize({ width: "7", height: 1 })).toBeNull();
+    expect(readSize(null)).toBeNull();
   });
 });

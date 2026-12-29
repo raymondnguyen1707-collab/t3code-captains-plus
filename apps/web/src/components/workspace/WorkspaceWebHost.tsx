@@ -20,6 +20,7 @@ import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { useThreadContextDragGhost } from "../chat/threadContextDrag";
 import { useMacWork } from "../companion/companion";
+import { hearNotice, recount } from "./inboxStore";
 import {
   INSTALL_HOOK,
   isMessagePanel,
@@ -170,6 +171,7 @@ function WebPage(props: {
     if (app === null) return;
     const isSeen = isWatched();
     noteNotice(app, isSeen);
+    hearNotice(app, notice, isSeen, webviewRef.current);
     if (isSeen) return;
     alertUser(app, {
       ...notice,
@@ -255,7 +257,10 @@ function WebPage(props: {
         // The page went away. The next one starts its own reader.
       }
     };
-    const onReady = () => void listen();
+    const onReady = () => {
+      if (app !== null) recount(app);
+      void listen();
+    };
     const onTitleChange = (event: Event) =>
       onTitle((event as Event & { title?: string }).title ?? "");
     const stop = bridge.onStateChange((changed, state) => {

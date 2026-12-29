@@ -44,6 +44,13 @@ const KNOWN_APPS = {
     unread: LEADING_COUNT,
     isExtra: true,
   },
+  instagram: {
+    name: "Instagram",
+    url: "https://www.instagram.com/direct/inbox/",
+    category: "Messaging",
+    unread: LEADING_COUNT,
+    isExtra: true,
+  },
   discord: {
     name: "Discord",
     url: "https://discord.com/app",
@@ -74,17 +81,10 @@ export interface WindowSize {
   readonly width: number;
   readonly height: number;
 }
-/** Wide enough for the list of conversations beside the open one. */
-export const DEFAULT_SIZES: Readonly<Record<MessageAppId, WindowSize>> = {
-  whatsapp: { width: 1040, height: 780 },
-  telegram: { width: 1000, height: 780 },
-  zalo: { width: 1080, height: 780 },
-  slack: { width: 1120, height: 800 },
-  messenger: { width: 1040, height: 780 },
-  discord: { width: 1120, height: 800 },
-  googlechat: { width: 1080, height: 780 },
-  microsoftteams: { width: 1120, height: 800 },
-};
+/** Wide enough for a chat app's list of conversations beside the open one. */
+export const CHAT_SIZE: WindowSize = { width: 1080, height: 780 };
+/** What came in needs only a column. */
+export const INBOX_SIZE: WindowSize = { width: 400, height: 640 };
 const SMALLEST: WindowSize = { width: 380, height: 360 };
 const within = (value: number, min: number, max: number) =>
   Math.round(Math.max(min, Math.min(value, max)));
@@ -93,16 +93,13 @@ export const sizeWithin = (size: WindowSize, room: WindowSize): WindowSize => ({
   width: within(size.width, Math.min(SMALLEST.width, room.width), room.width),
   height: within(size.height, Math.min(SMALLEST.height, room.height), room.height),
 });
-/** Sizes as they were stored. Anything else is left out. */
-export function readSizes(value: unknown): Readonly<Partial<Record<MessageAppId, WindowSize>>> {
-  if (typeof value !== "object" || value === null) return {};
-  return Object.fromEntries(
-    MESSAGE_APP_IDS.flatMap((app) => {
-      const { width, height } = ((value as Record<string, unknown>)[app] ??
-        {}) as Partial<WindowSize>;
-      return Number.isFinite(width) && Number.isFinite(height) ? [[app, { width, height }]] : [];
-    }),
-  );
+/** The size as it was stored, or null for anything else. */
+export function readSize(value: unknown): WindowSize | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { width, height } = value as Partial<WindowSize>;
+  return Number.isFinite(width) && Number.isFinite(height)
+    ? { width: width!, height: height! }
+    : null;
 }
 
 const PANEL_PREFIX = "messages-";
@@ -156,7 +153,7 @@ export const INSTALL_HOOK = `(() => {
   if (window.${HOOK_NAME}) return;
   const waiting = [];
   const shown = new Map();
-  let last = 0;
+  let last = Date.now();
   let answer = null;
   const flush = () => {
     if (!answer || waiting.length === 0) return;
@@ -166,7 +163,7 @@ export const INSTALL_HOOK = `(() => {
   };
   const add = (title, options, notification) => {
     const id = ++last;
-    shown.set(id, notification);
+    shown.set(id, { notification, icon: String(options?.icon ?? "") });
     if (shown.size > 50) shown.delete(shown.keys().next().value);
     waiting.push({ id, title: String(title ?? ""), body: String(options?.body ?? "") });
     if (waiting.length > 20) waiting.shift();
@@ -220,9 +217,29 @@ export const INSTALL_HOOK = `(() => {
         answer = reply;
         flush();
       }),
-      press: (id) => shown.get(id)?.press(),
+      press: (id) => shown.get(id)?.notification?.press(),
+      picture: (id) => new Promise((done) => {
+        const url = shown.get(id)?.icon;
+        if (!url) return done("");
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 64;
+            canvas.getContext("2d").drawImage(image, 0, 0, 64, 64);
+            done(canvas.toDataURL("image/webp", 0.8));
+          } catch {
+            done("");
+          }
+        };
+        // A picture the page may not read can still be shown from its address.
+        image.onerror = () => done(url);
+        image.src = url;
+      }),
     },
   });
 })()`;
 export const NEXT_NOTICES = `window.${HOOK_NAME}.next()`;
 export const pressNotice = (id: number) => `window.${HOOK_NAME}?.press(${Math.trunc(id)})`;
+export const pictureOfNotice = (id: number) => `window.${HOOK_NAME}?.picture(${Math.trunc(id)})`;
